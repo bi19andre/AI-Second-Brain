@@ -19,9 +19,16 @@ Built by [bi19](https://bi19.app). Interface in Portuguese (pt-BR).
     (direct neighbors stay bright, the farther ones dimmed).
   - **Communities and bridges** — Louvain communities computed by the server (networkx, fixed seed); color the
     stars by project or by community, click a community to see only it, and a *Pontes* (bridges) list of docs whose
-    links spread across the most communities (participation coefficient), also flagged in the node panel.
+    links spread across the most communities (participation coefficient), also flagged in the node panel. *Como é
+    calculado* opens a method panel (communities, bridges, PageRank: how each is computed, how to read it, what it is
+    for and its limits), with this vault's own numbers.
   - **Pin** — double-click a star (or *Fixar posição* in its panel) to hold it in place, dashed ring; a pinned node
     you drag stays pinned where you drop it. Pins are saved in the browser; *Soltar nós fixados* releases all.
+  - **Full screen and side column** — the map toolbar collapses the side column (remembered) and goes full screen
+    (hides the menu, the frame margins and the side column; Esc leaves).
+- **Light theme** — *Claro* / *Escuro* at the bottom of the menu (remembered): an editorial light version on the
+  brand's beige paper with the brand grid (fine squares with a dot at each crossing), white cards, ink text, and the
+  graph drawn flat over the grid (solid dots, hairline ink links, no glow).
 - **Context pack** — in the node panel (and in the isolation bar), copy or open a Markdown pack with the doc and its
   neighbors (1–3 hops), each with its path so an agent can cite it, within a token limit (2k–32k): the central doc
   first, a one-line map of every doc in the cut, then as many neighbor texts as fit. Served by the live panel at

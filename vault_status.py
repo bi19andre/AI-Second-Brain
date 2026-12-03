@@ -1326,6 +1326,16 @@ def _font_b64():
         return ""   # sem o arquivo: a pilha de fontes cai para Segoe UI / system-ui
 
 
+def _favicon_b64():
+    """Ícone da bi19 (assets/bi19-icone.svg: a marca sobre o quadrado blue-gray) na aba do navegador."""
+    import base64
+    try:
+        with open(os.path.join(HERE, "assets", "bi19-icone.svg"), "rb") as f:
+            return base64.b64encode(f.read()).decode("ascii")
+    except OSError:
+        return ""
+
+
 def render_page(status_embed, graph_embed, meta):
     return HTML_TEMPLATE.replace("__DATA__", boot_json(status_embed, graph_embed, meta))
 
@@ -1408,6 +1418,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Second Brain</title>
+<script>try{if(localStorage.getItem('vault-panel:tema')==='claro')document.documentElement.dataset.tema='claro'}catch(e){}</script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,__FAVICON__">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <style>
 @font-face{font-family:'Google Sans Variable';font-style:normal;font-display:swap;font-weight:400 700;
@@ -1460,7 +1472,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
      tem tabela e legenda (alívio exigido) */
   --c1:#3987e5; --c2:#d95926; --c3:#199e70; --c4:#c98500; --c5:#d55181; --c6:#008300; --c7:#9085e9; --c8:#e66767;
   --c-outros:#7f8c8d;
-  --shadow:0 10px 30px rgba(0,0,0,0.45); --scrim:rgba(10,15,22,0.6);
+  --shadow:0 10px 30px rgba(0,0,0,0.45); --shadow-card:0 1px 3px rgba(0,0,0,0.35); --scrim:rgba(10,15,22,0.6);
+  /* controles: uma altura só para botão, alternância e campo (Botão do bi19 = 2,25 rem); sem contorno: o fundo e a sombra separam */
+  --ctl-h:2.25rem; --lbl-w:7.25rem;
+  --btn-bg:var(--surface-2); --btn-hover:color-mix(in srgb,var(--surface-2) 80%,var(--bi19-mint));
+  --gfhead-bg:color-mix(in srgb,var(--bi19-noir) 94%,transparent);
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -1490,10 +1506,10 @@ header.top{position:sticky;top:0;z-index:20;background:var(--page);border-bottom
 h1{font-size:var(--fs-h1);line-height:1.25;margin:0;font-weight:650;letter-spacing:-0.01em}
 /* título = seletor de projeto: lê como título, vira campo no hover/foco */
 .ptitle{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--spacing-xs) var(--spacing-sm)}
-.ptitle select{font:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:var(--radius-md);padding:0 var(--spacing-xs);min-height:0;max-width:100%;cursor:pointer;field-sizing:content}
-.ptitle select:hover{border-color:var(--border-strong);background:var(--surface)}
+.ptitle select{font:inherit;color:var(--ink);background:transparent;border:0;border-radius:var(--radius-md);padding:0 var(--spacing-xs);min-height:0;max-width:100%;cursor:pointer;field-sizing:content}
+.ptitle select:hover{background:var(--surface)}
 .ptitle select:disabled{cursor:default;appearance:none;-webkit-appearance:none}
-.ptitle select:disabled:hover{border-color:transparent;background:transparent}
+.ptitle select:disabled:hover{background:transparent}
 .ptitle select option{background:var(--surface);color:var(--ink);font-size:var(--fs-p);font-weight:400}
 .lead{color:var(--ink-2);font-size:var(--fs-p);margin:var(--spacing-xs) 0 0}
 main.wrap{width:100%;max-width:none;padding:var(--spacing-xl) var(--spacing-2xl) var(--spacing-2xl);flex:1 0 auto}
@@ -1502,7 +1518,14 @@ main.wrap{width:100%;max-width:none;padding:var(--spacing-xl) var(--spacing-2xl)
 #panel.is-uni>header.top,#panel.is-uni>footer{display:none}
 #panel.is-uni>main.wrap{max-width:none;padding:0;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 #panel.is-uni #p-grafo{flex:1 1 auto;min-height:0}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:var(--spacing-xl);margin-bottom:var(--spacing-lg);min-width:0}
+/* tela cheia: some o menu, a moldura e a coluna lateral; o mapa ocupa a janela inteira */
+html.tela-cheia .rail{display:none}
+html.tela-cheia .shell{padding:0}
+html.tela-cheia #panel{border-radius:0}
+html.tela-cheia .g-lateral{display:none}
+#foco.recolhida,html.tela-cheia #foco{grid-template-columns:minmax(0,1fr)}
+#foco.recolhida>.fcol,html.tela-cheia #foco>.fcol{display:none}
+.card{background:var(--surface);border-radius:var(--radius-md);box-shadow:var(--shadow-card);padding:var(--spacing-xl);margin-bottom:var(--spacing-lg);min-width:0}
 /* saltos por scrollIntoView param abaixo do cabeçalho sticky (--hdr-h medido no JS; 0 quando ele é estático) */
 .card,.gwrap,[role="tabpanel"]{scroll-margin-top:calc(var(--hdr-h, 0px) + var(--spacing-md))}
 .card h2{font-size:var(--fs-h2);margin:0;font-weight:650}
@@ -1515,9 +1538,9 @@ details.method li{margin:var(--spacing-xs) 0}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 /* KPIs */
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:var(--spacing-sm);margin-bottom:var(--spacing-sm)}
-.kpi{appearance:none;font:inherit;text-align:left;color:var(--ink);padding:var(--spacing-md) var(--spacing-lg);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);cursor:pointer;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:var(--spacing-xs)}
+.kpi{appearance:none;font:inherit;text-align:left;color:var(--ink);padding:var(--spacing-md) var(--spacing-lg);border:0;border-radius:var(--radius-md);background:var(--surface);box-shadow:var(--shadow-card);cursor:pointer;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:var(--spacing-xs)}
 .kpi:hover{background:var(--hover)}
-.kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.kpi[aria-pressed="true"]{background:var(--accent-wash);font-weight:600}
 .kpi .lbl{display:flex;align-items:center;gap:var(--spacing-xs);color:var(--ink-2);font-size:var(--fs-caption)}
 .kpi .val{display:block;font-size:var(--fs-kpi);font-weight:650;line-height:1.15}
 .sw{display:inline-block;width:0.625rem;height:0.625rem;border-radius:var(--radius-md);flex:none}
@@ -1527,13 +1550,13 @@ details.method li{margin:var(--spacing-xs) 0}
 .filters{display:flex;flex-wrap:wrap;gap:var(--spacing-sm) var(--spacing-md);align-items:center;margin:var(--spacing-md) 0}
 .fgroup{display:inline-flex;align-items:center;gap:var(--spacing-xs)}
 .flabel{color:var(--muted);font-size:var(--fs-caption)}
-input[type="search"],input[type="text"],select{font:inherit;font-size:var(--fs-p);color:var(--ink);background:var(--surface-2);border:1px solid var(--border-strong);border-radius:var(--radius-md);padding:var(--spacing-xs) var(--spacing-sm);min-height:2.25rem;max-width:100%}
+input[type="search"],input[type="text"],select{font:inherit;font-size:var(--fs-p);color:var(--ink);background:var(--surface-2);border:0;border-radius:var(--radius-md);padding:0 var(--spacing-sm);height:var(--ctl-h);max-width:100%}
 input[type="search"]::placeholder,input[type="text"]::placeholder{color:var(--ink-2);opacity:0.85}
 input[type="search"]{flex:1 1 13rem;min-width:0;max-width:20rem}
 input:focus-visible,select:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 /* alternância (2 a 4 opções) = .bi19-segmented: grupo em surface-2, ativo em pêssego com texto noir */
-.seg{display:inline-flex;padding:var(--spacing-2xs);border-radius:var(--radius-md);background:var(--surface-2);border:1px solid var(--border)}
-.seg button{appearance:none;border:0;background:none;color:var(--ink-2);font:inherit;font-size:var(--fs-p);padding:var(--spacing-xs) var(--spacing-lg);border-radius:var(--radius-md);cursor:pointer}
+.seg{display:inline-flex;align-items:stretch;gap:var(--spacing-2xs);height:var(--ctl-h);padding:var(--spacing-2xs);border-radius:var(--radius-md);background:var(--surface-2)}
+.seg button{appearance:none;border:0;background:none;color:var(--ink-2);font:inherit;font-size:var(--fs-caption);line-height:1;padding:0 var(--spacing-md);border-radius:var(--radius-md);cursor:pointer;justify-content:center;white-space:nowrap}
 .seg button:hover{color:var(--ink)}
 .seg button{display:inline-flex;align-items:center;gap:var(--spacing-xs)}
 .seg button .ico{font-size:1rem}
@@ -1546,15 +1569,17 @@ label.chk{display:inline-flex;gap:var(--spacing-xs);align-items:center;color:var
 label.chk input{accent-color:var(--bi19-saffron)}
 .count{color:var(--muted);font-size:var(--fs-caption);margin-left:auto}
 /* botão secundário do bi19 (.bi19-btn--quiet, tamanho --sm): contorno, hover só de fundo */
-.btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:var(--spacing-xs);min-height:1.85rem;padding:0 var(--spacing-sm);border:1px solid var(--border-strong);border-radius:var(--radius-md);background:transparent;color:var(--ink);font:600 var(--fs-caption)/1 var(--font);cursor:pointer;white-space:nowrap}
-.btn:hover{background:var(--surface-2)}
+.btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:var(--spacing-xs);height:var(--ctl-h);flex:none;padding:0 var(--spacing-md);border:0;border-radius:var(--radius-md);background:var(--btn-bg);color:var(--ink);font:600 var(--fs-caption)/1 var(--font);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--btn-hover)}
+/* só ícone: quadrado da altura do controle */
+.btn.ic{width:var(--ctl-h);padding:0}
 .btn .ico{font-size:1rem}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.btn:disabled:hover{background:transparent}
+.btn:disabled:hover{background:var(--btn-bg)}
 /* primário do bi19 (.bi19-btn): amarelo cheio, texto noir 7,4:1; uma ação principal por área */
-.btn.primary{background:var(--bi19-saffron);border-color:transparent;color:var(--bi19-noir)}
+.btn.primary{background:var(--bi19-saffron);color:var(--bi19-noir)}
 .btn.primary:hover{background:color-mix(in srgb,var(--bi19-saffron) 86%,var(--bi19-page))}
-input[type="color"]{width:2.25rem;height:2.25rem;padding:var(--spacing-2xs);border:1px solid var(--border-strong);border-radius:var(--radius-md);background:var(--surface-2);cursor:pointer}
+input[type="color"]{width:var(--ctl-h);height:var(--ctl-h);padding:var(--spacing-2xs);border:0;border-radius:var(--radius-md);background:var(--surface-2);cursor:pointer}
 input[type="color"]::-webkit-color-swatch-wrapper{padding:0}
 input[type="color"]::-webkit-color-swatch{border:0;border-radius:var(--radius-md)}
 input[type="color"]::-moz-color-swatch{border:0;border-radius:var(--radius-md)}
@@ -1572,7 +1597,7 @@ button.link:hover{text-decoration:underline;text-decoration-color:var(--accent);
 .slug{color:var(--muted);font-size:var(--fs-caption);overflow-wrap:anywhere}
 .note{font-size:var(--fs-caption);color:var(--ink-2);margin-top:var(--spacing-xs)}
 /* pílula do bi19: raio pílula, peso 600, texto cheio sobre fundo neutro (contorno leve: some no hover da linha sem ele) */
-.badge{display:inline-flex;align-items:center;gap:var(--spacing-xs);border:1px solid var(--border);border-radius:var(--radius-pill);padding:var(--spacing-2xs) var(--spacing-sm);font-size:var(--fs-caption);font-weight:600;color:var(--ink);white-space:nowrap;background:var(--surface-2)}
+.badge{display:inline-flex;align-items:center;gap:var(--spacing-xs);border:0;border-radius:var(--radius-pill);padding:var(--spacing-2xs) var(--spacing-sm);font-size:var(--fs-caption);font-weight:600;color:var(--ink);white-space:nowrap;background:var(--surface-2)}
 .dot{width:0.5rem;height:0.5rem;border-radius:var(--radius-full);flex:none;display:inline-block}
 .meter{display:flex;align-items:center;gap:var(--spacing-sm);min-width:7rem}
 .meter .track{flex:1;height:0.375rem;border-radius:var(--radius-pill);background:var(--accent-track);overflow:hidden;min-width:3.5rem}
@@ -1618,13 +1643,20 @@ table.data td.num,table.data th.num{text-align:right}
 .tl-row.narrow svg{display:block;margin-top:var(--spacing-2xs)}
 /* gaveta de detalhe */
 .scrim{position:fixed;inset:0;background:var(--scrim);z-index:40}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(41rem,100vw);background:var(--surface);border-left:1px solid var(--border);box-shadow:var(--shadow);z-index:41;overflow-y:auto;overflow-x:hidden;padding:var(--spacing-lg) var(--spacing-xl) var(--spacing-2xl);color:var(--ink)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(41rem,100vw);background:var(--surface);box-shadow:var(--shadow);z-index:41;overflow-y:auto;overflow-x:hidden;padding:var(--spacing-lg) var(--spacing-xl) var(--spacing-2xl);color:var(--ink)}
 .drawer h2{font-size:var(--fs-h3);line-height:1.3;margin:0 0 var(--spacing-xs);font-weight:650}
 /* topo fixo da gaveta: indicador ao vivo (atualização/reconexão visíveis enquanto se lê) + Fechar */
-.drhead{position:sticky;top:calc(-1 * var(--spacing-lg));z-index:3;display:flex;align-items:center;gap:var(--spacing-sm);margin:calc(-1 * var(--spacing-lg)) calc(-1 * var(--spacing-xl)) var(--spacing-sm);padding:var(--spacing-md) var(--spacing-xl) var(--spacing-sm);background:var(--surface);border-bottom:1px solid var(--grid)}
+.drhead{position:sticky;top:calc(-1 * var(--spacing-lg));z-index:3;display:flex;align-items:center;gap:var(--spacing-sm);margin:calc(-1 * var(--spacing-lg)) calc(-1 * var(--spacing-xl)) var(--spacing-sm);padding:var(--spacing-md) var(--spacing-xl) var(--spacing-sm);background:var(--surface)}
 .drhead .close{margin-left:auto;flex:none}
 .drhead .live{font-size:var(--fs-caption);padding:var(--spacing-2xs) var(--spacing-sm)}
 .drawer h3{font-size:var(--fs-h2);margin:var(--spacing-xl) 0 var(--spacing-sm);font-weight:650}
+.metodo h3{scroll-margin-top:4.5rem}
+.metodo h4{font-size:var(--fs-p);font-weight:650;margin:var(--spacing-md) 0 var(--spacing-xs)}
+.metodo p,.metodo li{font-size:var(--fs-p);line-height:1.55;color:var(--ink)}
+.metodo p{margin:var(--spacing-xs) 0}
+.metodo ul{margin:0;padding-left:var(--spacing-lg)}
+.metodo li{margin:var(--spacing-xs) 0}
+.metodo .dado{background:var(--surface-2);border-radius:var(--radius-md);padding:var(--spacing-sm) var(--spacing-md)}
 .stline{display:flex;flex-wrap:wrap;gap:var(--spacing-sm);align-items:center;margin:var(--spacing-md) 0 var(--spacing-xs)}
 .stx{color:var(--ink-2);font-size:var(--fs-p)}
 .tagline{font-size:var(--fs-caption);color:var(--ink-2);margin-top:var(--spacing-xs);overflow-wrap:anywhere}
@@ -1639,7 +1671,7 @@ table.data td.num,table.data th.num{text-align:right}
 .mini li .d{color:var(--muted);font-variant-numeric:tabular-nums}
 .mini li .via{display:block;color:var(--muted);font-size:var(--fs-micro)}
 /* tooltip */
-#tip{position:fixed;z-index:60;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--border-strong);border-radius:var(--radius-md);box-shadow:var(--shadow);padding:var(--spacing-sm) var(--spacing-md);font-size:var(--fs-caption);max-width:20rem}
+#tip{position:fixed;z-index:60;pointer-events:none;background:var(--surface);color:var(--ink);border-radius:var(--radius-md);box-shadow:var(--shadow);padding:var(--spacing-sm) var(--spacing-md);font-size:var(--fs-caption);max-width:20rem}
 #tip .t{color:var(--ink-2);margin-bottom:var(--spacing-xs);font-size:var(--fs-caption)}
 #tip .r{display:flex;align-items:center;gap:var(--spacing-sm);line-height:1.55}
 #tip .r b{font-variant-numeric:tabular-nums;min-width:1.5rem;text-align:right}
@@ -1653,77 +1685,86 @@ table.rows td.t{overflow-wrap:anywhere}
 table.rows td.m{overflow-wrap:break-word;min-width:5.5rem}
 table.rows th.num,table.rows td.num{text-align:right}
 .chips{display:flex;flex-wrap:wrap;gap:var(--spacing-xs)}
-.chip{appearance:none;font:inherit;font-size:var(--fs-micro);font-weight:600;color:var(--ink);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-pill);padding:var(--spacing-2xs) var(--spacing-sm);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chip:hover{border-color:var(--border-strong)}
+.chip{appearance:none;font:inherit;font-size:var(--fs-micro);font-weight:600;color:var(--ink);background:var(--surface-2);border:0;border-radius:var(--radius-pill);padding:var(--spacing-2xs) var(--spacing-sm);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip:hover{background:var(--btn-hover)}
 /* ao vivo × retrato */
-.live{display:inline-flex;align-items:center;gap:var(--spacing-sm);font-size:var(--fs-caption);font-weight:600;color:var(--ink);border:1px solid var(--border);border-radius:var(--radius-pill);padding:var(--spacing-xs) var(--spacing-md) var(--spacing-xs) var(--spacing-sm);background:var(--surface-2);transition:background-color .6s ease,border-color .6s ease;max-width:100%;min-width:0}
+.live{display:inline-flex;align-items:center;gap:var(--spacing-sm);font-size:var(--fs-caption);font-weight:600;color:var(--ink);border:0;border-radius:var(--radius-pill);padding:var(--spacing-xs) var(--spacing-md) var(--spacing-xs) var(--spacing-sm);background:var(--surface-2);transition:background-color .6s ease,border-color .6s ease;max-width:100%;min-width:0}
 .live > span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .live .ld{width:0.5rem;height:0.5rem;border-radius:var(--radius-full);flex:none;background:var(--muted)}
 .live.on .ld{background:var(--good)}
 .live.wait .ld{background:var(--warn)}
 .live.off .ld{background:transparent;border:1.5px solid var(--muted)}
 .live code{font-family:var(--mono);font-size:var(--fs-caption);color:var(--ink)}
-.live.flash{background:var(--accent-wash);border-color:var(--accent)}
+.live.flash{background:var(--accent-wash)}
 /* abrir no Obsidian */
 a.obs{display:inline-flex;align-items:center;gap:var(--spacing-xs);color:var(--ink-2);font-size:var(--fs-caption);font-weight:500;text-decoration:none;border-radius:var(--radius-md);padding:var(--spacing-2xs) var(--spacing-xs);vertical-align:middle;white-space:nowrap}
 a.obs:hover{color:var(--ink);background:var(--surface-2)}
 a.obs .ico{font-size:0.875rem}
-a.obs.txt{border:1px solid var(--border-strong);min-height:1.85rem;padding:0 var(--spacing-sm);font-weight:600;color:var(--ink)}
+a.obs.txt{background:var(--btn-bg);height:var(--ctl-h);padding:0 var(--spacing-md);font-weight:600;color:var(--ink)}
+a.obs.txt:hover{background:var(--btn-hover)}
 .acts{display:flex;flex-wrap:wrap;gap:var(--spacing-xs);align-items:center;margin:var(--spacing-sm) 0 var(--spacing-2xs)}
 /* grafo */
 .kpi .sub{display:block;font-size:var(--fs-micro);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:calc(-1 * var(--spacing-xs))}
 .sw.ringk{background:var(--surface);border:2px solid var(--warn)}
 .sw.hollowk{background:var(--surface);border:1.5px solid var(--ink-2);border-radius:var(--radius-full)}
 .sw.pink{background:transparent;border:1.5px dashed var(--ink);border-radius:var(--radius-full)}
-.tlpin{align-self:flex-start;margin-top:var(--spacing-xs)}
 .tlpin[hidden]{display:none}
 .sw.round{border-radius:var(--radius-full)}
 .glayout{display:grid;grid-template-columns:minmax(0,1fr) 19rem;gap:var(--spacing-md);align-items:start}
-.gwrap{position:relative;height:clamp(420px,70vh,780px);border:1px solid var(--grid);border-radius:var(--radius-md);background:var(--surface);overflow:hidden}
+.gwrap{position:relative;height:clamp(420px,70vh,780px);border-radius:var(--radius-md);background:var(--surface);overflow:hidden}
 .gwrap canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
 /* toque: um dedo rola a PÁGINA (o mapa não prende a rolagem); dois dedos movem e dão zoom no mapa */
 @media (hover:none) and (pointer:coarse){.gwrap canvas{touch-action:pan-x pan-y}}
 .gwrap canvas.hit{cursor:pointer}
 .gwrap canvas.drag{cursor:grabbing}
-.gtools{position:absolute;top:var(--spacing-sm);right:var(--spacing-sm);display:flex;gap:var(--spacing-xs);z-index:2}
-.gtools .btn{background:var(--surface);min-width:1.85rem}
+.gtools{position:absolute;top:var(--spacing-sm);right:var(--spacing-sm);display:flex;align-items:center;gap:var(--spacing-xs);z-index:2}
+.gtools .btn{background:var(--surface);box-shadow:var(--shadow-card)}
+.gtools .btn:hover{background:var(--btn-hover)}
+.gtools .gsep{width:var(--spacing-xs);flex:none}
 /* painel flutuante de configurações do grafo (como o do Obsidian): Filtros, Tela e Forças; minimiza e reabre por "Configurar" */
-.gforce{position:absolute;z-index:3;right:var(--spacing-sm);top:3.25rem;width:21rem;max-height:calc(100% - 4.25rem);overflow-y:auto;background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius-md);font-size:var(--fs-caption);color:var(--ink-2);cursor:default;box-shadow:var(--shadow)}
-.gfhead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-sm);padding:var(--spacing-sm) var(--spacing-md);background:color-mix(in srgb,var(--bi19-noir) 94%,transparent);border-bottom:1px solid var(--grid)}
+.gforce{position:absolute;z-index:3;right:var(--spacing-sm);top:calc(var(--ctl-h) + 2 * var(--spacing-md));width:22rem;max-height:calc(100% - var(--ctl-h) - 3 * var(--spacing-md));overflow-y:auto;background:var(--surface);border-radius:var(--radius-md);font-size:var(--fs-caption);color:var(--ink-2);cursor:default;box-shadow:var(--shadow)}
+.gfhead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-sm);padding:var(--spacing-sm) var(--spacing-sm) var(--spacing-sm) var(--spacing-md);background:var(--gfhead-bg)}
 .gfhead h2{margin:0;font-size:var(--fs-p);font-weight:650;color:var(--ink)}
-.gfsec{display:flex;flex-direction:column;gap:var(--spacing-xs);padding:var(--spacing-sm) var(--spacing-md)}
-.gforce>div+.gfsec,.gfsec+.gfsec{border-top:1px solid var(--grid)}
-.gfsec h3{margin:0 0 var(--spacing-2xs);font-size:var(--fs-caption);font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:var(--ink-2)}
-.gfgrid{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--spacing-xs) var(--spacing-sm)}
-.gfsec .seg button{font-size:var(--fs-caption);padding:var(--spacing-2xs) var(--spacing-md)}
+.gfsec{display:flex;flex-direction:column;gap:var(--spacing-sm);padding:var(--spacing-md)}
+.gfsec+.gfsec,.gforce>div+.gfsec{padding-top:var(--spacing-xs)}
+.gfsec h3{margin:0;font-size:var(--fs-caption);font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:var(--ink-2)}
+/* Tela e Forças na mesma grade: rótulo (coluna fixa) · controle · valor; as alternâncias ocupam controle + valor */
+.gfgrid,.tlgrid{display:grid;grid-template-columns:var(--lbl-w) minmax(0,1fr) 3rem;align-items:center;gap:var(--spacing-sm);font-size:var(--fs-caption);color:var(--ink-2)}
+.gfgrid>label>span,.tlgrid>label>span,.tlgrid .flabel{line-height:1.3;color:var(--ink-2)}
+.tlgrid .fgroup{display:contents}
+.tlgrid .seg{grid-column:2 / -1}
+.tlgrid .seg button{flex:1 1 0;min-width:0;padding:0 var(--spacing-xs)}
+/* dentro do painel, as linhas de filtro seguem a letra das outras seções */
+.gforce .lgrow{font-size:var(--fs-caption);min-height:var(--ctl-h)}
 .gfrow{display:contents}
-.gfreset{align-self:flex-end;margin-top:var(--spacing-xs)}
+/* ação de seção: largura toda, em todas as seções */
+.gfreset,.tlpin,.lgvolta{align-self:stretch}
 .gforce input[type="range"]{width:100%;margin:0;accent-color:var(--bi19-saffron);cursor:pointer}
-.gforce output{min-width:4ch;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
-.gmsg{position:absolute;left:var(--spacing-sm);top:var(--spacing-sm);z-index:2;display:flex;align-items:center;gap:var(--spacing-sm);max-width:calc(100% - 16rem);background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius-md);padding:var(--spacing-xs) var(--spacing-sm);font-size:var(--fs-caption);color:var(--ink-2)}
+.gforce output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.gmsg{position:absolute;left:var(--spacing-sm);top:var(--spacing-sm);z-index:2;display:flex;align-items:center;gap:var(--spacing-sm);max-width:calc(100% - 16rem);background:var(--surface);box-shadow:var(--shadow-card);border-radius:var(--radius-md);padding:var(--spacing-xs) var(--spacing-sm);font-size:var(--fs-caption);color:var(--ink-2)}
 .gmsg .ld{width:0.5rem;height:0.5rem;border-radius:var(--radius-full);flex:none;background:var(--warn)}
-.ghint{position:absolute;left:50%;bottom:var(--spacing-sm);transform:translateX(-50%);z-index:2;pointer-events:none;background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius-md);padding:var(--spacing-xs) var(--spacing-sm);font-size:var(--fs-caption);color:var(--ink-2);opacity:0;transition:opacity .25s ease;white-space:nowrap}
+.ghint{position:absolute;left:50%;bottom:var(--spacing-sm);transform:translateX(-50%);z-index:2;pointer-events:none;background:var(--surface);box-shadow:var(--shadow-card);border-radius:var(--radius-md);padding:var(--spacing-xs) var(--spacing-sm);font-size:var(--fs-caption);color:var(--ink-2);opacity:0;transition:opacity .25s ease;white-space:nowrap}
 .ghint.show{opacity:1}
 /* arrastar um nó: quadrado de soltar no canto (isola o nó e os relacionados) e barra com "Voltar" */
-.gdrop{position:absolute;right:var(--spacing-md);bottom:var(--spacing-md);z-index:2;width:9rem;height:9rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--spacing-xs);padding:var(--spacing-sm);text-align:center;font-size:var(--fs-caption);line-height:1.35;color:var(--ink-2);background:var(--surface);border:2px dashed var(--border-strong);border-radius:var(--radius-md);pointer-events:none;opacity:0;transform:scale(0.94);transition:opacity .15s ease,transform .15s ease,border-color .15s ease,background .15s ease}
+.gdrop{position:absolute;right:var(--spacing-md);bottom:var(--spacing-md);z-index:2;width:9rem;height:9rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--spacing-xs);padding:var(--spacing-sm);text-align:center;font-size:var(--fs-caption);line-height:1.35;color:var(--ink-2);background:var(--surface);box-shadow:var(--shadow);border-radius:var(--radius-md);pointer-events:none;opacity:0;transform:scale(0.94);transition:opacity .15s ease,transform .15s ease,background .15s ease}
 .gdrop .ico{width:1.5rem;height:1.5rem}
 .gdrop.on{opacity:1}
-.gdrop.ativo{transform:scale(1);border-color:var(--ink-2);color:var(--ink)}
-.gdrop.alvo{border-style:solid;border-color:var(--bi19-saffron);background:color-mix(in srgb,var(--bi19-saffron) 22%,var(--surface))}
-.giso{position:absolute;bottom:var(--spacing-md);left:50%;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:var(--spacing-sm);max-width:calc(100% - 22rem);background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius-md);padding:var(--spacing-xs) var(--spacing-sm) var(--spacing-xs) var(--spacing-xs);font-size:var(--fs-caption);color:var(--ink-2);box-shadow:var(--shadow)}
+.gdrop.ativo{transform:scale(1);color:var(--ink)}
+.gdrop.alvo{background:color-mix(in srgb,var(--bi19-saffron) 30%,var(--surface))}
+.giso{position:absolute;bottom:var(--spacing-md);left:50%;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:var(--spacing-sm);max-width:calc(100% - 22rem);background:var(--surface);border-radius:var(--radius-md);padding:var(--spacing-xs);font-size:var(--fs-caption);color:var(--ink-2);box-shadow:var(--shadow)}
 .giso[hidden]{display:none}
-.giso span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.giso>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;padding:0 var(--spacing-xs);line-height:1.3}
 .giso strong{color:var(--ink);font-weight:600}
-.giso .fgroup{flex:none;display:flex;align-items:center;gap:var(--spacing-xs);margin-left:var(--spacing-xs)}
+.giso .fgroup{flex:none;display:flex;align-items:center;gap:var(--spacing-sm)}
 .giso .flabel{color:var(--ink-2)}
 .giso .btn[hidden]{display:none}
 .ctxacts select{flex:1 1 auto;min-width:0}
 .ctxacts a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .ctxout:empty{display:none}
-.giso .seg button{font-size:var(--fs-caption);padding:var(--spacing-2xs) var(--spacing-sm);min-width:1.75rem}
+.giso .seg button{padding:0;width:calc(var(--ctl-h) - 2 * var(--spacing-2xs))}
 #foco .gdrop,#foco .giso{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 @media (prefers-reduced-motion:reduce){.gdrop{transition:none}}
-.gpanel{border:1px solid var(--grid);border-radius:var(--radius-md);padding:var(--spacing-md) var(--spacing-lg);max-height:clamp(420px,70vh,780px);overflow-y:auto;background:var(--surface);min-width:0}
+.gpanel{border-radius:var(--radius-md);padding:var(--spacing-md) var(--spacing-lg);max-height:clamp(420px,70vh,780px);overflow-y:auto;background:var(--surface);min-width:0}
 .gpanel h3{font-size:var(--fs-h2);line-height:1.3;margin:0;overflow-wrap:anywhere;font-weight:650}
 .gp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--spacing-sm)}
 /* título de seção = .bi19-eyebrow */
@@ -1735,12 +1776,59 @@ a.obs.txt{border:1px solid var(--border-strong);min-height:1.85rem;padding:0 var
 .nlist .m{color:var(--muted);font-variant-numeric:tabular-nums;font-size:var(--fs-micro);flex:none}
 .hints{margin:var(--spacing-sm) 0 0;padding-left:var(--spacing-lg);color:var(--ink-2);font-size:var(--fs-caption)}
 .hints li{margin:var(--spacing-xs) 0}
+/* tema claro, editorial: o Papel (bege da marca) é o fundo do painel e do grafo; cartões brancos com sombra curta;
+   texto em tinta (ink 16:1 no branco, ink-muted 7,3:1 no Papel). Valores: tokens.json do bi19, papéis no claro */
+html[data-tema="claro"]{
+  color-scheme:light;
+  --bi19-paper:#F3F1EC; --bi19-paper-mid:#E9E9E5; --bi19-bg-50:#EEF2F5; --bi19-bg-100:#DBE5EF;
+  --bi19-panel:var(--bi19-paper); --bi19-surface:#FFFFFF; --bi19-surface-2:var(--bi19-bg-50);
+  --bi19-text:#17212B; --bi19-text-soft:#3D4B59;
+  --bi19-line:#C3CCD5; --bi19-line-strong:rgba(23,43,54,0.26);
+  --bi19-ok:#063D2B; --bi19-bad:#6E140D;
+  --bi19-frame-bg:var(--bi19-paper-mid);
+  --accent-track:color-mix(in srgb,var(--bi19-text) 12%,transparent);
+  --focus:#2C3E50; --warn-ink:var(--bi19-text);
+  --btn-hover:var(--bi19-bg-100);
+  --gfhead-bg:color-mix(in srgb,var(--bi19-paper) 96%,transparent);
+  --shadow:0 2px 6px rgba(23,33,43,0.06),0 14px 36px rgba(23,33,43,0.14);
+  --shadow-card:0 1px 2px rgba(23,33,43,0.06),0 2px 8px rgba(23,33,43,0.05);
+  --scrim:rgba(23,33,43,0.32);
+  /* quadriculado da marca (app bi19, theme.css --bi19-site-*): grade miúda com ponto em cada cruzamento */
+  --bi19-grid-line:#2C3E5014; --bi19-grid-node:#2C3E5047; --bi19-grid:48px; --bi19-grid-dot:1.3px;
+  /* calor: no claro a rampa vira (escura = mais) */
+  --heat-1:#cde2fb; --heat-2:#9ec5f4; --heat-3:#6da7ec; --heat-4:#3987e5; --heat-5:#256abf;
+}
+/* grafo no Papel: fundo liso bege, ligação em fio de tinta, rótulo em tinta com halo de papel; controles em vidro claro */
+html[data-tema="claro"] #foco .fmap{
+  --space-0:var(--bi19-paper); --space-1:var(--bi19-paper);
+  --pontos-bg:var(--bi19-paper); --pontos-edge:var(--bi19-text); --star-core:var(--bi19-text);
+  --surface:color-mix(in srgb,var(--bi19-surface) 90%,transparent); --surface-2:color-mix(in srgb,var(--bi19-bg-50) 94%,transparent);
+  --hover:rgba(23,33,43,0.06)}
+/* no claro, controle direto sobre o Papel vira branco com sombra curta; dentro de painel branco, volta ao surface-2 */
+html[data-tema="claro"] :where(input[type="search"],input[type="text"],select,.seg,.btn:not(.primary)){background:var(--surface);box-shadow:var(--shadow-card)}
+html[data-tema="claro"] :where(.gforce,.gpanel,.card,.drawer,.giso) :where(input[type="search"],input[type="text"],select,.seg,.btn:not(.primary)){background:var(--surface-2);box-shadow:none}
+html[data-tema="claro"] .ptitle select{background:transparent;box-shadow:none}
+html[data-tema="claro"] .ptitle select:hover{background:var(--surface)}
+/* quadriculado no claro: um fundo só, preso à janela (painel e cabeçalho fixo alinham a grade); a coluna lateral e o
+   grafo ficam transparentes e a grade passa por baixo do mapa */
+html[data-tema="claro"] :is(#panel,header.top){
+  background-color:var(--bi19-paper);
+  background-image:
+    radial-gradient(circle,var(--bi19-grid-node) var(--bi19-grid-dot),transparent calc(var(--bi19-grid-dot) + 0.6px)),
+    linear-gradient(var(--bi19-grid-line) 1px,transparent 1px),
+    linear-gradient(90deg,var(--bi19-grid-line) 1px,transparent 1px);
+  background-size:var(--bi19-grid) var(--bi19-grid),var(--bi19-grid) var(--bi19-grid),var(--bi19-grid) var(--bi19-grid);
+  background-position:calc(50% + var(--bi19-grid) / 2) calc(var(--bi19-grid) / -2 + 0.5px),50% 0,50% 0;
+  background-attachment:fixed}
+html[data-tema="claro"] #foco,html[data-tema="claro"] .fcol,html[data-tema="claro"] #foco .gwrap{background:transparent}
+/* troca de tema no pé do menu */
+.rail .tema{margin-top:auto}
 code.alvo{font-family:var(--mono);font-size:var(--fs-caption);color:var(--ink-2);overflow-wrap:anywhere}
 .isl{font-size:var(--fs-caption);color:var(--ink-2);margin:var(--spacing-md) 0 var(--spacing-xs);font-weight:600}
 @media (prefers-reduced-motion:reduce){.live,.ghint{transition:none}}
 /* ── aba Grafo: universo em tela cheia no painel + coluna das specs abertas ── */
 #foco{display:grid;grid-template-columns:21rem minmax(0,1fr);height:100%;background:var(--page)}
-.fcol{display:flex;flex-direction:column;gap:var(--spacing-sm);min-height:0;overflow-y:auto;padding:var(--spacing-lg);border-right:1px solid var(--grid);background:var(--page)}
+.fcol{display:flex;flex-direction:column;gap:var(--spacing-sm);min-height:0;overflow-y:auto;padding:var(--spacing-lg);background:var(--page)}
 .fhead{display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-sm);flex-wrap:wrap}
 .fhead h1{font-size:var(--fs-h3);margin:0}
 .fsub{margin:0;font-size:var(--fs-caption);color:var(--ink-2)}
@@ -1749,8 +1837,8 @@ code.alvo{font-family:var(--mono);font-size:var(--fs-caption);color:var(--ink-2)
 .fgrp h2{display:flex;align-items:center;gap:var(--spacing-sm);font-size:var(--fs-caption);font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:var(--ink-2);margin:var(--spacing-sm) 0}
 /* contador = .bi19-count */
 .fgrp h2 .n{margin-left:auto;display:inline-block;min-width:1.4rem;padding:0 var(--spacing-xs);border-radius:var(--radius-pill);background:var(--surface-2);color:var(--ink);font-weight:600;text-align:center;letter-spacing:0}
-.fitem{display:flex;align-items:stretch;gap:var(--spacing-xs);border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:var(--spacing-sm);background:var(--surface)}
-.fitem.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.fitem{display:flex;align-items:stretch;gap:var(--spacing-xs);border-radius:var(--radius-md);box-shadow:var(--shadow-card);margin-bottom:var(--spacing-sm);background:var(--surface)}
+.fitem.sel{background:var(--accent-wash)}
 .fpick{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--spacing-xs);text-align:left;border:0;background:none;color:var(--ink);padding:var(--spacing-sm) var(--spacing-md);border-radius:var(--radius-md);cursor:pointer;font:inherit}
 .fpick:hover:not(:disabled){background:var(--hover)}
 .fpick:disabled{cursor:default;opacity:.7}
@@ -1768,10 +1856,10 @@ code.alvo{font-family:var(--mono);font-size:var(--fs-caption);color:var(--ink-2)
 .fmap{position:relative;min-width:0;min-height:0}
 /* busca do universo: lista dos docs mais centrais que casam; hover acende no mapa, Enter/clique centraliza */
 .fbusca{display:flex;flex-direction:column;gap:var(--spacing-2xs)}
-.fres{list-style:none;margin:0;padding:var(--spacing-2xs);border:1px solid var(--border-strong);border-radius:var(--radius-md);background:var(--surface)}
+.fres{list-style:none;margin:0;padding:var(--spacing-2xs);border-radius:var(--radius-md);background:var(--surface);box-shadow:var(--shadow-card)}
 .fres[hidden]{display:none}
 .fres li{display:flex;align-items:center;gap:var(--spacing-sm);min-width:0;padding:var(--spacing-xs) var(--spacing-sm);border-radius:var(--radius-md);font-size:var(--fs-caption);cursor:pointer}
-.fres li[aria-selected="true"]{background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-strong)}
+.fres li[aria-selected="true"]{background:var(--surface-2)}
 .fres .t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:500}
 .fres .m{flex:none;color:var(--ink-2);font-size:var(--fs-micro)}
 .fres li.vazio{cursor:default;color:var(--ink-2)}
@@ -1787,7 +1875,7 @@ code.alvo{font-family:var(--mono);font-size:var(--fs-caption);color:var(--ink-2)
 #foco .gwrap{height:100%;border:0;border-radius:0;background:var(--space-0)}
 #foco .gpanel,#foco .gtools .btn,#foco .gmsg,#foco .gforce{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #foco .gtools{top:var(--spacing-md);right:var(--spacing-md)}
-#foco .gforce{right:var(--spacing-md);top:3.25rem}
+#foco .gforce{right:var(--spacing-md)}
 #foco .gpanel{position:absolute;top:var(--spacing-md);left:var(--spacing-md);width:20rem;max-height:calc(100% - 4rem);z-index:3;box-shadow:var(--shadow)}   /* esquerda: a direita é das configurações */
 #foco .gmsg{top:auto;bottom:var(--spacing-md);left:var(--spacing-md);max-width:calc(100% - var(--spacing-xl))}
 /* contador = .bi19-count */
@@ -1795,8 +1883,8 @@ code.alvo{font-family:var(--mono);font-size:var(--fs-caption);color:var(--ink-2)
 /* legenda do universo no painel lateral: cada item mostra/oculta as estrelas dele (olho) */
 .lg{display:flex;flex-direction:column;gap:var(--spacing-md)}
 .lgsec{display:flex;flex-direction:column;gap:var(--spacing-2xs)}
-.lgsec+.lgsec{padding-top:var(--spacing-md);border-top:1px solid var(--grid)}
-.lghead{display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-sm);min-height:1.85rem;margin-bottom:var(--spacing-xs)}
+.lgsec+.lgsec{padding-top:var(--spacing-sm)}
+.lghead{display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-sm);min-height:var(--ctl-h);margin-bottom:var(--spacing-xs)}
 .lghead h2{display:inline-flex;align-items:center;gap:var(--spacing-sm);margin:0;font-size:var(--fs-caption);font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:var(--ink-2)}
 .lghead .lgacts{display:flex;gap:var(--spacing-xs)}
 .lgrow{display:flex;align-items:center;gap:var(--spacing-sm);min-height:2rem;padding:var(--spacing-2xs) var(--spacing-sm) var(--spacing-2xs) var(--spacing-2xs);border-radius:var(--radius-md);color:var(--ink);font-size:var(--fs-p);cursor:pointer}
@@ -1820,20 +1908,17 @@ input[type="color"].lgcor:hover{box-shadow:0 0 0 2px var(--border-strong)}
 /* cor "automática" (anexos na cor do projeto): bolinha apagada com contorno tracejado até alguém escolher */
 input[type="color"].lgcor.auto{opacity:.55;outline:1.5px dashed var(--ink-2);outline-offset:1px}
 /* seção Tela: sliders em grade (rótulo · trilho · valor) */
-.tlgrid{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--spacing-xs) var(--spacing-sm);font-size:var(--fs-caption);color:var(--ink-2);margin-top:var(--spacing-sm)}
 .tlrow{display:contents}
 .tlgrid input[type="range"]{width:100%;margin:0;accent-color:var(--bi19-saffron);cursor:pointer}
-.tlgrid output{min-width:4ch;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.tlgrid output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
 .lgnota{margin:0 0 var(--spacing-xs);font-size:var(--fs-caption);color:var(--ink-2)}
 button.lgrow.lgcom{width:100%;border:0;background:none;font:inherit;text-align:left}
 button.lgrow.lgcom:hover{background:var(--hover)}
-button.lgrow.lgcom[aria-pressed="true"]{background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-strong)}
+button.lgrow.lgcom[aria-pressed="true"]{background:var(--surface-2);font-weight:600}
 .lgcom .lgn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 button.badge{font:inherit;font-size:var(--fs-caption);font-weight:600;cursor:pointer}
-button.badge:hover{border-color:var(--border-strong)}
-.lgvolta{align-self:flex-start;margin-top:var(--spacing-xs)}
+button.badge:hover{background:var(--btn-hover)}
 .lghead .fgroup .flabel{display:none}
-.lgsec .seg button{font-size:var(--fs-caption);padding:var(--spacing-2xs) var(--spacing-md)}
 /* página Specs: as abertas num quadro por etapa */
 .saboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:var(--spacing-lg);align-items:start}
 .sacol h2{display:flex;align-items:center;gap:var(--spacing-sm);font-size:var(--fs-h2);font-weight:650;margin:0 0 var(--spacing-md)}
@@ -1872,10 +1957,12 @@ footer code{font-family:var(--mono);color:var(--ink)}
 @media (max-width:760px){
   #panel.is-uni{overflow:auto}
   #foco{grid-template-columns:1fr;grid-template-rows:62vh auto;height:auto}
-  .fcol{order:2;border-right:0;border-top:1px solid var(--grid);overflow:visible}
+  .fcol{order:2;overflow:visible}
+  html.tela-cheia #foco{grid-template-rows:100%;height:100%}
+  html.tela-cheia .fmap{height:100%}
   .fmap{order:1;height:62vh}
   #foco .gpanel{left:var(--spacing-sm);right:var(--spacing-sm);width:auto;top:auto;bottom:var(--spacing-sm);max-height:55%}
-  #foco .gforce{left:var(--spacing-sm);right:var(--spacing-sm);width:auto;top:3rem;max-height:calc(100% - 3.5rem)}
+  #foco .gforce{left:var(--spacing-sm);right:var(--spacing-sm);width:auto}
 }
 @media (max-width:640px){
   header.top{position:static}
@@ -1896,6 +1983,7 @@ footer code{font-family:var(--mono);color:var(--ink)}
 <aside class="rail" aria-label="Navegação">
 <div class="brand"><svg viewBox="0 0 1781 1104" role="img" aria-label="bi19" focusable="false"><path fill="#E67E22" fill-rule="evenodd" d="M781.25,662.28 C781.38,406.36 781.09,239.51 780.48,223.22 L779.50,196.95 770.50,202.09 C765.55,204.92 757.75,209.67 753.17,212.65 C748.60,215.62 745.13,217.60 745.47,217.04 C747.78,213.31 777.02,193.06 794.50,183.08 L803.50,177.95 804.30,195.72 C805.44,221.25 806.10,727.68 805.23,915.50 L804.50,1074.50 792.76,1074.78 L781.03,1075.06 781.25,662.28 Z M1178.00,1008.50 L1178.00,942.00 1110.00,942.00 L1042.00,942.00 1042.00,932.50 L1042.00,923.00 1121.92,923.00 L1201.85,923.00 1202.17,960.55 C1202.35,981.20 1202.35,1015.40 1202.18,1036.55 L1201.85,1075.00 1189.93,1075.00 L1178.00,1075.00 1178.00,1008.50 Z M1685.00,1032.44 C1704.81,1011.85 1716.97,995.13 1728.26,972.97 C1734.88,959.99 1742.43,942.10 1741.63,941.30 C1741.38,941.04 1692.19,940.63 1632.33,940.37 C1572.48,940.12 1517.64,939.52 1510.47,939.05 C1498.99,938.29 1496.39,937.76 1488.63,934.63 C1478.31,930.48 1472.95,927.47 1466.90,922.43 C1455.56,913.00 1447.20,899.42 1442.82,883.28 C1441.07,876.83 1440.67,872.27 1440.50,856.50 C1440.39,846.05 1440.23,835.81 1440.15,833.75 L1440.00,830.00 1369.61,830.00 C1306.34,830.00 1299.15,829.84 1298.61,828.42 C1298.27,827.55 1298.00,823.27 1298.00,818.92 L1298.00,811.00 1381.00,811.00 L1464.00,811.00 1464.15,814.25 C1464.23,816.04 1464.41,826.27 1464.53,837.00 C1464.80,859.27 1466.20,866.47 1472.99,880.50 C1480.62,896.27 1492.95,907.61 1510.11,914.65 C1524.36,920.49 1516.73,920.14 1645.78,920.97 C1711.39,921.39 1765.31,921.98 1765.61,922.27 C1767.47,924.14 1749.30,961.31 1738.92,976.88 C1724.92,997.87 1701.21,1023.29 1681.96,1037.95 L1673.50,1044.39 1685.00,1032.44 Z M450.51,1018.95 C472.15,996.14 492.03,962.86 504.38,928.80 C512.81,905.51 519.22,877.10 522.37,849.00 C525.96,816.92 525.07,758.89 520.54,730.56 C514.65,693.67 501.64,652.56 487.77,627.00 C473.07,599.91 447.99,571.45 425.30,556.11 C421.56,553.58 412.71,548.53 405.63,544.89 L392.77,538.26 402.13,532.99 C407.28,530.09 413.38,526.44 415.68,524.86 C417.98,523.29 420.38,522.00 421.02,522.00 C422.95,522.00 441.06,531.63 448.70,536.73 C467.59,549.34 487.62,570.37 503.74,594.54 C521.86,621.71 537.21,665.71 544.55,711.56 C550.16,746.61 550.18,809.31 544.58,844.25 C538.20,884.07 529.68,911.69 514.55,941.50 C497.10,975.92 477.09,1000.89 450.91,1020.95 L442.50,1027.39 450.51,1018.95 Z M25.00,926.50 L25.00,917.00 132.75,916.95 C246.55,916.89 274.45,916.27 287.50,913.53 C297.42,911.44 308.62,907.67 316.50,903.76 L322.50,900.78 319.00,904.47 C307.28,916.83 285.08,928.04 263.50,932.50 C249.51,935.39 227.88,935.93 125.25,935.97 L25.00,936.00 25.00,926.50 Z M1178.00,681.99 L1178.00,485.98 1170.09,470.18 C1150.96,431.97 1138.25,414.10 1110.57,386.45 C1094.01,369.91 1077.51,356.44 1057.88,343.45 C1050.07,338.29 1043.29,333.93 1042.81,333.77 C1042.34,333.61 1042.07,326.17 1042.22,317.23 L1042.50,300.98 1057.00,309.27 C1094.91,330.92 1124.62,354.60 1149.63,383.08 C1167.10,402.99 1176.00,416.25 1190.83,444.50 L1201.85,465.50 1202.05,576.00 C1202.16,636.77 1202.19,729.59 1202.12,782.25 L1202.00,878.00 1190.00,878.00 L1178.00,878.00 1178.00,681.99 Z M1754.50,555.75 L1754.50,234.50 1751.74,220.84 C1742.17,173.54 1724.36,135.58 1696.62,103.36 C1679.70,83.71 1663.93,69.59 1644.50,56.68 C1616.76,38.26 1584.22,26.19 1549.34,21.39 C1531.46,18.93 1497.71,18.89 1482.00,21.32 C1465.95,23.80 1449.32,27.61 1437.14,31.60 C1425.80,35.31 1404.95,45.03 1392.70,52.32 C1388.42,54.87 1385.21,56.48 1385.57,55.89 C1386.95,53.65 1410.06,37.12 1418.77,32.13 C1448.53,15.10 1474.08,6.66 1510.50,1.82 C1535.92,-1.56 1570.04,0.35 1596.40,6.63 C1629.10,14.41 1662.78,30.93 1687.00,51.05 C1712.88,72.56 1735.94,100.56 1750.37,128.00 C1762.33,150.76 1768.96,169.72 1775.18,199.00 L1778.26,213.50 1779.11,328.00 C1779.97,444.67 1779.45,814.36 1778.37,854.75 L1777.78,877.00 1766.14,877.00 L1754.50,877.00 1754.50,555.75 Z M160.00,819.70 C160.00,790.35 159.70,733.18 159.34,692.67 L158.67,619.00 170.72,619.00 L182.76,619.00 183.44,662.25 C183.82,686.04 183.98,743.08 183.81,789.00 L183.50,872.50 171.75,872.78 L160.00,873.06 160.00,819.70 Z M1497.64,560.46 C1486.65,557.71 1479.43,553.44 1470.07,544.14 C1457.22,531.38 1450.59,520.80 1443.98,502.50 L1440.72,493.50 1440.80,382.50 L1440.88,271.50 1451.69,262.03 C1457.64,256.82 1462.56,252.21 1462.62,251.78 C1462.69,251.35 1462.81,250.66 1462.89,250.25 C1462.97,249.84 1463.47,250.18 1464.00,251.00 C1464.61,251.95 1464.98,293.52 1464.98,363.38 L1465.00,474.26 1468.12,483.38 C1474.25,501.27 1481.04,512.20 1494.07,525.14 C1503.73,534.74 1510.80,538.81 1522.60,541.57 C1528.01,542.84 1533.05,543.09 1546.00,542.73 C1560.47,542.32 1563.39,541.95 1569.75,539.69 C1573.74,538.28 1577.00,537.51 1577.00,537.98 C1577.00,539.42 1566.50,548.29 1560.49,551.92 C1557.38,553.81 1551.16,556.70 1546.67,558.35 C1538.91,561.21 1537.61,561.37 1521.00,561.64 C1508.14,561.85 1501.95,561.54 1497.64,560.46 Z M442.50,502.95 C443.60,501.61 447.14,497.59 450.37,494.01 C463.61,479.32 481.39,448.25 489.00,426.50 C493.23,414.43 498.31,394.37 501.16,378.50 C503.38,366.17 503.50,363.26 503.48,322.00 C503.46,274.66 503.25,272.14 496.88,240.63 C488.97,201.47 471.30,160.95 449.38,131.68 C440.10,119.29 421.76,100.52 410.50,91.88 C399.03,83.08 383.54,73.57 367.57,65.50 C341.10,52.14 319.22,44.46 292.01,38.97 C261.99,32.91 261.18,32.88 137.75,32.68 L25.00,32.50 25.00,22.75 L25.00,13.00 111.25,13.09 C158.69,13.14 217.75,13.54 242.50,13.98 C292.30,14.86 299.52,15.59 327.70,22.53 C359.34,30.33 392.01,44.44 418.50,61.74 C433.01,71.22 439.07,76.10 452.37,88.99 C475.88,111.77 493.66,139.68 507.56,175.62 C515.17,195.28 520.38,215.53 525.17,244.02 C527.30,256.65 527.44,260.36 527.45,303.00 L527.45,348.50 524.69,362.50 C518.92,391.80 513.32,409.39 503.03,430.50 C488.58,460.15 467.28,486.47 445.01,502.19 C441.15,504.91 440.79,505.02 442.50,502.95 Z M159.00,355.10 C159.00,294.00 158.64,244.00 158.21,244.00 C157.07,244.00 141.49,253.03 131.44,259.51 C126.71,262.56 123.17,264.54 123.56,263.91 C126.44,259.24 178.28,225.00 182.46,225.00 C182.76,225.00 183.00,274.94 183.00,335.98 L183.00,446.95 227.75,446.56 C263.00,446.25 274.50,445.83 281.92,444.55 C292.40,442.75 303.46,439.30 311.31,435.38 L316.50,432.79 312.50,436.99 C304.18,445.72 289.34,454.55 274.70,459.46 C259.51,464.56 251.94,465.23 203.75,465.74 L159.00,466.20 159.00,355.10 Z M1190.07,362.86 L1178.64,350.78 1178.25,192.15 C1178.04,104.91 1177.68,33.35 1177.46,33.13 C1177.25,32.91 1155.45,32.50 1129.03,32.22 C1102.62,31.94 1081.00,31.53 1081.00,31.30 C1081.00,31.08 1083.12,26.94 1085.72,22.10 L1090.44,13.30 1110.55,12.68 C1127.61,12.15 1200.80,13.46 1201.65,14.31 C1202.39,15.05 1202.99,325.77 1202.29,348.72 L1201.50,374.94 1190.07,362.86 Z M1299.00,357.44 C1299.00,352.01 1299.16,351.69 1306.25,343.19 C1331.70,312.68 1369.22,275.23 1399.60,250.01 C1416.62,235.89 1419.93,233.35 1412.03,240.49 C1388.74,261.52 1363.09,287.10 1342.83,309.50 C1335.05,318.10 1322.12,333.94 1310.78,348.75 C1304.78,356.59 1299.67,363.00 1299.43,363.00 C1299.20,363.00 1299.00,360.50 1299.00,357.44 Z M505.66,323.75 C505.38,323.06 505.16,323.62 505.16,325.00 C505.16,326.38 505.38,326.94 505.66,326.25 C505.94,325.56 505.94,324.44 505.66,323.75 Z M529.27,306.00 C529.27,303.52 529.47,302.51 529.71,303.75 C529.94,304.99 529.94,307.01 529.71,308.25 C529.47,309.49 529.27,308.48 529.27,306.00 Z M25.00,296.67 L25.00,291.18 40.75,275.34 C55.10,260.90 64.67,252.31 78.50,241.45 C81.25,239.29 77.40,243.59 69.94,251.01 C55.08,265.80 47.96,273.71 34.14,290.83 L25.00,302.15 25.00,296.67 Z M646.00,249.92 L646.00,244.84 663.75,227.16 C673.51,217.43 687.35,204.80 694.50,199.08 L707.50,188.68 694.92,200.76 C681.32,213.82 666.86,229.79 654.63,245.25 C650.38,250.61 646.71,255.00 646.46,255.00 C646.21,255.00 646.00,252.71 646.00,249.92 Z M904.00,153.64 L904.01,146.50 918.75,143.68 C946.67,138.35 976.89,126.39 1000.83,111.19 C1007.02,107.27 1011.82,104.48 1011.50,105.00 C1010.31,106.93 987.16,123.76 976.50,130.45 C970.45,134.25 959.65,140.17 952.50,143.60 C940.23,149.49 917.62,157.79 908.25,159.85 L904.00,160.79 904.00,153.64 Z M781.00,86.16 L781.00,33.30 756.11,32.58 C742.42,32.19 712.15,31.96 688.86,32.08 L646.50,32.29 646.50,22.89 L646.50,13.50 725.50,13.50 L804.50,13.50 804.76,70.24 L805.02,126.98 793.01,133.00 L781.00,139.02 781.00,86.16 Z"/><path fill="#2C3E50" fill-rule="evenodd" d="M1491.50,1102.87 C1441.06,1098.08 1397.39,1079.58 1361.04,1047.61 C1346.37,1034.70 1331.08,1017.61 1319.35,1001.00 C1297.39,969.92 1283.11,933.18 1277.55,893.50 C1276.23,884.03 1274.03,847.25 1274.01,834.25 L1274.00,830.00 1357.00,830.00 L1440.00,830.00 1440.15,833.75 C1440.23,835.81 1440.39,846.05 1440.50,856.50 C1440.67,872.27 1441.07,876.83 1442.82,883.28 C1447.20,899.42 1455.56,913.00 1466.90,922.43 C1472.95,927.47 1478.31,930.48 1488.63,934.63 C1496.39,937.76 1498.99,938.29 1510.47,939.05 C1517.64,939.52 1572.48,940.12 1632.33,940.37 C1692.19,940.63 1741.38,941.04 1741.63,941.30 C1742.43,942.09 1734.88,959.98 1728.26,973.00 C1709.62,1009.63 1677.28,1045.33 1641.92,1068.32 C1624.77,1079.48 1601.21,1089.94 1581.00,1095.38 C1554.34,1102.55 1519.12,1105.50 1491.50,1102.87 Z M0.65,1066.59 C-0.18,1032.31 -0.18,997.60 0.66,963.16 L1.32,936.00 113.41,935.97 C175.06,935.95 232.25,935.53 240.50,935.04 C248.75,934.56 259.10,933.41 263.50,932.50 C278.35,929.43 293.14,923.44 305.81,915.34 C312.25,911.23 327.66,896.56 333.49,889.00 C343.83,875.59 355.11,852.03 359.94,833.78 C363.85,819.01 365.00,806.63 365.00,779.43 C365.00,737.31 358.92,706.60 345.23,679.63 C330.99,651.59 308.73,633.63 276.80,624.44 C262.61,620.36 261.15,620.26 200.23,619.52 L158.96,619.02 159.23,755.26 L159.50,891.50 80.37,891.76 L1.24,892.01 0.48,785.26 C0.07,726.54 0.04,622.25 0.43,553.50 L1.15,428.50 6.71,414.00 C13.22,397.02 24.37,374.29 33.58,359.26 C58.64,318.33 94.67,282.32 136.66,256.26 C148.67,248.80 157.21,244.00 158.46,244.00 C158.76,244.00 159.00,294.00 159.00,355.10 L159.00,466.20 203.75,465.74 C239.46,465.36 250.40,464.93 257.92,463.60 C281.50,459.43 300.71,449.53 315.38,433.98 C330.44,418.02 341.17,396.17 346.54,370.50 C348.93,359.08 349.32,354.59 349.76,333.50 C350.30,306.79 349.36,294.61 345.60,279.78 C334.54,236.18 307.55,208.01 266.24,196.95 C259.15,195.05 254.28,194.80 208.50,194.00 L158.50,193.11 141.50,201.91 C87.07,230.08 50.08,260.42 10.72,309.14 L1.32,320.78 0.66,272.14 C-0.18,210.17 -0.18,144.69 0.66,81.63 L1.33,31.94 126.41,32.43 C262.91,32.96 262.06,32.93 292.03,38.97 C319.22,44.46 341.11,52.15 367.57,65.50 C383.54,73.57 399.03,83.08 410.50,91.88 C421.76,100.52 440.10,119.29 449.38,131.68 C471.30,160.95 488.97,201.47 496.88,240.63 C503.25,272.14 503.46,274.66 503.48,322.00 C503.50,363.26 503.38,366.17 501.16,378.50 C498.31,394.37 493.23,414.43 489.00,426.50 C484.18,440.27 473.09,462.17 464.19,475.50 C447.54,500.43 428.41,518.20 402.63,532.70 L392.75,538.25 405.63,544.88 C412.71,548.53 421.56,553.58 425.30,556.11 C447.99,571.45 473.07,599.91 487.77,627.00 C501.64,652.56 514.65,693.67 520.54,730.56 C525.07,758.89 525.96,816.92 522.37,849.00 C517.76,890.10 507.99,924.98 491.97,957.50 C470.82,1000.42 446.91,1027.85 408.50,1053.26 C395.45,1061.89 364.26,1077.09 349.84,1081.84 C323.96,1090.38 320.22,1091.04 291.50,1092.02 C277.20,1092.52 206.06,1093.05 133.40,1093.21 L1.31,1093.50 0.65,1066.59 Z M622.67,1093.34 C622.30,1092.97 622.00,932.98 622.00,737.82 L622.00,382.96 628.16,367.23 C639.84,337.41 657.97,304.99 674.74,283.92 C689.41,265.50 715.01,240.33 733.00,226.64 C743.52,218.63 756.82,209.93 770.50,202.10 L779.50,196.95 780.18,217.72 C781.43,255.66 782.07,635.17 781.28,866.00 L780.50,1093.50 701.92,1093.76 C658.71,1093.90 623.04,1093.71 622.67,1093.34 Z M1018.00,1018.00 L1018.00,942.00 1098.00,942.00 L1178.00,942.00 1178.00,1018.00 L1178.00,1094.00 1098.00,1094.00 L1018.00,1094.00 1018.00,1018.00 Z M1034.75,897.25 L1018.00,896.95 1018.00,608.44 L1018.00,319.93 1020.25,321.10 C1029.02,325.67 1047.54,336.68 1058.22,343.68 C1076.52,355.68 1094.44,370.31 1110.57,386.43 C1138.28,414.14 1150.97,431.99 1170.09,470.18 L1178.00,485.98 1178.00,691.33 L1178.00,896.68 1153.25,897.34 C1129.90,897.96 1071.85,897.92 1034.75,897.25 Z M1594.01,894.75 C1594.02,894.06 1594.71,891.25 1595.54,888.50 C1596.38,885.75 1597.77,879.23 1598.62,874.00 C1599.97,865.72 1600.13,850.20 1599.84,753.48 L1599.50,642.45 1586.00,652.61 C1563.32,669.67 1545.95,678.61 1522.10,685.47 C1504.61,690.50 1496.29,691.32 1468.56,690.72 C1447.84,690.27 1442.83,689.84 1432.50,687.64 C1379.20,676.28 1345.26,653.72 1316.45,610.50 C1303.31,590.79 1292.51,565.33 1285.96,538.62 C1281.88,521.99 1277.75,496.90 1277.62,488.00 C1277.52,480.70 1277.71,480.10 1284.66,465.29 C1312.01,407.00 1343.73,362.12 1390.94,314.95 C1401.15,304.75 1416.02,290.82 1424.00,283.99 C1431.97,277.16 1438.56,271.22 1438.62,270.79 C1438.69,270.35 1438.81,269.66 1438.89,269.25 C1438.97,268.84 1439.47,269.18 1440.00,270.00 C1440.62,270.95 1440.93,312.09 1440.85,382.50 L1440.72,493.50 1443.98,502.50 C1450.59,520.80 1457.22,531.38 1470.07,544.14 C1479.74,553.75 1486.81,557.82 1498.60,560.57 C1503.95,561.82 1509.20,562.08 1522.00,561.76 C1537.30,561.38 1539.09,561.13 1546.67,558.35 C1557.93,554.21 1565.25,549.65 1573.10,541.89 C1581.58,533.51 1588.10,522.41 1592.44,509.00 C1597.79,492.45 1599.15,484.19 1599.93,463.50 C1600.77,441.18 1600.44,279.54 1599.51,263.50 C1598.80,251.12 1596.23,240.16 1591.39,228.78 C1583.53,210.32 1572.45,197.85 1556.91,189.98 C1544.33,183.61 1539.57,182.81 1516.56,183.18 L1496.46,183.50 1486.91,188.12 C1481.65,190.66 1469.53,198.01 1459.98,204.46 C1409.78,238.30 1364.16,278.39 1318.83,328.50 C1311.00,337.16 1298.09,352.97 1286.59,367.99 L1275.50,382.49 1274.88,358.99 C1273.98,324.92 1275.64,243.91 1277.48,231.69 C1286.67,170.99 1313.54,119.04 1355.83,80.19 C1374.17,63.34 1391.40,51.85 1415.48,40.40 C1434.50,31.36 1454.91,25.51 1482.00,21.32 C1497.71,18.89 1531.46,18.93 1549.34,21.39 C1584.22,26.19 1616.76,38.26 1644.50,56.68 C1663.93,69.59 1679.70,83.71 1696.62,103.36 C1724.18,135.38 1741.67,172.47 1751.72,220.28 L1754.50,233.50 1754.82,533.50 C1754.99,698.50 1754.83,847.56 1754.45,864.75 L1753.77,896.00 1673.88,896.00 C1610.64,896.00 1594.00,895.74 1594.01,894.75 Z M1153.50,369.44 C1114.77,330.61 1090.02,312.48 1041.42,287.37 L1021.33,277.00 951.32,277.00 L881.31,277.00 880.66,259.75 C880.30,250.26 880.01,225.18 880.01,204.00 L880.02,165.50 894.76,162.66 C922.73,157.26 952.44,145.56 976.50,130.45 C1003.38,113.58 1027.19,92.43 1042.77,71.56 C1047.26,65.55 1054.43,54.22 1058.72,46.38 L1066.50,32.14 1073.50,31.82 C1082.28,31.42 1176.96,32.62 1177.48,33.14 C1178.07,33.74 1178.56,348.98 1178.00,372.50 L1177.50,393.50 1153.50,369.44 Z M505.16,325.00 C505.16,323.62 505.38,323.06 505.66,323.75 C505.94,324.44 505.94,325.56 505.66,326.25 C505.38,326.94 505.16,326.38 505.16,325.00 Z M622.25,153.25 L622.50,32.50 672.50,32.18 C700.00,32.01 735.66,32.17 751.75,32.55 L781.00,33.23 781.00,89.61 L781.00,145.98 768.75,152.12 C738.46,167.29 716.47,181.19 694.56,199.00 C671.86,217.46 650.00,239.77 630.63,264.25 C626.38,269.61 622.70,274.00 622.45,274.00 C622.20,274.00 622.11,219.66 622.25,153.25 Z"/></svg></div>
 <nav class="tabs" role="tablist" aria-label="Seções" aria-orientation="vertical" id="tabs"></nav>
+<nav class="tabs tema" aria-label="Aparência"><button type="button" id="tema-btn"></button></nav>
 </aside>
 <div class="shell"><div id="panel">
 <header class="top">
@@ -1958,6 +2046,12 @@ const LU = {"list-checks":[["path",{"d":"m3 17 2 2 4-4"}],["path",{"d":"m3 7 2 2
 LU['arrow-left'] = [['path', {d:'m12 19-7-7 7-7'}], ['path', {d:'M19 12H5'}]];
 LU['focus'] = [['circle', {cx:'12', cy:'12', r:'3'}], ['path', {d:'M3 7V5a2 2 0 0 1 2-2h2'}], ['path', {d:'M17 3h2a2 2 0 0 1 2 2v2'}],
   ['path', {d:'M21 17v2a2 2 0 0 1-2 2h-2'}], ['path', {d:'M7 21H5a2 2 0 0 1-2-2v-2'}]];
+LU['panel-left-close'] = [['rect', {x:'3', y:'3', width:'18', height:'18', rx:'2'}], ['path', {d:'M9 3v18'}], ['path', {d:'m16 15-3-3 3-3'}]];
+LU['panel-left-open'] = [['rect', {x:'3', y:'3', width:'18', height:'18', rx:'2'}], ['path', {d:'M9 3v18'}], ['path', {d:'m14 9 3 3-3 3'}]];
+LU['maximize'] = [['path', {d:'M8 3H5a2 2 0 0 0-2 2v3'}], ['path', {d:'M21 8V5a2 2 0 0 0-2-2h-3'}], ['path', {d:'M3 16v3a2 2 0 0 0 2 2h3'}], ['path', {d:'M16 21h3a2 2 0 0 0 2-2v-3'}]];
+LU['minimize'] = [['path', {d:'M8 3v3a2 2 0 0 1-2 2H3'}], ['path', {d:'M21 8h-3a2 2 0 0 1-2-2V3'}], ['path', {d:'M3 16h3a2 2 0 0 1 2 2v3'}], ['path', {d:'M16 21v-3a2 2 0 0 1 2-2h3'}]];
+LU['sun'] = [['circle', {cx:'12', cy:'12', r:'4'}], ['path', {d:'M12 2v2'}], ['path', {d:'M12 20v2'}], ['path', {d:'m4.93 4.93 1.41 1.41'}], ['path', {d:'m17.66 17.66 1.41 1.41'}], ['path', {d:'M2 12h2'}], ['path', {d:'M20 12h2'}], ['path', {d:'m6.34 17.66-1.41 1.41'}], ['path', {d:'m19.07 4.93-1.41 1.41'}]];
+LU['moon'] = [['path', {d:'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'}]];
 function ico(name, label){
   const s = sv('svg', {viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', 'stroke-width':'1.75',
     'stroke-linecap':'round', 'stroke-linejoin':'round', class:'ico'});
@@ -2415,6 +2509,68 @@ function openSpec(slug, opener, keep){
   if (drLiveEl) liveRender();
   if (keep){ dr.scrollTop = keep.scroll || 0; if (keep.focus) drFocusRestore(dr, keep.focus, closeBtn); }
   else closeBtn.focus();
+}
+/* ── gaveta "Método": como as leituras do grafo são calculadas (mesma gaveta das specs: Esc, foco preso) ── */
+function metodoConteudo(){
+  const M = (GR && GR.metricas) || {}, C = M.comunidades || [], PT = M.pontes || [];
+  const nome = id => { const n = G && G.byId.get(id); return n ? n.lab : id; };
+  const li = (...x) => h('li', null, ...x), ul = (...x) => h('ul', null, ...x), p = (...x) => h('p', null, ...x);
+  const maiores = C.slice(0, 5).map(c => comNome(c.id) + ' (' + nfmt(c.n) + ')').join(', ');
+  const p0 = PT[0];
+  return [
+    p('Estas leituras saem só da estrutura de ligações do vault. Os números em destaque são deste vault, no grafo de ' + hhmm(GR && GR.gerado_em) + '.'),
+    h('h3', {id:'m-comunidades'}, 'Comunidade'),
+    p('Comunidade é um grupo de docs que se ligam muito entre si e pouco com o resto do vault. Ninguém define os grupos: o algoritmo descobre olhando só as ligações.'),
+    C.length ? h('p', {class:'dado'}, 'Neste vault: ' + plural(C.length, 'comunidade', 'comunidades') + ' com 2 ou mais docs. As maiores: ' + maiores + '.') : null,
+    h('h4', null, 'Como é calculada'),
+    ul(li('O grafo considera todas as ligações entre docs, sem direção: wikilinks, links markdown e também as citações (ADR-NNN no texto, caminhos entre crases), mesmo com o interruptor Citações desligado no mapa.'),
+       li('O algoritmo de Louvain testa divisões do vault em grupos e fica com a que concentra mais ligações dentro dos grupos do que se esperaria por acaso (a modularidade).'),
+       li('Pasta, projeto, tipo de doc e texto não entram. Dois docs caem juntos porque citam e são citados pelos mesmos vizinhos.'),
+       li('A divisão é reprodutível: semente fixa e grafo em ordem canônica. O mesmo vault dá sempre as mesmas comunidades, com a mesma numeração.')),
+    h('h4', null, 'Como ler no painel'),
+    ul(li('Nome: cada comunidade leva o nome do seu doc mais central (maior PageRank).'),
+       li('Cor: em "Cor por: Comunidade", as 8 maiores ganham as cores da paleta e as demais ficam em cinza neutro, porque não há uma 9ª cor que se distinga bem.'),
+       li('Clique numa comunidade da lista para ver só ela no mapa; "Mapa inteiro" volta.'),
+       li('No painel do doc, o selo "comunidade" diz em qual ela caiu; clicar nele mostra só a comunidade.')),
+    h('h4', null, 'Para que serve'),
+    ul(li('Ver os assuntos reais do vault, que podem não coincidir com as pastas.'),
+       li('Achar doc fora do lugar: um ADR de um assunto que caiu na comunidade de outro trata dos dois, ou foi linkado de um jeito estranho.')),
+    h('h4', null, 'Limites'),
+    ul(li('Só vê ligações, não significado: docs do mesmo tema que não se linkam podem ficar em comunidades diferentes.'),
+       li('Docs genéricos que ligam tudo (_INDEX, CLAUDE.md) atraem vizinhos de assuntos variados.'),
+       li('Muda com o vault: links novos podem mover docs de grupo, e a cor das 8 maiores muda se a ordem de tamanho mudar.'),
+       li('Doc sem ligação não forma comunidade: fica no anel dos órfãos.')),
+    h('h3', {id:'m-pontes'}, 'Ponte'),
+    p('Ponte é o doc cujas ligações se espalham por várias comunidades: ele costura assuntos.'),
+    p0 ? h('p', {class:'dado'}, 'Neste vault, a ponte mais forte: ' + nome(p0.id) + ' (coeficiente ' + String(p0.pc).replace('.', ',') +
+      ', vizinhos em ' + plural(p0.comunidades, 'comunidade', 'comunidades') + ').') : null,
+    h('h4', null, 'Como é calculada'),
+    ul(li('Coeficiente de participação de cada doc: 1 − Σ (ligações do doc com a comunidade c ÷ total de ligações do doc)². Vai de 0 (todas as ligações dentro da própria comunidade) a perto de 1 (espalhadas por muitas).'),
+       li('A lista Pontes traz os docs com 8 ou mais ligações e maior coeficiente. O número ao lado de cada um é quantas comunidades diferentes os vizinhos têm.'),
+       li('O selo "ponte" no painel do doc aparece com coeficiente de 0,6 ou mais e 8 ou mais ligações.')),
+    h('h4', null, 'Para que serve'),
+    ul(li('São bons candidatos a índice ou hub. Se um deles some ou fica desatualizado, os assuntos perdem a conexão entre si.')),
+    h('h3', {id:'m-centralidade'}, 'Centralidade (PageRank)'),
+    ul(li('Mede o quanto um doc é apontado por docs que também são apontados. Dá o nome de cada comunidade, a ordem da busca e os rótulos "Principais".'),
+       li('Calculado pelo networkx (fator de amortecimento 0,85) sobre as ligações com direção.'))];
+}
+function abrirMetodo(secao, opener){
+  closeDrawer(true);
+  drawerOpener = opener || null;
+  const scrim = h('div', {class:'scrim', onclick: closeDrawer});
+  const dr = h('aside', {class:'drawer metodo', role:'dialog', 'aria-modal':'true', 'aria-labelledby':'mt-title'});
+  const closeBtn = h('button', {type:'button', class:'btn close', onclick: closeDrawer}, ico('x'), 'Fechar');
+  dr.append(h('div', {class:'drhead'}, closeBtn), h('h2', {id:'mt-title'}, 'Método: comunidades, pontes e centralidade'), ...metodoConteudo().filter(Boolean));
+  document.body.appendChild(scrim); document.body.appendChild(dr);
+  drawerEls = [scrim, dr];
+  document.documentElement.classList.add('noscroll');
+  document.addEventListener('keydown', drawerKey);
+  closeBtn.focus();
+  const alvo = secao && dr.querySelector('#m-' + secao);
+  if (alvo) alvo.scrollIntoView({block:'start'});
+}
+function metodoLink(secao){
+  return h('button', {type:'button', class:'link', 'data-k':'metodo-' + secao, onclick: e => abrirMetodo(secao, e.currentTarget)}, 'Como é calculado');
 }
 function drawDrawerCharts(){
   if (!drawerSlug) return;
@@ -3732,7 +3888,7 @@ function gPanelRender(){
     return;
   }
   host.appendChild(h('div', {class:'gp-head'}, h('h3', null, n.lab),
-    h('button', {type:'button', class:'btn', 'aria-label':'Fechar detalhe', onclick: () => gSelect(null)}, ico('x'))));
+    h('button', {type:'button', class:'btn ic', 'aria-label':'Fechar detalhe', onclick: () => gSelect(null)}, ico('x'))));
   host.appendChild(h('div', {class:'slug', style:'margin-top:var(--spacing-2xs)'}, n.id));
   host.appendChild(h('div', {class:'stline'}, h('span', {class:'badge'}, grpSwatch(n), kindL(n)),
     h('span', {class:'badge'}, 'área ' + n.area),
@@ -3740,8 +3896,8 @@ function gPanelRender(){
     n.arquivado ? h('span', {class:'badge'}, 'arquivado') : null,
     n.com != null && n.com >= 0 ? h('button', {type:'button', class:'badge', title:'Mostrar só esta comunidade', onclick: () => comIsolar(n.com)},
       h('span', {class:'sw round', style:'background:' + comCor(n.com)}), 'comunidade ' + comNome(n.com)) : null,
-    n.pc >= 0.6 && n.deg >= 8 ? h('span', {class:'badge', title:'Coeficiente de participação ' + String(n.pc).replace('.', ',') +
-      ': as ligações se espalham por várias comunidades'}, 'ponte') : null));
+    n.pc >= 0.6 && n.deg >= 8 ? h('button', {type:'button', class:'badge', 'data-k':'metodo-ponte-selo', title:'Coeficiente de participação ' + String(n.pc).replace('.', ',') +
+      ': as ligações se espalham por várias comunidades. Clique para ver como é calculado', onclick: e => abrirMetodo('pontes', e.currentTarget)}, 'ponte') : null));
   host.appendChild(h('div', {class:'facts'},
     h('div', null, h('span', null, 'Citado por (in)'), nfmt(n.grau_in)),
     h('div', null, h('span', null, 'Aponta para (out)'), nfmt(n.grau_out)),
@@ -3967,7 +4123,7 @@ function cosLegend(){
     sc.appendChild(h('div', {class:'lghead'},
       h('h2', null, 'Comunidades', h('span', {class:'cnt'}, nfmt(M.comunidades.length))),
       h('span', {class:'lgacts'}, seg('Cor por', [{v:'projeto', l:'Projeto'}, {v:'comunidade', l:'Comunidade'}], GF.cor, corPor))));
-    sc.appendChild(h('p', {class:'lgnota'}, 'Grupos que o grafo forma sozinho pelas ligações (Louvain). Clique numa para ver só ela.'));
+    sc.appendChild(h('p', {class:'lgnota'}, 'Grupos que o grafo forma sozinho pelas ligações (Louvain). Clique numa para ver só ela. ', metodoLink('comunidades')));
     M.comunidades.slice(0, 12).forEach(x => {
       const on = GF.com === x.id;
       sc.appendChild(h('button', {type:'button', class:'lgrow lgcom', 'data-f':'k:' + x.id, 'aria-pressed':String(on),
@@ -3981,7 +4137,7 @@ function cosLegend(){
   if (M.pontes && M.pontes.length){
     const sp = h('section', {class:'lgsec', 'aria-label':'Pontes'});
     sp.appendChild(h('div', {class:'lghead'}, h('h2', null, 'Pontes')));
-    sp.appendChild(h('p', {class:'lgnota'}, 'Docs cujas ligações se espalham por mais comunidades: costuram assuntos.'));
+    sp.appendChild(h('p', {class:'lgnota'}, 'Docs cujas ligações se espalham por mais comunidades: costuram assuntos. ', metodoLink('pontes')));
     M.pontes.slice(0, 8).forEach(x => {
       const n = G.byId.get(x.id);
       if (!n) return;
@@ -4112,9 +4268,10 @@ function renderGrafo(){
     gUI.canvas = h('canvas', {role:'img', 'aria-label':'Mapa de força do vault: cada nó é um doc e cada aresta um link. "Ver como tabela" e as listas abaixo trazem os mesmos dados.'});
     gUI.msg = h('div', {class:'gmsg', hidden:true, role:'status'});
     gUI.hint = h('div', {class:'ghint', 'aria-hidden':'true'}, GTOUCH ? 'Use dois dedos para mover o mapa' : 'Ctrl + rolagem (ou pinça) para dar zoom');
-    const tools = h('div', {class:'gtools'},
-      h('button', {type:'button', class:'btn', title:'Aproximar', 'aria-label':'Aproximar', onclick: () => gZoomBy(1.4)}, ico('plus')),
-      h('button', {type:'button', class:'btn', title:'Afastar', 'aria-label':'Afastar', onclick: () => gZoomBy(1 / 1.4)}, ico('minus')),
+    gUI.lateral = h('button', {type:'button', class:'btn ic g-lateral', 'aria-controls':'f-lateral', onclick: () => lateralRecolher(!TELA.recolhida)});
+    const tools = h('div', {class:'gtools'}, gUI.lateral, h('span', {class:'gsep', 'aria-hidden':'true'}),
+      h('button', {type:'button', class:'btn ic', title:'Aproximar', 'aria-label':'Aproximar', onclick: () => gZoomBy(1.4)}, ico('plus')),
+      h('button', {type:'button', class:'btn ic', title:'Afastar', 'aria-label':'Afastar', onclick: () => gZoomBy(1 / 1.4)}, ico('minus')),
       h('button', {type:'button', class:'btn', onclick: gFit}, ico('scan'), 'Enquadrar'),
       h('button', {type:'button', class:'btn', title:'Solta as forças de novo', onclick: () => gKick(0.6)}, ico('shuffle'), 'Reorganizar'));
     const slRow = (label, title, min, max, val, onchange, step, fmt) => {
@@ -4161,9 +4318,11 @@ function renderGrafo(){
     };
     cfgBtn.addEventListener('click', () => cfgSet(gUI.force.hidden));
     tools.appendChild(cfgBtn);
+    tools.appendChild(gUI.cheia = h('button', {type:'button', class:'btn ic', onclick: () => telaCheia(!TELA.cheia)}));
+    telaBotoes();
     gUI.force = h('div', {class:'gforce', id:'g-config', role:'region', 'aria-label':'Configurações do grafo', hidden: !cfgAberto || null},
       h('div', {class:'gfhead'}, h('h2', null, 'Configurações'),
-        h('button', {type:'button', class:'btn', title:'Minimizar', 'aria-label':'Minimizar as configurações', onclick: () => cfgSet(false)}, ico('minus'))),
+        h('button', {type:'button', class:'btn ic', title:'Minimizar', 'aria-label':'Minimizar as configurações', onclick: () => cfgSet(false)}, ico('minus'))),
       gUI.filt, telaSec(),
       h('section', {class:'gfsec', 'aria-label':'Forças'}, h('h3', null, 'Forças'), h('div', {class:'gfgrid'}, rCen, rLf, rLd, rRep),
       h('button', {type:'button', class:'btn gfreset', title:'Volta as quatro forças aos valores do grafo do Obsidian',
@@ -4297,7 +4456,10 @@ function cosVis(hex){
   let v = VIS_CACHE.get(hex);
   if (v) return v;
   const [r, g, b] = cosRgb(hex), L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  v = L >= 0.42 ? hex : cosTint(hex, Math.min(0.6, (0.42 - L) / (1 - L) + 0.08));
+  if (temaClaro()){
+    const t = L <= 0.5 ? 0 : Math.min(0.6, (L - 0.5) / L + 0.1), to = x => Math.round(x * (1 - t) + 23 * t).toString(16).padStart(2, '0');
+    v = '#' + to(r) + to(g) + to(b);   // mistura com a tinta (#17212B) até sair do bege
+  } else v = L >= 0.42 ? hex : cosTint(hex, Math.min(0.6, (0.42 - L) / (1 - L) + 0.08));
   VIS_CACHE.set(hex, v);
   return v;
 }
@@ -4427,7 +4589,7 @@ function cosFrame(now){
 }
 document.addEventListener('visibilitychange', () => { if (active === 'grafo' && !document.hidden) cosRequest(); });
 function cosRender(t){
-  const ctx = gCtx, P = cosPalette(), k = gTf.k, dpr = gDpr, PONTOS = GF.apar === 'pontos';
+  const ctx = gCtx, P = cosPalette(), k = gTf.k, dpr = gDpr, PONTOS = GF.apar === 'pontos', CLARO = temaClaro(), LISO = PONTOS || CLARO;
   if (!(COS.n++ % 20)) cosStats();
   const R = COS.R, cx = COS.cx, cy = COS.cy, TAU = 6.2832;
   /* movimento: giro NO PLANO DA TELA (galáxia vista de cima, 1 volta a cada 5 min) + BALANÇO 3D LIMITADO — inclina até
@@ -4466,14 +4628,16 @@ function cosRender(t){
     n.sx = cx + x2 * f; n.sy = cy + y3 * f; n.sf = f; n.sz = z3;
     n.px = gTf.x + n.sx * k; n.py = gTf.y + n.sy * k;
     /* pontos: raio pelo número de ligações visíveis (como o Obsidian), sem profundidade; estrelas: PageRank × perspectiva */
-    n.pr = (PONTOS ? Math.max(1.6, (2 + Math.sqrt(n.vd || 0)) * k * 1.4) : Math.max(0.95, n.r * f * k * 0.62)) * GF.tam;
+    n.pr = (PONTOS ? Math.max(1.6, (2 + Math.sqrt(n.vd || 0)) * k * 1.4)
+      : CLARO ? Math.max(1.4, n.r * f * k * 0.8) : Math.max(0.95, n.r * f * k * 0.62)) * GF.tam;   // no Papel não há halo: o disco cresce
     n.tw = 0.8 + 0.2 * Math.sin(t * w.f3 + w.p * 2.1);
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, gCv.width, gCv.height);
   ctx.globalCompositeOperation = 'source-over';
   /* fundo: estrelas distantes com paralaxe lenta (andam ~1/4 da tela por volta) */
-  if (PONTOS){ ctx.globalAlpha = 1; ctx.fillStyle = P.flat; ctx.fillRect(0, 0, gCv.width, gCv.height); }   // fundo liso
+  if (CLARO){ /* nada: canvas transparente sobre o quadriculado do painel */ }
+  else if (LISO){ ctx.globalAlpha = 1; ctx.fillStyle = P.flat; ctx.fillRect(0, 0, gCv.width, gCv.height); }   // fundo liso
   else { ctx.globalAlpha = Math.min(1, 0.45 + 0.55 * LUZ); ctx.drawImage(cosSky(), 0, 0); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const selN = gSel ? G.byId.get(gSel) : null;
@@ -4486,7 +4650,7 @@ function cosRender(t){
   ctx.lineWidth = Math.min(0.7, 0.9 / dpr) * GF.gross;
   /* milhares de ligações somam brilho: a linha fica mais tênue quanto mais ligações na tela (como no Obsidian) */
   const lm = Math.max(0.4, Math.min(1, 9000 / Math.max(1, gVL.length)));
-  const eb = PONTOS ? 1.3 : 1;   // pontos: a ligação cinza aparece um pouco mais, como no Obsidian
+  const eb = CLARO ? 0.85 : PONTOS ? 1.3 : 1;   // pontos: a ligação cinza aparece um pouco mais; no Papel, o fio de tinta mais ainda
   const BANDA = focus ? [0.025, 0.035, 0.05] : [0.05 * lm * eb, 0.09 * lm * eb, 0.16 * lm * eb];
   const paths = new Map();
   for (const l of gVL){
@@ -4494,7 +4658,7 @@ function cosRender(t){
     if (A.px == null || B.px == null) continue;
     if (focus && (A === focus || B === focus)) continue;
     const fz = (A.sf + B.sf) * 0.5, bb = fz < 0.93 ? 0 : fz < 1.08 ? 1 : 2;
-    const key = (PONTOS ? P.edgeFlat : (A._c || (A._c = cosCor(A)))) + bb;
+    const key = (LISO ? P.edgeFlat : (A._c || (A._c = cosCor(A)))) + bb;
     let pth = paths.get(key);
     if (!pth){ pth = new Path2D(); paths.set(key, pth); }
     pth.moveTo(A.px, A.py); pth.lineTo(B.px, B.py);
@@ -4504,19 +4668,19 @@ function cosRender(t){
     ctx.strokeStyle = key.slice(0, -1);
     ctx.stroke(pth);
   });
-  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalCompositeOperation = CLARO ? 'source-over' : 'lighter';
   if (focus){
     const fc = focus._c || (focus._c = cosCor(focus));
-    ctx.lineWidth = 1.1 * GF.gross; ctx.strokeStyle = fc; ctx.globalAlpha = Math.min(1, 0.55 * LUZ);
+    ctx.lineWidth = 1.1; ctx.strokeStyle = fc; ctx.globalAlpha = Math.min(1, 0.55 * LUZ);
     ctx.beginPath();
     for (const l of gVL){
       if (l.source !== focus && l.target !== focus) continue;
       ctx.moveTo(l.source.px, l.source.py); ctx.lineTo(l.target.px, l.target.py);
     }
     ctx.stroke();
-    /* pulsos de luz percorrendo as conexões do foco (saem da estrela em foco) */
+    /* pulsos de luz percorrendo as conexões do foco (saem da estrela em foco); no claro, não há luz */
     ctx.fillStyle = P.core;
-    for (const l of gVL){
+    if (!CLARO) for (const l of gVL){
       if (l.source !== focus && l.target !== focus) continue;
       const o = l.source === focus ? l.target : l.source;
       const u = (t * 0.28 + cosHash(o.id, 3)) % 1;
@@ -4526,7 +4690,7 @@ function cosRender(t){
     }
   }
   /* estrelas: de trás para frente (pontos: tinta sólida, sem somar luz) */
-  ctx.globalCompositeOperation = PONTOS ? 'source-over' : 'lighter';
+  ctx.globalCompositeOperation = LISO ? 'source-over' : 'lighter';
   if (COS.orderSrc !== gVN){ COS.order = gVN.slice(); COS.orderSrc = gVN; }   // gApply troca o array quando o recorte muda
   const order = COS.order;
   order.sort((p, q) => (p.sz || 0) - (q.sz || 0));
@@ -4536,10 +4700,11 @@ function cosRender(t){
     const dim = focus && n !== focus && !nb.has(n.i) ? 0.12 : (!focus && gRec && !gBase[n.i]) ? 0.3 : 1;
     const near = Math.max(0.22, Math.min(1, 0.25 + 0.75 * (n.sf - 0.6) / 1.0));
     let a = near * n.tw * dim * (n.arquivado ? 0.35 : 1) * LUZ;
-    if (PONTOS){      // círculo sólido e opaco, como o Obsidian
-      ctx.globalAlpha = Math.min(1, dim * (n.arquivado ? 0.35 : 1) * Math.max(0.55, Math.min(1, LUZ)));
+    if (LISO){      // círculo sólido e opaco, como o Obsidian; no claro com Estrelas, a profundidade vira opacidade
+      ctx.globalAlpha = Math.min(1, dim * (n.arquivado ? 0.35 : 1) * Math.max(0.55, Math.min(1, LUZ)) * (PONTOS ? 1 : 0.5 + 0.5 * near));
       ctx.fillStyle = n._c || (n._c = cosCor(n));
       ctx.beginPath(); ctx.arc(n.px, n.py, n.pr, 0, TAU); ctx.fill();
+      if (CLARO && n.pr > 2.2){ ctx.lineWidth = 1; ctx.strokeStyle = P.flat; ctx.stroke(); }   // fio de papel: separa os vizinhos
     } else {
       const spr = cosSprite(n._c || (n._c = cosCor(n))), g = n.pr * 5.2 * (0.8 + 0.2 * LUZ);   // mais luz = halo maior
       ctx.globalAlpha = Math.min(1, a);
@@ -4680,16 +4845,16 @@ function telaSec(){
   const x2 = v => v.toFixed(2).replace('.', ','), pct = v => Math.round(v * 100) + '%';
   const guarda = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
   return h('section', {class:'gfsec', 'aria-label':'Tela'}, h('h3', null, 'Tela'),
+    h('div', {class:'tlgrid'},
     seg('Aparência', [{v:'estrelas', l:'Estrelas'}, {v:'pontos', l:'Pontos'}], GF.apar,
       v => { GF.apar = v; guarda('vault-panel:aparencia', v); cosRequest(); }),
     seg('Rótulos', [{v:'nenhum', l:'Sem'}, {v:'foco', l:'No foco'}, {v:'principais', l:'Principais'}], GF.rot,
       v => { GF.rot = v; guarda('vault-panel:rotulos', v); cosRequest(); }),
-    h('div', {class:'tlgrid'},
       row('Tamanho dos nós', 'Multiplica o tamanho de cada nó (em Pontos, o tamanho segue o número de ligações, como no Obsidian)',
         0.3, 4, GF.tam, 0.05, x2, v => { GF.tam = v; guarda('vault-panel:tamanho-nos', v); cosRequest(); }),
       row('Tamanho dos rótulos', 'Tamanho do texto dos nomes no mapa', 8, 20, GF.rotTam, 1, v => v + ' px',
         v => { GF.rotTam = v; guarda('vault-panel:rotulos-tam', v); cosRequest(); }),
-      row('Grossura dos links', 'Espessura das ligações', 0.2, 5, GF.gross, 0.05, x2,
+      row('Grossura dos links', 'Espessura das ligações no estado normal (as do doc sob o ponteiro ou selecionado não mudam)', 0.2, 5, GF.gross, 0.05, x2,
         v => { GF.gross = v; guarda('vault-panel:grossura-links', v); cosRequest(); }),
       row('Luminosidade', 'Brilho das estrelas, dos filamentos e do fundo', 0.2, 2, LUZ, 0.01, pct,
         v => { LUZ = v; prefSet('vault-panel:luz', Math.round(v * 100)); cosRequest(); }),
@@ -4759,13 +4924,69 @@ function gRevelar(n){
   gSelect(n.id);
   requestAnimationFrame(() => requestAnimationFrame(() => gCenter(n)));
 }
+/* tema claro (editorial, sobre o Papel) × escuro; aplicado no <head> antes de pintar, trocado no pé do menu */
+function temaClaro(){ return document.documentElement.dataset.tema === 'claro'; }
+function temaBotao(){
+  const b = document.getElementById('tema-btn');
+  if (!b) return;
+  const claro = temaClaro();
+  b.replaceChildren(ico(claro ? 'moon' : 'sun'), h('span', null, claro ? 'Escuro' : 'Claro'));
+  b.title = claro ? 'Mudar para o tema escuro' : 'Mudar para o tema claro';
+  b.setAttribute('aria-label', b.title);
+}
+function temaTrocar(){
+  const claro = !temaClaro();
+  if (claro) document.documentElement.dataset.tema = 'claro'; else delete document.documentElement.dataset.tema;
+  try { localStorage.setItem('vault-panel:tema', claro ? 'claro' : 'escuro'); } catch (e) {}
+  COS.pal = null; COS.sky = null; COS.spr.clear(); VIS_CACHE.clear();
+  if (G) G.nodes.forEach(n => { n._c = null; });
+  temaBotao(); cosRequest();
+}
+document.getElementById('tema-btn').addEventListener('click', temaTrocar);
+temaBotao();
+/* tela cheia (some o menu, a moldura e a lateral; pede também a tela cheia do navegador) e lateral recolhida (guardada) */
+const TELA = {cheia:false, recolhida: (() => { try { return localStorage.getItem('vault-panel:lateral-recolhida') === '1'; } catch (e) { return false; } })()};
+function telaBotoes(){
+  if (!gUI) return;
+  if (gUI.cheia){
+    const t = TELA.cheia ? 'Sair da tela cheia (Esc)' : 'Tela cheia';
+    gUI.cheia.replaceChildren(ico(TELA.cheia ? 'minimize' : 'maximize'));
+    gUI.cheia.title = t; gUI.cheia.setAttribute('aria-label', t); gUI.cheia.setAttribute('aria-pressed', String(TELA.cheia));
+  }
+  if (gUI.lateral){
+    const t = TELA.recolhida ? 'Mostrar a coluna lateral' : 'Recolher a coluna lateral';
+    gUI.lateral.replaceChildren(ico(TELA.recolhida ? 'panel-left-open' : 'panel-left-close'));
+    gUI.lateral.title = t; gUI.lateral.setAttribute('aria-label', t); gUI.lateral.setAttribute('aria-expanded', String(!TELA.recolhida));
+  }
+}
+function telaCheia(on){
+  TELA.cheia = !!on;
+  document.documentElement.classList.toggle('tela-cheia', TELA.cheia);
+  const de = document.documentElement;
+  if (TELA.cheia && !document.fullscreenElement && de.requestFullscreen) de.requestFullscreen().catch(() => {});
+  if (!TELA.cheia && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  telaBotoes();
+}
+function lateralRecolher(on){
+  TELA.recolhida = !!on;
+  const f = document.getElementById('foco');
+  if (f) f.classList.toggle('recolhida', TELA.recolhida);
+  try { localStorage.setItem('vault-panel:lateral-recolhida', TELA.recolhida ? '1' : '0'); } catch (e) {}
+  telaBotoes();
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && TELA.cheia) telaCheia(false); });
+document.addEventListener('keydown', e => {   // Esc sai da tela cheia quando o navegador não entrou nela (gaveta aberta tem prioridade)
+  if (e.key !== 'Escape' || !TELA.cheia || document.fullscreenElement || document.documentElement.classList.contains('noscroll')) return;
+  if (e.target.closest && e.target.closest('input, select, textarea')) return;
+  telaCheia(false);
+});
 function renderFoco(){
   if (!fUI){
-    const col = h('aside', {class:'fcol', 'aria-label':'Legenda do mapa'});
+    const col = h('aside', {class:'fcol', id:'f-lateral', 'aria-label':'Legenda do mapa'});
     const head = h('div', {class:'fhead'}, h('h1', null, 'Grafo do vault'));
     fUI = {col:col, head:head, sub:h('p', {class:'fsub'}), busca:cosBusca(), leg:h('div', {class:'lg'}), map:h('div', {class:'fmap'})};
     col.append(head, fUI.sub, fUI.busca, fUI.leg);
-    document.getElementById('p-grafo').replaceChildren(h('div', {id:'foco'}, col, fUI.map));
+    document.getElementById('p-grafo').replaceChildren(h('div', {id:'foco', class: TELA.recolhida ? 'recolhida' : null}, col, fUI.map));
   }
   placeLive();
   if (!GR){ fUI.sub.textContent = ''; fUI.leg.replaceChildren(h('p', {class:'empty'}, 'A legenda aparece quando o grafo terminar de montar.')); }
@@ -4841,7 +5062,7 @@ function saItem(s){
         s.arquivada && p != null ? h('span', {class:'dim'}, 'arquivada') : null,
         h('span', {class:'fd' + (s.parada ? ' warn' : ''), title: s.dias_parada == null ? null : 'Sem atividade há ' + s.dias_parada + ' dias'},
           s.dias_parada == null ? '' : (s.dias_parada === 0 ? 'hoje' : s.dias_parada + ' d')))),
-    h('button', {type:'button', class:'btn fmore', disabled: noGrafo || null, 'aria-label':'Ver ' + t + ' no grafo',
+    h('button', {type:'button', class:'btn ic fmore', disabled: noGrafo || null, 'aria-label':'Ver ' + t + ' no grafo',
       title: noGrafo ? 'Esta spec ainda não está no grafo' : 'Ver no grafo',
       onclick: () => { show('grafo'); gSelect(gid, {center:true}); }}, ico('orbit')));
 }
@@ -5071,7 +5292,7 @@ if (LIVE && PROJ && PROJ !== BASE_PROJ) liveFetch('s', true);   // abre no proje
 """
 
 
-HTML_TEMPLATE = HTML_TEMPLATE.replace("__FONT_WOFF2__", _font_b64())
+HTML_TEMPLATE = HTML_TEMPLATE.replace("__FONT_WOFF2__", _font_b64()).replace("__FAVICON__", _favicon_b64())
 
 
 # ───────────────────────── modo ao vivo (serve) ─────────────────────────
