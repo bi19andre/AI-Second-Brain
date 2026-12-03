@@ -12,6 +12,8 @@ Built by [bi19](https://bi19.app). Interface in Portuguese (pt-BR).
   number-only citations; orphans orbit in a ring around the core; center, link and repel forces like Obsidian's.
   - **Search** — type in the side column to list the most central matching docs; hover lights one up on the map,
     Enter or click centers it (revealing it if a filter, hidden project or isolation was hiding it).
+  - **Labels** — *Sem* (none), *No foco* (the hovered/selected doc and its most central neighbors, the default) or
+    *Principais* (the most central docs that fit, more as you zoom in); adjustable text size.
   - **Drag and isolate** — dragging a node pulls its neighbors along; drop it on the corner square to see only it and
     its neighbors, with a *Voltar* (back) button to undo.
 - **Specs** — kanban (*Not started → In progress → Done*) or a progress table with status KPIs, criteria

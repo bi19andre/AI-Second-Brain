@@ -3132,7 +3132,11 @@ const GF = {q:'', tipo:'', area:'', conj:'', viz:true, orfaos:prefGet('vault-pan
             /* tela: aparência (estrelas = universo com brilho, o padrão; pontos = círculos sólidos como o Obsidian),
                tamanho dos nós e grossura das ligações (multiplicadores; 1 = o desenho de sempre) */
             apar: (() => { try { return localStorage.getItem('vault-panel:aparencia') === 'pontos' ? 'pontos' : 'estrelas'; } catch (e) { return 'estrelas'; } })(),
-            tam:prefGetF('vault-panel:tamanho-nos', 1, 0.3, 4), gross:prefGetF('vault-panel:grossura-links', 1, 0.2, 5)};
+            tam:prefGetF('vault-panel:tamanho-nos', 1, 0.3, 4), gross:prefGetF('vault-panel:grossura-links', 1, 0.2, 5),
+            /* rótulos do universo: nenhum · só no foco (hover/seleção e vizinhos) · principais (os mais centrais que
+               cabem, mais com o zoom); tamanho do texto em px */
+            rot: (() => { try { const v = localStorage.getItem('vault-panel:rotulos'); return v === 'nenhum' || v === 'principais' ? v : 'foco'; } catch (e) { return 'foco'; } })(),
+            rotTam:prefGetF('vault-panel:rotulos-tam', 11, 8, 20)};
 const GKIND = {modulo:'ctx', componente:'ctx', engenharia:'ctx', contexto:'ctx', glossario:'ctx', spec:'spec', adr:'adr', memoria:'mem', outro:'mem', anexo:'mem'};
 const GGROUPS = [
   {k:'ctx',  l:'Contexto', c:'var(--c1)', d:'módulos, componentes, engenharia, glossário'},
@@ -4186,7 +4190,7 @@ function cosPalette(){
   const P = {grp: {ctx: v('--star-ctx'), spec: v('--star-spec'), adr: v('--star-adr'), mem: v('--star-mem')},
              fil: v('--filament') || '#8fa8ff', warn: v('--warn') || '#ffb65c', core: v('--star-core') || '#ffffff',
              sp0: v('--space-0') || '#010205', sp1: v('--space-1') || '#070b17',
-             flat: v('--pontos-bg') || '#1c232c', edgeFlat: v('--pontos-edge') || '#8a96a3'};
+             flat: v('--pontos-bg') || '#1c232c', edgeFlat: v('--pontos-edge') || '#8a96a3', ink: v('--ink') || '#ecf0f1'};
   P.rgb = {}; for (const k in P.grp) P.rgb[k] = cosRgb(P.grp[k]);
   COS.pal = P;   /* o brilho de cada estrela vem de cosSprite(cor), criado sob demanda */
   return P;
@@ -4390,7 +4394,51 @@ function cosRender(t){
     ctx.strokeStyle = P.core; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.arc(selN.px, selN.py, selN.pr + 6 + 3 * pul, 0, TAU); ctx.stroke();
   }
+  cosLabels(ctx, P, focus, nb);
   ctx.globalAlpha = 1;
+}
+/* rótulos em px de tela, sob a estrela. Com foco: o foco e os vizinhos mais centrais (só eles). Em "Principais",
+   sem foco: os mais centrais por PageRank — 25 no enquadramento, mais conforme o zoom. Grade de ocupação: rótulo
+   que encostaria noutro já posto não é desenhado (sem amontoado) */
+let cosGrid = null, cosNb = {id:null, v:null, list:[]};
+function cosLabels(ctx, P, focus, nb){
+  if (GF.rot === 'nenhum' || (GF.rot === 'foco' && !focus)) return;
+  const fs = GF.rotTam, LH = Math.ceil(fs * 1.25), CW = 6, cols = Math.ceil(gW / CW) + 2, rows = Math.ceil(gH / CW) + 2;
+  if (!cosGrid || cosGrid.length !== cols * rows) cosGrid = new Uint8Array(cols * rows); else cosGrid.fill(0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.font = '500 ' + fs + 'px "Google Sans Variable", "Google Sans", system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+  const put = (n, force) => {      // force = o próprio foco: nome inteiro e sem disputar espaço
+    if (n.px == null || !gVis[n.i]) return false;
+    const txt = force || n.lab.length <= 42 ? n.lab : n.lab.slice(0, 40) + '…';
+    if (n._lwF !== fs || n._lwT !== txt){ n._lw = ctx.measureText(txt).width; n._lwF = fs; n._lwT = txt; }
+    const w = n._lw + 4, sx = n.px, sy = n.py + n.pr + 3;
+    const x0 = sx - w / 2, x1 = sx + w / 2, y1 = sy + LH;
+    if (x1 < 0 || x0 > gW || y1 < 0 || sy > gH) return false;
+    const c0 = Math.max(0, Math.floor(x0 / CW)), c1 = Math.min(cols - 1, Math.floor(x1 / CW));
+    const r0 = Math.max(0, Math.floor(sy / CW)), r1 = Math.min(rows - 1, Math.floor(y1 / CW));
+    if (!force) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (cosGrid[r * cols + c]) return false;
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) cosGrid[r * cols + c] = 1;
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 3.5; ctx.strokeStyle = P.sp0; ctx.strokeText(txt, sx, sy);
+    ctx.fillStyle = P.ink; ctx.fillText(txt, sx, sy);
+    return true;
+  };
+  if (focus){
+    put(focus, true);
+    if (cosNb.id !== focus.id || cosNb.v !== G)
+      cosNb = {id:focus.id, v:G, list:[...nb].map(j => G.nodes[j]).sort((a, b) => b.pagerank - a.pagerank)};
+    let c = 0;
+    for (const m of cosNb.list){ if (c >= 40) break; if (put(m, false)) c++; }
+    return;
+  }
+  const k = gTf.k, cap = Math.min(150, Math.round(25 * Math.max(1, Math.pow(k / (COS.kFit || k), 2))));
+  let c = 0;
+  for (const n of G.byPr){
+    if (c >= cap) break;
+    if (n.orf || !gVis[n.i]) continue;
+    if (put(n, false)) c++;
+  }
 }
 function cosPick(ev){
   if (!gCv) return null;
@@ -4428,6 +4476,7 @@ function cosFit(){
   const pad = 60, w = Math.max(40, x1 - x0), hh = Math.max(40, y1 - y0);
   const k = Math.max(0.05, Math.min(2, Math.min((gW - 2 * pad) / w, (gH - 2 * pad) / hh)));
   const t = d3.zoomIdentity.translate(gW / 2 - (x0 + x1) / 2 * k, gH / 2 - (y0 + y1) / 2 * k).scale(k);
+  COS.kFit = k;   // zoom do enquadramento: base da quantidade de rótulos
   d3.select(gCv).transition().duration(RM ? 0 : 500).call(gZoom.transform, t);
 }
 
@@ -4455,9 +4504,13 @@ function telaSec(){
   return h('section', {class:'gfsec', 'aria-label':'Tela'}, h('h3', null, 'Tela'),
     seg('Aparência', [{v:'estrelas', l:'Estrelas'}, {v:'pontos', l:'Pontos'}], GF.apar,
       v => { GF.apar = v; guarda('vault-panel:aparencia', v); cosRequest(); }),
+    seg('Rótulos', [{v:'nenhum', l:'Sem'}, {v:'foco', l:'No foco'}, {v:'principais', l:'Principais'}], GF.rot,
+      v => { GF.rot = v; guarda('vault-panel:rotulos', v); cosRequest(); }),
     h('div', {class:'tlgrid'},
       row('Tamanho dos nós', 'Multiplica o tamanho de cada nó (em Pontos, o tamanho segue o número de ligações, como no Obsidian)',
         0.3, 4, GF.tam, 0.05, x2, v => { GF.tam = v; guarda('vault-panel:tamanho-nos', v); cosRequest(); }),
+      row('Tamanho dos rótulos', 'Tamanho do texto dos nomes no mapa', 8, 20, GF.rotTam, 1, v => v + ' px',
+        v => { GF.rotTam = v; guarda('vault-panel:rotulos-tam', v); cosRequest(); }),
       row('Grossura dos links', 'Espessura das ligações', 0.2, 5, GF.gross, 0.05, x2,
         v => { GF.gross = v; guarda('vault-panel:grossura-links', v); cosRequest(); }),
       row('Luminosidade', 'Brilho das estrelas, dos filamentos e do fundo', 0.2, 2, LUZ, 0.01, pct,
