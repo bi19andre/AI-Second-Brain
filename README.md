@@ -5,6 +5,11 @@ session notes and a 3D graph of the whole vault, updated as you write.
 
 Built by [bi19](https://bi19.app). Interface in Portuguese (pt-BR).
 
+**The method behind it:** the free eBook
+[*Segundo cérebro para agentes de IA*](https://bi19.app/pt/books/second-brain) (*A Second Brain for AI Agents*,
+[English edition](https://bi19.app/books/second-brain)) — a step-by-step guide to giving your coding agent a project
+memory.
+
 ## What it shows
 
 - **Graph** — the whole vault as a slowly drifting 3D universe (Obsidian-like 2D physics with a limited 3D sway).
