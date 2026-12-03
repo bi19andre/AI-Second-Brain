@@ -453,6 +453,37 @@ def universe_area(rp):
     return p + " · " + lp.split("/")[0] if "/" in lp else p
 
 
+def communities(G):
+    """Comunidades (Louvain, semente fixa) no grafo não dirigido, maiores primeiro (desempate pelo menor id, para
+    a numeração não variar entre processos), e o coeficiente de participação de cada nó: 0 = todas as ligações
+    dentro da própria comunidade; perto de 1 = espalhadas por muitas (ponte entre comunidades).
+    Devolve (com: nó → índice da comunidade, -1 se sozinho; partes: listas de nós; pc: nó → coeficiente;
+    ncom: nó → quantas comunidades diferentes os vizinhos têm)."""
+    # ordem canônica (nós e arestas ordenados): o Louvain com semente fixa só repete o resultado se a ordem de
+    # entrada também repetir, e a do G vem de sets (muda com o PYTHONHASHSEED)
+    U = nx.Graph()
+    U.add_nodes_from(sorted(G.nodes()))
+    U.add_edges_from(sorted({(a, b) if a < b else (b, a) for a, b in G.edges() if a != b}))
+    try:
+        partes = nx.community.louvain_communities(U, seed=19)
+    except Exception:  # noqa: BLE001 — networkx antigo: sem comunidades, o resto do modelo segue
+        return {}, [], {}, {}
+    partes = sorted((sorted(c) for c in partes), key=lambda c: (-len(c), c[0]))
+    com = {}
+    for i, c in enumerate(partes):
+        for n in c:
+            com[n] = i if len(c) > 1 else -1
+    pc, ncom = {}, {}
+    for n in U:
+        k = U.degree(n)
+        cnt = defaultdict(int)
+        for m in U.neighbors(n):
+            cnt[com.get(m, -1)] += 1
+        pc[n] = 1 - sum((v / k) ** 2 for v in cnt.values()) if k else 0.0
+        ncom[n] = len(cnt)
+    return com, partes, pc, ncom
+
+
 def graph_model(G, broken, pr=None, top=30, universe=False, groups=None):
     """Modelo serializável (JSON) do grafo para o painel do vault_status.py (aba Grafo).
 
@@ -467,6 +498,7 @@ def graph_model(G, broken, pr=None, top=30, universe=False, groups=None):
     CLI segue com a ordem de antes."""
     pr = pr if pr is not None else nx.pagerank(G, alpha=0.85)
     m = metrics(G, broken, pr)
+    com, partes, pc, ncom = communities(G)
     nodes = list(G.nodes())
     idx = {n: i for i, n in enumerate(nodes)}
     nos = []
@@ -475,7 +507,7 @@ def graph_model(G, broken, pr=None, top=30, universe=False, groups=None):
         no = {"id": n, "caminho": n, "rotulo": node_label(n, d["kind"]), "tipo": d["kind"],
               "area": universe_area(n) if universe else node_area(n), "grau_in": G.in_degree(n),
               "grau_out": G.out_degree(n), "pagerank": _sig(pr.get(n, 0.0)), "working": bool(d.get("working")),
-              "arquivado": bool(d.get("archived"))}
+              "arquivado": bool(d.get("archived")), "com": com.get(n, -1), "pc": round(pc.get(n, 0.0), 3)}
         if universe:
             no["projeto"] = project_of(n)
             no["og"] = next((i for i, g in enumerate(groups or []) if obsidian_match(g["query"], n)), -1) \
@@ -500,6 +532,13 @@ def graph_model(G, broken, pr=None, top=30, universe=False, groups=None):
             "working": m["working"],
             "arquivados": {"total": len(m["archived"]), "por_tipo": m["archived_by_kind"],
                            "ids": sorted(m["archived"])},
+            # comunidades com 2+ nós, maiores primeiro: os 5 mais centrais de cada (o 1º dá o nome)
+            "comunidades": [{"id": i, "n": len(c), "top": sorted(c, key=lambda x: -pr.get(x, 0.0))[:5]}
+                            for i, c in enumerate(partes) if len(c) > 1][:60],
+            # pontes: grau 8+ com as ligações mais espalhadas entre comunidades
+            "pontes": [{"id": n, "pc": round(pc[n], 3), "comunidades": ncom[n], "grau": G.in_degree(n) + G.out_degree(n)}
+                       for n in sorted((x for x in pc if G.in_degree(x) + G.out_degree(x) >= 8),
+                                       key=lambda x: (-pc[x], -(G.in_degree(x) + G.out_degree(x)), x))[:top]],
         },
     }
 

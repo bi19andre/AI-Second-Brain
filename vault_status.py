@@ -1820,6 +1820,15 @@ input[type="color"].lgcor.auto{opacity:.55;outline:1.5px dashed var(--ink-2);out
 .tlrow{display:contents}
 .tlgrid input[type="range"]{width:100%;margin:0;accent-color:var(--bi19-saffron);cursor:pointer}
 .tlgrid output{min-width:4ch;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.lgnota{margin:0 0 var(--spacing-xs);font-size:var(--fs-caption);color:var(--ink-2)}
+button.lgrow.lgcom{width:100%;border:0;background:none;font:inherit;text-align:left}
+button.lgrow.lgcom:hover{background:var(--hover)}
+button.lgrow.lgcom[aria-pressed="true"]{background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-strong)}
+.lgcom .lgn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.badge{font:inherit;font-size:var(--fs-caption);font-weight:600;cursor:pointer}
+button.badge:hover{border-color:var(--border-strong)}
+.lgvolta{align-self:flex-start;margin-top:var(--spacing-xs)}
+.lghead .fgroup .flabel{display:none}
 .lgsec .seg button{font-size:var(--fs-caption);padding:var(--spacing-2xs) var(--spacing-md)}
 /* página Specs: as abertas num quadro por etapa */
 .saboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:var(--spacing-lg);align-items:start}
@@ -3143,7 +3152,11 @@ const GF = {q:'', tipo:'', area:'', conj:'', viz:true, orfaos:prefGet('vault-pan
                cabem, mais com o zoom); tamanho do texto em px */
             rot: (() => { try { const v = localStorage.getItem('vault-panel:rotulos'); return v === 'nenhum' || v === 'principais' ? v : 'foco'; } catch (e) { return 'foco'; } })(),
             rotTam:prefGetF('vault-panel:rotulos-tam', 11, 8, 20),
-            isoProf:prefGet('vault-panel:isolamento-saltos', 1, 1, 3)};   // isolamento: até quantos saltos do nó
+            isoProf:prefGet('vault-panel:isolamento-saltos', 1, 1, 3),   // isolamento: até quantos saltos do nó
+            /* cor das estrelas: pelo projeto ou pela comunidade (Louvain, calculada no servidor); com = comunidade
+               isolada na legenda (null = nenhuma) */
+            cor: (() => { try { return localStorage.getItem('vault-panel:cor-por') === 'comunidade' ? 'comunidade' : 'projeto'; } catch (e) { return 'projeto'; } })(),
+            com: null};
 const GKIND = {modulo:'ctx', componente:'ctx', engenharia:'ctx', contexto:'ctx', glossario:'ctx', spec:'spec', adr:'adr', memoria:'mem', outro:'mem', anexo:'mem'};
 const GGROUPS = [
   {k:'ctx',  l:'Contexto', c:'var(--c1)', d:'módulos, componentes, engenharia, glossário'},
@@ -3275,6 +3288,11 @@ function gCompute(){
     const dist = gIsoSet(G.byId.get(ISO[ISO.length - 1]), GF.isoProf);
     const vis = G.nodes.map(n => dist.has(n.i));
     return {vis, base: G.nodes.map(n => dist.has(n.i) && dist.get(n.i) <= 1), recorte: GF.isoProf > 1};
+  }
+  if (GF.com != null){   /* comunidade escolhida na legenda: só ela */
+    const vis = G.nodes.map(n => n.com === GF.com);
+    if (vis.some(Boolean)) return {vis, base: vis.slice(), recorte: false};
+    GF.com = null;       // sumiu numa versão nova
   }
   const N = G.nodes, conj = GF.conj ? new Set(gConjIds(GF.conj)) : null;
   const words = GF.q ? fold(GF.q).split(/\s+/).filter(Boolean) : [];
@@ -3699,7 +3717,11 @@ function gPanelRender(){
   host.appendChild(h('div', {class:'stline'}, h('span', {class:'badge'}, grpSwatch(n), kindL(n)),
     h('span', {class:'badge'}, 'área ' + n.area),
     n.working ? h('span', {class:'badge'}, h('span', {class:'sw round ringk'}), 'em construção') : null,
-    n.arquivado ? h('span', {class:'badge'}, 'arquivado') : null));
+    n.arquivado ? h('span', {class:'badge'}, 'arquivado') : null,
+    n.com != null && n.com >= 0 ? h('button', {type:'button', class:'badge', title:'Mostrar só esta comunidade', onclick: () => comIsolar(n.com)},
+      h('span', {class:'sw round', style:'background:' + comCor(n.com)}), 'comunidade ' + comNome(n.com)) : null,
+    n.pc >= 0.6 && n.deg >= 8 ? h('span', {class:'badge', title:'Coeficiente de participação ' + String(n.pc).replace('.', ',') +
+      ': as ligações se espalham por várias comunidades'}, 'ponte') : null));
   host.appendChild(h('div', {class:'facts'},
     h('div', null, h('span', null, 'Citado por (in)'), nfmt(n.grau_in)),
     h('div', null, h('span', null, 'Aponta para (out)'), nfmt(n.grau_out)),
@@ -3908,6 +3930,35 @@ function cosLegend(){
     'Ligações que o Obsidian não desenha: "ADR-1234" no texto, caminho entre crases e os índices de memória. Desligadas, o mapa fica como o do Obsidian',
     on => { GF.cit = on; prefSet('vault-panel:citacoes', on ? 1 : 0); gApply(0.8, true); }));
   L.append(sec);
+  const M = GR.metricas;
+  if (M.comunidades && M.comunidades.length){
+    const sc = h('section', {class:'lgsec', 'aria-label':'Comunidades'});
+    sc.appendChild(h('div', {class:'lghead'},
+      h('h2', null, 'Comunidades', h('span', {class:'cnt'}, nfmt(M.comunidades.length))),
+      h('span', {class:'lgacts'}, seg('Cor por', [{v:'projeto', l:'Projeto'}, {v:'comunidade', l:'Comunidade'}], GF.cor, corPor))));
+    sc.appendChild(h('p', {class:'lgnota'}, 'Grupos que o grafo forma sozinho pelas ligações (Louvain). Clique numa para ver só ela.'));
+    M.comunidades.slice(0, 12).forEach(x => {
+      const on = GF.com === x.id;
+      sc.appendChild(h('button', {type:'button', class:'lgrow lgcom', 'data-f':'k:' + x.id, 'aria-pressed':String(on),
+          title: on ? 'Volta ao mapa inteiro' : 'Mostrar só esta comunidade', onclick: () => comIsolar(x.id)},
+        h('span', {class:'sw round', style:'background:' + comCor(x.id)}), h('span', {class:'lgn'}, comNome(x.id)), h('b', null, nfmt(x.n))));
+    });
+    if (GF.com != null) sc.appendChild(h('button', {type:'button', class:'btn lgvolta', 'data-f':'k-todas', onclick: () => comIsolar(GF.com)},
+      ico('arrow-left'), 'Mapa inteiro'));
+    L.append(sc);
+  }
+  if (M.pontes && M.pontes.length){
+    const sp = h('section', {class:'lgsec', 'aria-label':'Pontes'});
+    sp.appendChild(h('div', {class:'lghead'}, h('h2', null, 'Pontes')));
+    sp.appendChild(h('p', {class:'lgnota'}, 'Docs cujas ligações se espalham por mais comunidades: costuram assuntos.'));
+    M.pontes.slice(0, 8).forEach(x => {
+      const n = G.byId.get(x.id);
+      if (!n) return;
+      sp.appendChild(h('button', {type:'button', class:'lgrow lgcom', 'data-f':'b:' + x.id, title:n.id, onclick: () => gRevelar(n)},
+        grpSwatch(n), h('span', {class:'lgn'}, n.lab), h('b', {title:'comunidades diferentes entre os vizinhos'}, nfmt(x.comunidades))));
+    });
+    L.append(sp);
+  }
   if (FL) FL.replaceChildren(sec2);
   if (fk){
     const pool = [...L.querySelectorAll('[data-f]')].concat(FL ? [...FL.querySelectorAll('[data-f]')] : []);
@@ -4181,7 +4232,20 @@ function pcMudou(){ if (G) G.nodes.forEach(n => { n._c = null; }); pcSaveSoon();
 function pcTrocar(p, c){ c = pcCor(c); if (!c) return; if (c === pcPadrao(p)) delete PC[p]; else PC[p] = c; pcMudou(); }
 function pcRestaurar(){ PC = {}; pcMudou(); gLegendRender(); }
 function cosCor(n){ return cosVis(cosCorBase(n)); }
+function comCor(c){ return c >= 0 && c < PC_PALETA.length ? PC_PALETA[c] : PC_NEUTRO; }   // 8 maiores: paleta; resto neutro
+function comNome(c){
+  const M = GR && GR.metricas, x = M && M.comunidades ? M.comunidades.find(k => k.id === c) : null;
+  const n = x && x.top.length && G ? G.byId.get(x.top[0]) : null;
+  return n ? n.lab : 'comunidade ' + (c + 1);
+}
+function corPor(v){ GF.cor = v; prefSet('vault-panel:cor-por', v); if (G) G.nodes.forEach(n => { n._c = null; }); gLegendRender(); gPanelRender(); cosRequest(); }
+function comIsolar(c){
+  GF.com = GF.com === c ? null : c;
+  if (FOCO) COS.n = 0;
+  gApply(0.4, true); setTimeout(gFit, RM ? 0 : 700);
+}
 function cosCorBase(n){
+  if (GF.cor === 'comunidade' && n.com != null) return comCor(n.com);
   if (GR && GR.universo) return n.tipo === 'anexo' && PC.__anexos ? PC.__anexos : pjCor(n.projeto);   // anexo: cor própria, se escolhida
   const P = cosPalette(); return P.grp[n.grp] || P.grp.mem;
 }

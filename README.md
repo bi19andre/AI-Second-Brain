@@ -17,6 +17,9 @@ Built by [bi19](https://bi19.app). Interface in Portuguese (pt-BR).
   - **Drag and isolate** — dragging a node pulls its neighbors along; drop it on the corner square to see only it and
     its neighbors, with a *Voltar* (back) button to undo; *Saltos* 1/2/3 widens it to neighbors of neighbors
     (direct neighbors stay bright, the farther ones dimmed).
+  - **Communities and bridges** — Louvain communities computed by the server (networkx, fixed seed); color the
+    stars by project or by community, click a community to see only it, and a *Pontes* (bridges) list of docs whose
+    links spread across the most communities (participation coefficient), also flagged in the node panel.
   - **Pin** — double-click a star (or *Fixar posição* in its panel) to hold it in place, dashed ring; a pinned node
     you drag stays pinned where you drop it. Pins are saved in the browser; *Soltar nós fixados* releases all.
 - **Specs** — kanban (*Not started → In progress → Done*) or a progress table with status KPIs, criteria
