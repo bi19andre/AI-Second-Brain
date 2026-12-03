@@ -150,13 +150,39 @@ Links count as Obsidian does (`[[wikilink]]`, `[text](file.md)`, `![[attachment]
 paths in backticks are kept as a separate, optional layer. Attachments respect Obsidian's *Excluded files*.
 `raw/` folders are never read.
 
+## Use it from an agent (MCP)
+
+`vault_mcp.py` is a stdio MCP server (standard library + networkx) that gives an agent the same graph: the whole vault
+(every project and the agent memory, no attachments). It reads the same `VAULT_PANEL_*` settings, from the environment
+or from `local.env` next to it.
+
+| Tool | What it returns |
+|---|---|
+| `search_docs` | Docs whose name or path match the words, most central first, with the `id` to use in the other tools |
+| `read_doc` | The full Markdown of one doc |
+| `neighbors` | Docs within 1–3 hops, closest and most central first |
+| `vault_metrics` | Counts, orphans, never-cited ADRs, unresolved references, most central docs, communities, bridges |
+| `context_pack` | The token-bounded context pack described above |
+
+Claude Code:
+
+```bash
+claude mcp add vault -- python3 /path/to/AI-Second-Brain/vault_mcp.py
+```
+
+Other clients take the same command in their MCP config (`"command": "python3", "args": ["/path/to/vault_mcp.py"]`).
+Use the Python that has networkx (the `.venv` one, if you made it). The first call waits for the graph (seconds); after
+that the graph is cached and rebuilt in the background every `VAULT_MCP_TTL` seconds (default 120). The server only
+reads files that are nodes of the graph, inside the vault or the memory folder, and logs to stderr only.
+
 ## Tests
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-They build a small temporary vault (needs networkx) and check the context pack and graph queries.
+They build a small temporary vault (needs networkx) and check the context pack, the graph queries and the MCP server
+end to end (a real process speaking JSON-RPC over stdio).
 
 ## Troubleshooting
 
