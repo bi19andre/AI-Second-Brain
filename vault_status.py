@@ -1674,6 +1674,9 @@ a.obs.txt{border:1px solid var(--border-strong);min-height:1.85rem;padding:0 var
 .kpi .sub{display:block;font-size:var(--fs-micro);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:calc(-1 * var(--spacing-xs))}
 .sw.ringk{background:var(--surface);border:2px solid var(--warn)}
 .sw.hollowk{background:var(--surface);border:1.5px solid var(--ink-2);border-radius:var(--radius-full)}
+.sw.pink{background:transparent;border:1.5px dashed var(--ink);border-radius:var(--radius-full)}
+.tlpin{align-self:flex-start;margin-top:var(--spacing-xs)}
+.tlpin[hidden]{display:none}
 .sw.round{border-radius:var(--radius-full)}
 .glayout{display:grid;grid-template-columns:minmax(0,1fr) 19rem;gap:var(--spacing-md);align-items:start}
 .gwrap{position:relative;height:clamp(420px,70vh,780px);border:1px solid var(--grid);border-radius:var(--radius-md);background:var(--surface);overflow:hidden}
@@ -3168,6 +3171,15 @@ let gSelDim = true;   /* seleção apaga o que não é vizinho — até o recort
 let gRec = false;     /* recorte ativo com vizinhos: os vizinhos (fora de gBase) saem esmaecidos */
 let gDrag = null;     /* nó sendo arrastado: {n, last (px de tela), viz (relacionados que vão junto)} */
 const ISO = [];       /* pilha de isolamentos (nó solto no quadrado do canto): o topo manda; "Voltar" desempilha */
+/* nós fixados: id → [x, y] no plano da física (estável sob o giro do universo), salvos neste navegador */
+const PIN_KEY = 'vault-panel:fixados';
+const PIN = (() => {
+  try {
+    const o = JSON.parse(localStorage.getItem(PIN_KEY) || '{}');
+    return new Map(Object.entries(o && typeof o === 'object' ? o : {})
+      .filter(([, v]) => Array.isArray(v) && v.length === 2 && v.every(c => typeof c === 'number' && isFinite(c))));
+  } catch (e) { return new Map(); }
+})();
 
 function gBuild(){
   if (!GR){ G = null; return; }
@@ -3202,6 +3214,7 @@ function gBuild(){
   if (FOCO){ cosDepth(); pcPadraoCache = null; }   // projetos podem ter mudado: refaz as cores padrão
   gHover = null;
   if (gSel && !byId.has(gSel)) gSel = null;
+  pinAplicar();
 }
 /* posição inicial: nó que já existia mantém a sua; novo nasce perto de um vizinho posicionado, senão no setor
    da sua área (o d3-force só acomoda — sem layout pré-calculado no servidor) */
@@ -3297,7 +3310,30 @@ function gApply(alpha, fit){
     if (fit) gAutoFit = true;
     gKick(alpha);
   }
-  gCountRender(); gLegendRender(); gTableRender(); gIsoRender(); gDraw();
+  gCountRender(); gLegendRender(); gTableRender(); gIsoRender(); gPinRender(); gDraw();
+}
+function pinSave(){ try { localStorage.setItem(PIN_KEY, JSON.stringify(Object.fromEntries(PIN))); } catch (e) {} }
+function pinAplicar(){
+  if (!G) return;
+  for (const n of G.nodes){ const q = PIN.get(n.id); if (q){ n.fx = n.x = q[0]; n.fy = n.y = q[1]; } }
+}
+function pinConta(){ let c = 0; if (G) for (const id of PIN.keys()) if (G.byId.has(id)) c++; return c; }
+/* fixar/soltar: o anel dos órfãos fica fora da física, então órfão não fixa */
+function pinToggle(n){
+  if (!n || n.orf) return;
+  if (PIN.has(n.id)){ PIN.delete(n.id); n.fx = null; n.fy = null; }
+  else { PIN.set(n.id, [n.x, n.y]); n.fx = n.x; n.fy = n.y; }
+  pinSave(); gPinRender(); gPanelRender(); gKick(0.08); gDraw();
+}
+function pinTodos(){
+  for (const id of PIN.keys()){ const n = G && G.byId.get(id); if (n){ n.fx = null; n.fy = null; } }
+  PIN.clear(); pinSave(); gPinRender(); gPanelRender(); gKick(0.2); gDraw();
+}
+function gPinRender(){
+  if (!gUI || !gUI.pinAll) return;
+  const c = pinConta();
+  gUI.pinAll.hidden = !c;
+  gUI.pinAll.lastChild.textContent = 'Soltar ' + plural(c, 'nó fixado', 'nós fixados');
 }
 function gIsoRender(){
   if (!gUI || !gUI.iso) return;
@@ -3348,7 +3384,7 @@ function gDragStart(ev){
   const viz = new Set();
   if (!n.orf) for (const l of gVL){
     const o = l.source === n ? l.target : l.target === n ? l.source : null;
-    if (o && !o.orf) viz.add(o);
+    if (o && !o.orf && !PIN.has(o.id)) viz.add(o);
   }
   gDrag = {n, last: d3.pointer(ev.sourceEvent, gCv), viz: [...viz]};
   gHover = n;
@@ -3380,7 +3416,8 @@ function gDragEnd(ev){
   gCv.classList.remove('drag');
   if (!ev.active) gSim.alphaTarget(0);
   if (!d) return;
-  d.n.fx = null; d.n.fy = null;
+  if (PIN.has(d.n.id) && !d.n.orf){ PIN.set(d.n.id, [d.n.fx, d.n.fy]); pinSave(); }   // fixado: fica onde foi solto
+  else { d.n.fx = null; d.n.fy = null; }
   const alvo = gDropOver(ev.sourceEvent);
   gDropUI('');
   if (alvo) gIsoPush(d.n.id);
@@ -3458,6 +3495,10 @@ function gDraw(){
     if (n.working){
       ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 2.5 / k, 0, 6.2832);
       ctx.lineWidth = 2 / k; ctx.strokeStyle = P.warn; ctx.stroke();
+    }
+    if (PIN.has(n.id)){      // fixado: anel tracejado
+      ctx.setLineDash([2 / k, 2 / k]); ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 3.5 / k, 0, 6.2832);
+      ctx.lineWidth = 1.2 / k; ctx.strokeStyle = P.ink; ctx.stroke(); ctx.setLineDash([]);
     }
   }
   if (selN && gVis[selN.i]){
@@ -3572,6 +3613,7 @@ function gCanvasInit(){
   });
   gCv.addEventListener('pointerleave', ev => { if (gDrag) return; if (gHover){ gHover = null; gCv.classList.remove('hit'); gDropUI(''); gDraw(); } leaveTip(ev); });
   gCv.addEventListener('click', ev => { const n = gPick(ev); gSelect(n ? n.id : null); });
+  gCv.addEventListener('dblclick', ev => { const n = gPick(ev); if (n) pinToggle(n); });   // duplo clique fixa/solta
   gCv.addEventListener('wheel', ev => { if (!FOCO && !(ev.ctrlKey || ev.metaKey)) gHint(); }, {passive:true});
   if (GTOUCH) gCv.addEventListener('touchmove', ev => { if (ev.touches.length === 1) gHint(); }, {passive:true});
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (active === 'grafo'){ gSize(); gDraw(); } }).observe(gUI.wrap);
@@ -3665,7 +3707,10 @@ function gPanelRender(){
   const slug = nodeSpecSlug(n);
   const acts = h('div', {class:'acts'}, obsLink(n.id, n.lab, true),
     slug && SPEC.has(slug) ? h('button', {type:'button', class:'btn', onclick: e => openSpec(slug, e.currentTarget)}, 'Ver andamento da spec') : null,
-    gVis[n.i] ? h('button', {type:'button', class:'btn', onclick: () => gCenter(n)}, 'Centralizar') : null);
+    gVis[n.i] ? h('button', {type:'button', class:'btn', onclick: () => gCenter(n)}, 'Centralizar') : null,
+    gVis[n.i] && !n.orf ? h('button', {type:'button', class:'btn', 'aria-pressed':String(PIN.has(n.id)),
+      title: PIN.has(n.id) ? 'Devolve o nó à física' : 'Prende o nó onde está (também por duplo clique)', onclick: () => pinToggle(n)},
+      PIN.has(n.id) ? 'Soltar posição' : 'Fixar posição') : null);
   if (acts.childNodes.length) host.appendChild(acts);
   if (n.id.indexOf('memoria/') === 0)
     host.appendChild(h('p', {class:'caption'}, 'Memória do agente (fora do vault): ' + (GR.memoria_dir || '~/.claude/…/memory') + '.'));
@@ -3838,7 +3883,8 @@ function cosLegend(){
     sec.appendChild(row);
   });
   sec.appendChild(h('div', {class:'lgkey'}, h('span', null, h('span', {class:'sw round ringk'}), 'em construção'),
-    h('span', null, h('span', {class:'sw round hollowk'}), 'arquivado (estrela apagada)')));
+    h('span', null, h('span', {class:'sw round hollowk'}), 'arquivado (estrela apagada)'),
+    h('span', {title:'Duplo clique numa estrela fixa ou solta a posição'}, h('span', {class:'sw round pink'}), 'fixado (duplo clique)')));
   /* órfãos: o que o Obsidian mostra e o mapa pode esconder — mesmo olho dos projetos */
   let nAnexo = 0, nOrf = 0;
   G.nodes.forEach(n => { if (PJ_OFF.has(n.projeto)) return; if (n.tipo === 'anexo') nAnexo++; else if (gIsOrphanAdr(n)) nOrf++; });
@@ -4410,6 +4456,15 @@ function cosRender(t){
     }
   }
   ctx.globalCompositeOperation = 'source-over';
+  if (PIN.size){      // fixados: anel tracejado
+    ctx.setLineDash([2, 2]); ctx.lineWidth = 1; ctx.strokeStyle = P.ink; ctx.globalAlpha = 0.8;
+    for (const id of PIN.keys()){
+      const n = G.byId.get(id);
+      if (!n || n.px == null || !gVis[n.i] || n.orf) continue;
+      ctx.beginPath(); ctx.arc(n.px, n.py, n.pr + 4, 0, TAU); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
   if (selN && gVis[selN.i] && selN.px != null){
     const pul = 0.5 + 0.5 * Math.sin(t * 2.4);
     ctx.globalAlpha = 0.55 + 0.35 * pul;
@@ -4538,7 +4593,8 @@ function telaSec(){
       row('Luminosidade', 'Brilho das estrelas, dos filamentos e do fundo', 0.2, 2, LUZ, 0.01, pct,
         v => { LUZ = v; prefSet('vault-panel:luz', Math.round(v * 100)); cosRequest(); }),
       row('Movimento', 'Velocidade do giro, do balanço, da respiração e da cintilação (0 % = parado)', 0, 2, MOV, 0.01, pct,
-        v => { MOV = v; prefSet('vault-panel:mov', Math.round(v * 100)); cosRequest(); })));
+        v => { MOV = v; prefSet('vault-panel:mov', Math.round(v * 100)); cosRequest(); })),
+    gUI.pinAll = h('button', {type:'button', class:'btn tlpin', hidden:true, onclick: pinTodos}, ico('rotate-ccw'), h('span')));
 }
 /* bolinha de cor dos anexos (linha "Anexos" da seção Mostrar): padrão = cor do projeto, até alguém escolher */
 function corAnexo(){
