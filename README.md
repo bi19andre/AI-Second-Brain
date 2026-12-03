@@ -10,6 +10,10 @@ Built by [bi19](https://bi19.app). Interface in Portuguese (pt-BR).
 - **Graph** — the whole vault as a slowly drifting 3D universe (Obsidian-like 2D physics with a limited 3D sway).
   One color per project (click the dot to change it); show/hide projects, attachments, uncited ADRs and
   number-only citations; orphans orbit in a ring around the core; center, link and repel forces like Obsidian's.
+  - **Search** — type in the side column to list the most central matching docs; hover lights one up on the map,
+    Enter or click centers it (revealing it if a filter, hidden project or isolation was hiding it).
+  - **Drag and isolate** — dragging a node pulls its neighbors along; drop it on the corner square to see only it and
+    its neighbors, with a *Voltar* (back) button to undo.
 - **Specs** — kanban (*Not started → In progress → Done*) or a progress table with status KPIs, criteria
   checkboxes and stale-spec warnings.
 - **Timeline** — one lane per spec, colored by status over time (status colors are editable).

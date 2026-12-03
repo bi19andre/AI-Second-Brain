@@ -1756,6 +1756,15 @@ code.alvo{font-family:var(--mono);font-size:var(--fs-caption);color:var(--ink-2)
 .fmore{align-self:center;margin-right:var(--spacing-xs)}
 .fnote{margin:auto 0 0;font-size:var(--fs-caption);color:var(--muted)}
 .fmap{position:relative;min-width:0;min-height:0}
+/* busca do universo: lista dos docs mais centrais que casam; hover acende no mapa, Enter/clique centraliza */
+.fbusca{display:flex;flex-direction:column;gap:var(--spacing-2xs)}
+.fres{list-style:none;margin:0;padding:var(--spacing-2xs);border:1px solid var(--border-strong);border-radius:var(--radius-md);background:var(--surface)}
+.fres[hidden]{display:none}
+.fres li{display:flex;align-items:center;gap:var(--spacing-sm);min-width:0;padding:var(--spacing-xs) var(--spacing-sm);border-radius:var(--radius-md);font-size:var(--fs-caption);cursor:pointer}
+.fres li[aria-selected="true"]{background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border-strong)}
+.fres .t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:500}
+.fres .m{flex:none;color:var(--ink-2);font-size:var(--fs-micro)}
+.fres li.vazio{cursor:default;color:var(--ink-2)}
 /* o céu (cosSky) e as estrelas leem estes tokens; os controles sobre o mapa viram vidro escuro do noir */
 #foco .fmap{
   --space-0:#010205;--space-1:#070b17;
@@ -4463,12 +4472,67 @@ function corAnexo(){
     title: auto ? 'Anexos na cor do projeto (padrão) — clique para dar uma cor própria' : 'Trocar a cor dos anexos',
     'aria-label':'Cor dos anexos', oninput: e => pcTrocar('__anexos', e.target.value), onchange: () => gLegendRender()});
 }
+/* busca do universo (combobox): até 8 docs mais centrais (PageRank) que casam com todas as palavras */
+function cosBusca(){
+  const st = {res: [], k: -1};
+  const lista = h('ul', {class:'fres', id:'fres', role:'listbox', 'aria-label':'Docs encontrados', hidden:true});
+  const inp = h('input', {type:'search', placeholder:'Buscar doc no mapa…', 'aria-label':'Buscar doc no mapa', role:'combobox',
+    'aria-controls':'fres', 'aria-expanded':'false', 'aria-autocomplete':'list', autocomplete:'off'});
+  const abre = on => { lista.hidden = !on; inp.setAttribute('aria-expanded', String(on)); };
+  const acende = n => { if (gHover !== n){ gHover = n; cosRequest(); } };
+  const marca = k => {
+    st.k = k;
+    [...lista.children].forEach((li, j) => li.setAttribute('aria-selected', String(j === k)));
+    acende(st.res[k] || null);
+  };
+  const escolhe = n => { abre(false); gHover = null; gRevelar(n); };
+  const desenha = () => {
+    const words = fold(inp.value).split(/\s+/).filter(Boolean);
+    st.res = words.length && G ? G.byPr.filter(n => words.every(w => n._hay.includes(w))).slice(0, 8) : [];
+    st.k = -1;
+    lista.replaceChildren(...(words.length && !st.res.length ? [h('li', {class:'vazio'}, 'Nenhum doc com esse nome')]
+      : st.res.map((n, j) => h('li', {role:'option', 'aria-selected':'false', onmouseenter: () => marca(j),
+          onmousedown: e => { e.preventDefault(); escolhe(n); }},
+        grpSwatch(n), h('span', {class:'t', title:n.id}, n.lab), h('span', {class:'m'}, kindL(n))))));
+    abre(words.length > 0);
+    if (!st.res.includes(gHover)) acende(null);
+  };
+  inp.addEventListener('input', debounce(desenha, 100));
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+      if (!st.res.length) return;
+      e.preventDefault();
+      marca((st.k + (e.key === 'ArrowDown' ? 1 : st.res.length - 1) + (st.k < 0 && e.key === 'ArrowUp' ? 1 : 0)) % st.res.length);
+    } else if (e.key === 'Enter'){
+      const n = st.res[Math.max(0, st.k)];
+      if (n){ e.preventDefault(); escolhe(n); }
+    } else if (e.key === 'Escape' && !lista.hidden){ e.preventDefault(); abre(false); acende(null); }
+  });
+  inp.addEventListener('focus', () => { if (inp.value.trim()) desenha(); });
+  inp.addEventListener('blur', () => setTimeout(() => { abre(false); if (st.res.includes(gHover)) acende(null); }, 120));
+  return h('div', {class:'fbusca', role:'search'}, inp, lista);
+}
+/* leva o doc à tela: desfaz o que o esconde (isolamento, projeto oculto, ADR órfão, anexo, recorte), seleciona e
+   centraliza — o centro espera um quadro, porque um nó que estava oculto ainda não tem posição na tela */
+function gRevelar(n){
+  n = (G && G.byId.get(n.id)) || n;
+  if (!gVis[n.i]){
+    if (ISO.length) ISO.length = 0;
+    if (n.projeto && PJ_OFF.has(n.projeto)){ PJ_OFF.delete(n.projeto); pjSave(); }
+    if (gIsOrphanAdr(n) && !GF.orfaos){ GF.orfaos = true; prefSet('vault-panel:adrs-orfaos', 1); if (gUI.orfBox) gUI.orfBox.checked = true; }
+    if (n.tipo === 'anexo' && !GF.anexos){ GF.anexos = true; prefSet('vault-panel:anexos', 1); }
+    if (GF.q || GF.tipo || GF.area || GF.conj) gClearFilters(); else gApply(0.3, true);
+    gAutoFit = false;
+  }
+  gSelect(n.id);
+  requestAnimationFrame(() => requestAnimationFrame(() => gCenter(n)));
+}
 function renderFoco(){
   if (!fUI){
     const col = h('aside', {class:'fcol', 'aria-label':'Legenda do mapa'});
     const head = h('div', {class:'fhead'}, h('h1', null, 'Grafo do vault'));
-    fUI = {col:col, head:head, sub:h('p', {class:'fsub'}), leg:h('div', {class:'lg'}), map:h('div', {class:'fmap'})};
-    col.append(head, fUI.sub, fUI.leg);
+    fUI = {col:col, head:head, sub:h('p', {class:'fsub'}), busca:cosBusca(), leg:h('div', {class:'lg'}), map:h('div', {class:'fmap'})};
+    col.append(head, fUI.sub, fUI.busca, fUI.leg);
     document.getElementById('p-grafo').replaceChildren(h('div', {id:'foco'}, col, fUI.map));
   }
   placeLive();
