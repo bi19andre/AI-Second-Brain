@@ -188,7 +188,8 @@ def build(vault=None, memory_dir=None, universe=False, attachments=False, main=N
         if m and loc(rp).startswith("02_Memory/"):
             adr_by_num[(proj(rp), int(m.group(1))) if universe else int(m.group(1))] = rp
         try:
-            contents[rp] = open(f, encoding="utf-8", errors="replace").read()
+            with open(f, encoding="utf-8", errors="replace") as fh:
+                contents[rp] = fh.read()
         except OSError:
             contents[rp] = ""
 

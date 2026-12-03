@@ -1716,6 +1716,10 @@ a.obs.txt{border:1px solid var(--border-strong);min-height:1.85rem;padding:0 var
 .giso strong{color:var(--ink);font-weight:600}
 .giso .fgroup{flex:none;display:flex;align-items:center;gap:var(--spacing-xs);margin-left:var(--spacing-xs)}
 .giso .flabel{color:var(--ink-2)}
+.giso .btn[hidden]{display:none}
+.ctxacts select{flex:1 1 auto;min-width:0}
+.ctxacts a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.ctxout:empty{display:none}
 .giso .seg button{font-size:var(--fs-caption);padding:var(--spacing-2xs) var(--spacing-sm);min-width:1.75rem}
 #foco .gdrop,#foco .giso{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 @media (prefers-reduced-motion:reduce){.gdrop{transition:none}}
@@ -3353,6 +3357,22 @@ function gPinRender(){
   gUI.pinAll.hidden = !c;
   gUI.pinAll.lastChild.textContent = 'Soltar ' + plural(c, 'nó fixado', 'nós fixados');
 }
+/* pacote de contexto (servidor ao vivo): o doc e os relacionados em markdown, até o limite de tokens */
+let CTX_TOK = prefGet('vault-panel:pacote-tokens', 8000, 1000, 64000);
+function ctxUrl(id, saltos){
+  return '/context.md?' + new URLSearchParams({id:id, saltos:String(saltos || 1), tokens:String(CTX_TOK), citacoes: GF.cit ? '1' : '0'});
+}
+async function ctxCopiar(id, saltos, out){
+  out.textContent = 'Montando o pacote…';
+  try {
+    const r = await fetch(ctxUrl(id, saltos));
+    const t = await r.text();
+    if (!r.ok) throw new Error(t.trim() || String(r.status));
+    await navigator.clipboard.writeText(t);
+    const m = /## Mapa \((\d+) docs, (\d+) com o texto/.exec(t);
+    out.textContent = 'Copiado: ' + (m ? m[2] + ' de ' + m[1] + ' docs com o texto' : 'pacote') + ' · ~' + nfmt(Math.ceil(t.length / 4)) + ' tokens';
+  } catch (e) { out.textContent = 'Não deu para copiar: ' + e.message; }
+}
 function gIsoRender(){
   if (!gUI || !gUI.iso) return;
   const id = ISO[ISO.length - 1], n = id && G ? G.byId.get(id) : null;
@@ -3734,6 +3754,17 @@ function gPanelRender(){
       title: PIN.has(n.id) ? 'Devolve o nó à física' : 'Prende o nó onde está (também por duplo clique)', onclick: () => pinToggle(n)},
       PIN.has(n.id) ? 'Soltar posição' : 'Fixar posição') : null);
   if (acts.childNodes.length) host.appendChild(acts);
+  if (LIVE && n.tipo !== 'anexo'){
+    const out = h('p', {class:'caption ctxout', 'aria-live':'polite'});
+    const tok = selectEl('Limite de tokens do pacote', [2000, 4000, 8000, 16000, 32000].map(v => ({v:String(v), l:'até ' + nfmt(v / 1000) + ' mil tokens'})),
+      String(CTX_TOK), v => { CTX_TOK = +v; prefSet('vault-panel:pacote-tokens', CTX_TOK); });
+    host.appendChild(h('div', {class:'gp-sec'}, 'Pacote de contexto'));
+    host.appendChild(h('p', {class:'caption'}, 'Este doc e os relacionados em markdown, com os caminhos, para colar num agente.'));
+    host.appendChild(h('div', {class:'acts ctxacts'}, tok,
+      h('button', {type:'button', class:'btn', onclick: () => ctxCopiar(n.id, 1, out)}, 'Copiar'),
+      h('a', {class:'btn', href: ctxUrl(n.id, 1), target:'_blank', rel:'noopener', onclick: e => { e.currentTarget.href = ctxUrl(n.id, 1); }}, 'Abrir')));
+    host.appendChild(out);
+  }
   if (n.id.indexOf('memoria/') === 0)
     host.appendChild(h('p', {class:'caption'}, 'Memória do agente (fora do vault): ' + (GR.memoria_dir || '~/.claude/…/memory') + '.'));
   if (!gVis[n.i])
@@ -4152,7 +4183,13 @@ function renderGrafo(){
       gApply(0.4, true); setTimeout(gFit, RM ? 0 : 700);
     });
     gUI.isoProf.title = 'Até quantos saltos do doc entram no recorte (1 = só os ligados direto)';
-    gUI.iso = h('div', {class:'giso', role:'status', hidden:true}, gUI.isoBack, gUI.isoTxt, gUI.isoProf);
+    gUI.isoCtx = h('button', {type:'button', class:'btn', title:'Copia o recorte (doc e relacionados até os saltos escolhidos) como pacote de contexto em markdown',
+      hidden: !LIVE, onclick: () => {
+        const b = gUI.isoCtx, out = {set textContent(v){ b.title = v; b.lastChild.textContent = /^Copiado/.test(v) ? 'Copiado' : /^Não/.test(v) ? 'Falhou' : 'Copiando…';
+          clearTimeout(b._t); b._t = setTimeout(() => { b.lastChild.textContent = 'Copiar pacote'; }, 2500); }};
+        ctxCopiar(ISO[ISO.length - 1], GF.isoProf, out);
+      }}, h('span', null, 'Copiar pacote'));
+    gUI.iso = h('div', {class:'giso', role:'status', hidden:true}, gUI.isoBack, gUI.isoTxt, gUI.isoProf, gUI.isoCtx);
     gUI.wrap.append(gUI.canvas, gUI.msg, gUI.hint, tools, gUI.force, gUI.drop, gUI.iso);
     if (!HAS_D3) gUI.wrap.replaceChildren(noD3('As métricas, a tabela e as listas continuam válidas.'));
     gUI.panel = h('aside', {class:'gpanel', 'aria-label':'Detalhe do nó selecionado'});
@@ -5401,6 +5438,8 @@ class LiveState:
         self.status_ultimo_s = None
         self.status_erro, self.status_erro_em = None, None
         self.graph_json = None
+        self.graph_model = None   # o dict do último grafo publicado (base do /context.md)
+        self._ctx = (None, None)  # (modelo, vault_context.Grafo) em cache
         self.graph_embed = "null"
         self.graph_fp = None
         self.vg = 0
@@ -5478,6 +5517,25 @@ class LiveState:
         self.schedule_static()
         return True
 
+    def contexto(self):
+        """vault_context.Grafo do grafo publicado (o universo, quando há; senão o do projeto), em cache por versão."""
+        with self.lock:
+            gm = self.graph_model
+            cm, cg = self._ctx
+        if gm is None:
+            return None
+        if cm is gm:
+            return cg
+        if HERE not in sys.path:
+            sys.path.insert(0, HERE)
+        import vault_context
+        um = gm.get("universo") or gm
+        raiz = um.get("raiz") if um is not gm else (gm.get("vault") or VAULT)
+        g = vault_context.Grafo(um, raiz or VAULT, um.get("memoria_dir") or gm.get("memoria_dir") or "")
+        with self.lock:
+            self._ctx = (gm, g)
+        return g
+
     def publish_graph(self, gm, tempo):
         fp = _fingerprint(gm, ("gerado_em", "tempo_s", "versao", "instancia"))
         with self.lock:
@@ -5491,6 +5549,7 @@ class LiveState:
                 self.vg = vg
                 self.graph_fp, self.graph_embed = fp, escape_embed(raw)
                 self.graph_json = body
+                self.graph_model = gm
                 self.graph_gerado_em = gm["gerado_em"]
             self.grafo_estado, self.grafo_msg = "pronto", None
             solta = self.static_deferral
@@ -5672,6 +5731,22 @@ def _make_handler(state, watcher, port):
                     if body is None:
                         return self._json(503, {"estado": est, "mensagem": msg})
                     return self._send(200, body, "application/json; charset=utf-8", {"X-Grafo-Estado": est})
+                if path == "/context.md":
+                    q = parse_qs(urlsplit(self.path).query)
+                    arg = lambda k, d: (q.get(k) or [d])[0]   # noqa: E731
+                    try:
+                        saltos = max(1, min(3, int(arg("saltos", "1"))))
+                        limite = max(500, min(200000, int(arg("tokens", "8000"))))
+                    except ValueError:
+                        return self._send(400, b"saltos e tokens sao numeros\n", "text/plain; charset=utf-8")
+                    g = state.contexto()
+                    if g is None:
+                        return self._send(503, b"o grafo ainda esta montando\n", "text/plain; charset=utf-8", {"Retry-After": "3"})
+                    md = g.pacote(arg("id", ""), saltos=saltos, max_tokens=limite, citacoes=arg("citacoes", "1") != "0",
+                                  agora=datetime.now(TZ))
+                    if md is None:
+                        return self._send(404, b"doc fora do grafo\n", "text/plain; charset=utf-8")
+                    return self._send(200, _u8(md), "text/markdown; charset=utf-8")
                 if path == "/events":
                     if self.command == "HEAD":
                         return self._send(200, b"", "text/event-stream; charset=utf-8")

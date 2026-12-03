@@ -22,6 +22,10 @@ Built by [bi19](https://bi19.app). Interface in Portuguese (pt-BR).
     links spread across the most communities (participation coefficient), also flagged in the node panel.
   - **Pin** — double-click a star (or *Fixar posição* in its panel) to hold it in place, dashed ring; a pinned node
     you drag stays pinned where you drop it. Pins are saved in the browser; *Soltar nós fixados* releases all.
+- **Context pack** — in the node panel (and in the isolation bar), copy or open a Markdown pack with the doc and its
+  neighbors (1–3 hops), each with its path so an agent can cite it, within a token limit (2k–32k): the central doc
+  first, a one-line map of every doc in the cut, then as many neighbor texts as fit. Served by the live panel at
+  `/context.md?id=<doc path>&saltos=1&tokens=8000`.
 - **Specs** — kanban (*Not started → In progress → Done*) or a progress table with status KPIs, criteria
   checkboxes and stale-spec warnings.
 - **Timeline** — one lane per spec, colored by status over time (status colors are editable).
@@ -145,6 +149,14 @@ With [Claude Code](https://claude.com/claude-code), add a `SessionStart` hook to
 Links count as Obsidian does (`[[wikilink]]`, `[text](file.md)`, `![[attachment]]`); "ADR-1234" mentions and
 paths in backticks are kept as a separate, optional layer. Attachments respect Obsidian's *Excluded files*.
 `raw/` folders are never read.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+They build a small temporary vault (needs networkx) and check the context pack and graph queries.
 
 ## Troubleshooting
 
