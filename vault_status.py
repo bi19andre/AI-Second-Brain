@@ -1722,7 +1722,8 @@ a.obs.txt:hover{background:var(--btn-hover)}
 .gtools .btn:hover{background:var(--btn-hover)}
 .gtools .gsep{width:var(--spacing-xs);flex:none}
 /* painel flutuante de configurações do grafo (como o do Obsidian): Filtros, Tela e Forças; minimiza e reabre por "Configurar" */
-.gforce{position:absolute;z-index:3;right:var(--spacing-sm);top:calc(var(--ctl-h) + 2 * var(--spacing-md));width:22rem;max-height:calc(100% - var(--ctl-h) - 3 * var(--spacing-md));overflow-y:auto;background:var(--surface);border-radius:var(--radius-md);font-size:var(--fs-caption);color:var(--ink-2);cursor:default;box-shadow:var(--shadow)}
+/* configurações: altura toda do mapa; aberta, os botões sobre o grafo saem e o que fica no rodapé se afasta dela */
+.gforce{position:absolute;z-index:3;right:var(--spacing-sm);top:var(--spacing-sm);bottom:var(--spacing-sm);width:22rem;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border-radius:var(--radius-md);font-size:var(--fs-caption);color:var(--ink-2);cursor:default;box-shadow:var(--shadow)}
 .gfhead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-sm);padding:var(--spacing-sm) var(--spacing-sm) var(--spacing-sm) var(--spacing-md);background:var(--gfhead-bg)}
 .gfhead h2{margin:0;font-size:var(--fs-p);font-weight:650;color:var(--ink)}
 .gfsec{display:flex;flex-direction:column;gap:var(--spacing-sm);padding:var(--spacing-md)}
@@ -1875,7 +1876,10 @@ code.alvo{font-family:var(--mono);font-size:var(--fs-caption);color:var(--ink-2)
 #foco .gwrap{height:100%;border:0;border-radius:0;background:var(--space-0)}
 #foco .gpanel,#foco .gtools .btn,#foco .gmsg,#foco .gforce{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #foco .gtools{top:var(--spacing-md);right:var(--spacing-md)}
-#foco .gforce{right:var(--spacing-md)}
+#foco .gforce{right:var(--spacing-md);top:var(--spacing-md);bottom:var(--spacing-md)}
+.gwrap.cfg-aberta .gtools{display:none}
+.gwrap.cfg-aberta .giso{left:calc((100% - 22rem - var(--spacing-md)) / 2);max-width:calc(100% - 22rem - 3 * var(--spacing-md))}
+.gwrap.cfg-aberta .gdrop{right:calc(22rem + 2 * var(--spacing-md))}
 #foco .gpanel{position:absolute;top:var(--spacing-md);left:var(--spacing-md);width:20rem;max-height:calc(100% - 4rem);z-index:3;box-shadow:var(--shadow)}   /* esquerda: a direita é das configurações */
 #foco .gmsg{top:auto;bottom:var(--spacing-md);left:var(--spacing-md);max-width:calc(100% - var(--spacing-xl))}
 /* contador = .bi19-count */
@@ -1962,7 +1966,8 @@ footer code{font-family:var(--mono);color:var(--ink)}
   html.tela-cheia .fmap{height:100%}
   .fmap{order:1;height:62vh}
   #foco .gpanel{left:var(--spacing-sm);right:var(--spacing-sm);width:auto;top:auto;bottom:var(--spacing-sm);max-height:55%}
-  #foco .gforce{left:var(--spacing-sm);right:var(--spacing-sm);width:auto}
+  #foco .gforce{left:var(--spacing-sm);right:var(--spacing-sm);top:var(--spacing-sm);bottom:var(--spacing-sm);width:auto}
+  .gwrap.cfg-aberta .giso,.gwrap.cfg-aberta .gdrop{display:none}
 }
 @media (max-width:640px){
   header.top{position:static}
@@ -4313,8 +4318,10 @@ function renderGrafo(){
       title:'Configurações do grafo: filtros, tela e forças'}, ico('sliders-horizontal'), 'Configurar');
     const cfgSet = open => {
       gUI.force.hidden = !open; cfgBtn.setAttribute('aria-expanded', String(open));
+      gUI.wrap.classList.toggle('cfg-aberta', open);   // aberta: os botões sobre o grafo saem
       try { localStorage.setItem('vault-panel:config-aberta', open ? '1' : '0'); } catch (e) {}
-      if (!open) cfgBtn.focus({preventScroll:true});
+      if (open) gUI.force.querySelector('.gfhead .btn').focus({preventScroll:true});
+      else cfgBtn.focus({preventScroll:true});
     };
     cfgBtn.addEventListener('click', () => cfgSet(gUI.force.hidden));
     tools.appendChild(cfgBtn);
@@ -4350,6 +4357,7 @@ function renderGrafo(){
       }}, h('span', null, 'Copiar pacote'));
     gUI.iso = h('div', {class:'giso', role:'status', hidden:true}, gUI.isoBack, gUI.isoTxt, gUI.isoProf, gUI.isoCtx);
     gUI.wrap.append(gUI.canvas, gUI.msg, gUI.hint, tools, gUI.force, gUI.drop, gUI.iso);
+    gUI.wrap.classList.toggle('cfg-aberta', cfgAberto);
     if (!HAS_D3) gUI.wrap.replaceChildren(noD3('As métricas, a tabela e as listas continuam válidas.'));
     gUI.panel = h('aside', {class:'gpanel', 'aria-label':'Detalhe do nó selecionado'});
     lay.append(gUI.wrap, gUI.panel);
