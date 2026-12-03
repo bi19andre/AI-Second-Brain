@@ -15,7 +15,8 @@ Built by [bi19](https://bi19.app). Interface in Portuguese (pt-BR).
   - **Labels** — *Sem* (none), *No foco* (the hovered/selected doc and its most central neighbors, the default) or
     *Principais* (the most central docs that fit, more as you zoom in); adjustable text size.
   - **Drag and isolate** — dragging a node pulls its neighbors along; drop it on the corner square to see only it and
-    its neighbors, with a *Voltar* (back) button to undo.
+    its neighbors, with a *Voltar* (back) button to undo; *Saltos* 1/2/3 widens it to neighbors of neighbors
+    (direct neighbors stay bright, the farther ones dimmed).
 - **Specs** — kanban (*Not started → In progress → Done*) or a progress table with status KPIs, criteria
   checkboxes and stale-spec warnings.
 - **Timeline** — one lane per spec, colored by status over time (status colors are editable).

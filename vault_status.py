@@ -1711,6 +1711,9 @@ a.obs.txt{border:1px solid var(--border-strong);min-height:1.85rem;padding:0 var
 .giso[hidden]{display:none}
 .giso span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .giso strong{color:var(--ink);font-weight:600}
+.giso .fgroup{flex:none;display:flex;align-items:center;gap:var(--spacing-xs);margin-left:var(--spacing-xs)}
+.giso .flabel{color:var(--ink-2)}
+.giso .seg button{font-size:var(--fs-caption);padding:var(--spacing-2xs) var(--spacing-sm);min-width:1.75rem}
 #foco .gdrop,#foco .giso{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 @media (prefers-reduced-motion:reduce){.gdrop{transition:none}}
 .gpanel{border:1px solid var(--grid);border-radius:var(--radius-md);padding:var(--spacing-md) var(--spacing-lg);max-height:clamp(420px,70vh,780px);overflow-y:auto;background:var(--surface);min-width:0}
@@ -3136,7 +3139,8 @@ const GF = {q:'', tipo:'', area:'', conj:'', viz:true, orfaos:prefGet('vault-pan
             /* rótulos do universo: nenhum · só no foco (hover/seleção e vizinhos) · principais (os mais centrais que
                cabem, mais com o zoom); tamanho do texto em px */
             rot: (() => { try { const v = localStorage.getItem('vault-panel:rotulos'); return v === 'nenhum' || v === 'principais' ? v : 'foco'; } catch (e) { return 'foco'; } })(),
-            rotTam:prefGetF('vault-panel:rotulos-tam', 11, 8, 20)};
+            rotTam:prefGetF('vault-panel:rotulos-tam', 11, 8, 20),
+            isoProf:prefGet('vault-panel:isolamento-saltos', 1, 1, 3)};   // isolamento: até quantos saltos do nó
 const GKIND = {modulo:'ctx', componente:'ctx', engenharia:'ctx', contexto:'ctx', glossario:'ctx', spec:'spec', adr:'adr', memoria:'mem', outro:'mem', anexo:'mem'};
 const GGROUPS = [
   {k:'ctx',  l:'Contexto', c:'var(--c1)', d:'módulos, componentes, engenharia, glossário'},
@@ -3231,21 +3235,33 @@ function gConjIds(k){
   }
   return [];
 }
-/* o nó e os relacionados pelas ligações que o mapa desenha (citação só com o interruptor) */
-function gIsoSet(n){
-  const keep = new Set([n.i]);
+/* o nó e os relacionados até `prof` saltos pelas ligações que o mapa desenha (citação só com o interruptor):
+   Map índice → distância (0 = o próprio nó) */
+function gIsoSet(n, prof){
+  prof = prof || 1;
+  const viz = new Map();
   for (const l of G.links){
     if (!(GF.cit || l.ex)) continue;
-    if (l.source === n) keep.add(l.target.i); else if (l.target === n) keep.add(l.source.i);
+    const a = l.source.i, b = l.target.i;
+    if (!viz.has(a)) viz.set(a, []); if (!viz.has(b)) viz.set(b, []);
+    viz.get(a).push(b); viz.get(b).push(a);
   }
-  return keep;
+  const dist = new Map([[n.i, 0]]);
+  let fila = [n.i];
+  for (let d = 1; d <= prof && fila.length; d++){
+    const prox = [];
+    for (const i of fila) for (const j of (viz.get(i) || [])) if (!dist.has(j)){ dist.set(j, d); prox.push(j); }
+    fila = prox;
+  }
+  return dist;
 }
 function gCompute(){
   while (ISO.length && !G.byId.has(ISO[ISO.length - 1])) ISO.pop();   // doc sumiu numa versão nova
-  if (ISO.length){       /* isolado: só o nó e os relacionados, por cima de filtros, busca e projetos ocultos */
-    const keep = gIsoSet(G.byId.get(ISO[ISO.length - 1]));
-    const vis = G.nodes.map(n => keep.has(n.i));
-    return {vis, base: vis.slice(), recorte: false};
+  if (ISO.length){       /* isolado: só o nó e os relacionados, por cima de filtros, busca e projetos ocultos;
+                            com 2 ou 3 saltos, quem está além do 1º salto sai esmaecido (fora de gBase) */
+    const dist = gIsoSet(G.byId.get(ISO[ISO.length - 1]), GF.isoProf);
+    const vis = G.nodes.map(n => dist.has(n.i));
+    return {vis, base: G.nodes.map(n => dist.has(n.i) && dist.get(n.i) <= 1), recorte: GF.isoProf > 1};
   }
   const N = G.nodes, conj = GF.conj ? new Set(gConjIds(GF.conj)) : null;
   const words = GF.q ? fold(GF.q).split(/\s+/).filter(Boolean) : [];
@@ -3288,9 +3304,9 @@ function gIsoRender(){
   const id = ISO[ISO.length - 1], n = id && G ? G.byId.get(id) : null;
   gUI.iso.hidden = !n;
   if (!n) return;
-  const q = gIsoSet(n).size - 1;
+  const q = gIsoSet(n, GF.isoProf).size - 1, sx = GF.isoProf > 1 ? ' (até ' + GF.isoProf + ' saltos)' : '';
   gUI.isoBack.title = ISO.length > 1 ? 'Volta ao isolamento anterior' : 'Volta ao mapa inteiro';
-  gUI.isoTxt.replaceChildren('Só ', h('strong', null, n.lab), ' e ' + nfmt(q) + (q === 1 ? ' relacionado' : ' relacionados'));
+  gUI.isoTxt.replaceChildren('Só ', h('strong', null, n.lab), ' e ' + nfmt(q) + (q === 1 ? ' relacionado' : ' relacionados') + sx);
 }
 function gIsoPush(id){
   if (ISO[ISO.length - 1] === id) return;
@@ -4033,7 +4049,13 @@ function renderGrafo(){
     gUI.drop = h('div', {class:'gdrop', 'aria-hidden':'true'}, ico('focus'), gUI.dropTxt);
     gUI.isoTxt = h('span');
     gUI.isoBack = h('button', {type:'button', class:'btn primary', onclick: gIsoBack}, ico('arrow-left'), 'Voltar');
-    gUI.iso = h('div', {class:'giso', role:'status', hidden:true}, gUI.isoBack, gUI.isoTxt);
+    gUI.isoProf = seg('Saltos', [1, 2, 3].map(v => ({v, l:String(v)})), GF.isoProf, v => {
+      GF.isoProf = v; prefSet('vault-panel:isolamento-saltos', v);
+      if (FOCO) COS.n = 0;
+      gApply(0.4, true); setTimeout(gFit, RM ? 0 : 700);
+    });
+    gUI.isoProf.title = 'Até quantos saltos do doc entram no recorte (1 = só os ligados direto)';
+    gUI.iso = h('div', {class:'giso', role:'status', hidden:true}, gUI.isoBack, gUI.isoTxt, gUI.isoProf);
     gUI.wrap.append(gUI.canvas, gUI.msg, gUI.hint, tools, gUI.force, gUI.drop, gUI.iso);
     if (!HAS_D3) gUI.wrap.replaceChildren(noD3('As métricas, a tabela e as listas continuam válidas.'));
     gUI.panel = h('aside', {class:'gpanel', 'aria-label':'Detalhe do nó selecionado'});
