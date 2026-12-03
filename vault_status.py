@@ -1418,7 +1418,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Second Brain</title>
-<script>try{if(localStorage.getItem('vault-panel:tema')==='claro')document.documentElement.dataset.tema='claro'}catch(e){}</script>
+<script>(function(){var d=document.documentElement,t='escuro',x;try{t=localStorage.getItem('vault-panel:tema')||'escuro';x=localStorage.getItem('vault-panel:textura:'+t)}catch(e){}if(/^(claro|planta|nevoa)$/.test(t))d.dataset.tema=t;else t='escuro';if(!/^(quadriculado|grade|pontos|diagonais|linho|granulado|liso)$/.test(x||''))x={escuro:'liso',claro:'quadriculado',planta:'quadriculado',nevoa:'pontos'}[t];d.dataset.textura=x})()</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,__FAVICON__">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <style>
@@ -1763,7 +1763,6 @@ a.obs.txt:hover{background:var(--btn-hover)}
 .ctxacts a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .ctxout:empty{display:none}
 .giso .seg button{padding:0;width:calc(var(--ctl-h) - 2 * var(--spacing-2xs))}
-#foco .gdrop,#foco .giso{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 @media (prefers-reduced-motion:reduce){.gdrop{transition:none}}
 .gpanel{border-radius:var(--radius-md);padding:var(--spacing-md) var(--spacing-lg);max-height:clamp(420px,70vh,780px);overflow-y:auto;background:var(--surface);min-width:0}
 .gpanel h3{font-size:var(--fs-h2);line-height:1.3;margin:0;overflow-wrap:anywhere;font-weight:650}
@@ -1777,51 +1776,100 @@ a.obs.txt:hover{background:var(--btn-hover)}
 .nlist .m{color:var(--muted);font-variant-numeric:tabular-nums;font-size:var(--fs-micro);flex:none}
 .hints{margin:var(--spacing-sm) 0 0;padding-left:var(--spacing-lg);color:var(--ink-2);font-size:var(--fs-caption)}
 .hints li{margin:var(--spacing-xs) 0}
-/* tema claro, editorial: o Papel (bege da marca) é o fundo do painel e do grafo; cartões brancos com sombra curta;
-   texto em tinta (ink 16:1 no branco, ink-muted 7,3:1 no Papel). Valores: tokens.json do bi19, papéis no claro */
-html[data-tema="claro"]{
+/* ── temas: Noite (padrão, sem atributo) · Papel · Planta · Névoa — todos da paleta da marca (Dynamic Urban e a escala
+   azul-acinzentada do tokens.json do bi19). Fora do Noite, o grafo é desenhado plano (sem brilho) com o canvas
+   transparente sobre o fundo do tema (--tema-fundo) com a textura escolhida (--trama), preso à janela ── */
+/* claros (Papel e Névoa): cartões brancos com sombra curta, texto em tinta (ink 16:1 no branco; ink-muted ≥ 7,3:1 no fundo) */
+html:is([data-tema="claro"],[data-tema="nevoa"]){
   color-scheme:light;
   --bi19-paper:#F3F1EC; --bi19-paper-mid:#E9E9E5; --bi19-bg-50:#EEF2F5; --bi19-bg-100:#DBE5EF;
-  --bi19-panel:var(--bi19-paper); --bi19-surface:#FFFFFF; --bi19-surface-2:var(--bi19-bg-50);
+  --bi19-surface:#FFFFFF; --bi19-surface-2:var(--bi19-bg-50);
   --bi19-text:#17212B; --bi19-text-soft:#3D4B59;
   --bi19-line:#C3CCD5; --bi19-line-strong:rgba(23,43,54,0.26);
   --bi19-ok:#063D2B; --bi19-bad:#6E140D;
-  --bi19-frame-bg:var(--bi19-paper-mid);
   --accent-track:color-mix(in srgb,var(--bi19-text) 12%,transparent);
   --focus:#2C3E50; --warn-ink:var(--bi19-text);
   --btn-hover:var(--bi19-bg-100);
-  --gfhead-bg:color-mix(in srgb,var(--bi19-paper) 96%,transparent);
+  --gfhead-bg:color-mix(in srgb,var(--tema-fundo) 96%,transparent);
   --shadow:0 2px 6px rgba(23,33,43,0.06),0 14px 36px rgba(23,33,43,0.14);
   --shadow-card:0 1px 2px rgba(23,33,43,0.06),0 2px 8px rgba(23,33,43,0.05);
   --scrim:rgba(23,33,43,0.32);
-  /* quadriculado da marca (app bi19, theme.css --bi19-site-*): grade miúda com ponto em cada cruzamento */
-  --bi19-grid-line:#2C3E5014; --bi19-grid-node:#2C3E5047; --bi19-grid:48px; --bi19-grid-dot:1.3px;
+  --tema-traco:var(--bi19-text);
+  --tex-rgb:23,43,54; --tex-ruido:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .17 0 0 0 0 .21 0 0 0 .12 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   /* calor: no claro a rampa vira (escura = mais) */
   --heat-1:#cde2fb; --heat-2:#9ec5f4; --heat-3:#6da7ec; --heat-4:#3987e5; --heat-5:#256abf;
 }
-/* grafo no Papel: fundo liso bege, ligação em fio de tinta, rótulo em tinta com halo de papel; controles em vidro claro */
-html[data-tema="claro"] #foco .fmap{
-  --space-0:var(--bi19-paper); --space-1:var(--bi19-paper);
-  --pontos-bg:var(--bi19-paper); --pontos-edge:var(--bi19-text); --star-core:var(--bi19-text);
-  --surface:color-mix(in srgb,var(--bi19-surface) 90%,transparent); --surface-2:color-mix(in srgb,var(--bi19-bg-50) 94%,transparent);
-  --hover:rgba(23,33,43,0.06)}
-/* no claro, controle direto sobre o Papel vira branco com sombra curta; dentro de painel branco, volta ao surface-2 */
-html[data-tema="claro"] :where(input[type="search"],input[type="text"],select,.seg,.btn:not(.primary)){background:var(--surface);box-shadow:var(--shadow-card)}
-html[data-tema="claro"] :where(.gforce,.gpanel,.card,.drawer,.giso) :where(input[type="search"],input[type="text"],select,.seg,.btn:not(.primary)){background:var(--surface-2);box-shadow:none}
-html[data-tema="claro"] .ptitle select{background:transparent;box-shadow:none}
-html[data-tema="claro"] .ptitle select:hover{background:var(--surface)}
-/* quadriculado no claro: um fundo só, preso à janela (painel e cabeçalho fixo alinham a grade); a coluna lateral e o
-   grafo ficam transparentes e a grade passa por baixo do mapa */
-html[data-tema="claro"] :is(#panel,header.top){
-  background-color:var(--bi19-paper);
-  background-image:
-    radial-gradient(circle,var(--bi19-grid-node) var(--bi19-grid-dot),transparent calc(var(--bi19-grid-dot) + 0.6px)),
-    linear-gradient(var(--bi19-grid-line) 1px,transparent 1px),
-    linear-gradient(90deg,var(--bi19-grid-line) 1px,transparent 1px);
-  background-size:var(--bi19-grid) var(--bi19-grid),var(--bi19-grid) var(--bi19-grid),var(--bi19-grid) var(--bi19-grid);
-  background-position:calc(50% + var(--bi19-grid) / 2) calc(var(--bi19-grid) / -2 + 0.5px),50% 0,50% 0;
-  background-attachment:fixed}
-html[data-tema="claro"] #foco,html[data-tema="claro"] .fcol,html[data-tema="claro"] #foco .gwrap{background:transparent}
+/* Papel: o bege da marca com o quadriculado (app bi19, theme.css --bi19-site-*: grade miúda, ponto em cada cruzamento) */
+html[data-tema="claro"]{
+  --bi19-panel:var(--bi19-paper); --bi19-frame-bg:var(--bi19-paper-mid); --tema-fundo:var(--bi19-paper)}
+/* Névoa: o Soft Gray da marca, frio, com pontilhado miúdo; moldura um degrau abaixo (blue-gray-100) */
+html[data-tema="nevoa"]{
+  --bi19-panel:#ECF0F1; --bi19-frame-bg:var(--bi19-bg-100); --tema-fundo:#ECF0F1}
+/* Planta: o Dark Blue-Gray da marca como papel de planta técnica, grade clara; texto Soft Gray (≥ 7:1 no cartão) */
+html[data-tema="planta"]{
+  --bi19-panel:#2C3E50; --bi19-surface:#34495E; --bi19-surface-2:#3B5269;
+  --bi19-text:#ECF0F1; --bi19-text-soft:#DBE5EF;
+  --bi19-line:rgba(236,240,241,0.18); --bi19-line-strong:rgba(236,240,241,0.34);
+  --gfhead-bg:color-mix(in srgb,#2C3E50 94%,transparent);
+  --tema-fundo:#2C3E50; --tema-traco:var(--bi19-text)}
+/* ── texturas (o padrão sobre o fundo), independentes do tema: o catálogo do app bi19 (wallpapers.ts: Grade, Pontos,
+   Diagonais, Linho, Papel) + o quadriculado do site. Sem cor própria: tinta com alfa no claro, branco com alfa no escuro
+   (--tex-rgb do tema). As mesmas variáveis servem à página (html[data-textura]) e à amostra do menu ([data-x]) ── */
+:root{--tex-rgb:236,240,241; --tex-ruido:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+html[data-textura="quadriculado"],[data-x="quadriculado"]{
+  --trama:radial-gradient(circle,rgba(var(--tex-rgb),0.28) 1.3px,transparent 1.9px),linear-gradient(rgba(var(--tex-rgb),0.08) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--tex-rgb),0.08) 1px,transparent 1px);
+  --trama-size:48px 48px,48px 48px,48px 48px; --trama-pos:calc(50% + 24px) -23.5px,50% 0,50% 0; --trama-sw:12px 12px,12px 12px,12px 12px}
+html[data-textura="grade"],[data-x="grade"]{
+  --trama:linear-gradient(rgba(var(--tex-rgb),0.08) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--tex-rgb),0.08) 1px,transparent 1px);
+  --trama-size:24px 24px,24px 24px; --trama-pos:0 0,0 0; --trama-sw:7px 7px,7px 7px}
+html[data-textura="pontos"],[data-x="pontos"]{
+  --trama:radial-gradient(rgba(var(--tex-rgb),0.24) 1.2px,transparent 1.7px);
+  --trama-size:18px 18px; --trama-pos:0 0; --trama-sw:6px 6px}
+html[data-textura="diagonais"],[data-x="diagonais"]{
+  --trama:repeating-linear-gradient(45deg,rgba(var(--tex-rgb),0.07) 0 1px,transparent 1px 14px);
+  --trama-size:auto; --trama-pos:0 0; --trama-sw:auto}
+html[data-textura="linho"],[data-x="linho"]{
+  --trama:repeating-linear-gradient(0deg,rgba(var(--tex-rgb),0.05) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(var(--tex-rgb),0.05) 0 1px,transparent 1px 4px);
+  --trama-size:auto; --trama-pos:0 0,0 0; --trama-sw:auto}
+html[data-textura="granulado"],[data-x="granulado"]{--trama:var(--tex-ruido); --trama-size:160px 160px; --trama-pos:0 0; --trama-sw:160px 160px}
+html[data-textura="liso"],[data-x="liso"]{--trama:none; --trama-size:auto; --trama-pos:0 0; --trama-sw:auto}
+/* fundo da página: cor do tema + textura, um só, preso à janela (painel e cabeçalho fixo alinham a trama) */
+html[data-tema] :is(#panel,header.top){background-color:var(--tema-fundo)}
+html[data-textura] :is(#panel,header.top){background-image:var(--trama);background-size:var(--trama-size);background-position:var(--trama-pos);background-attachment:fixed}
+/* no Noite o céu do canvas cobre o fundo: a textura vai por cima do mapa, sem pegar o ponteiro */
+html:not([data-tema]) #foco .gwrap::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
+  background-image:var(--trama);background-size:var(--trama-size);background-position:var(--trama-pos);background-attachment:fixed}
+html[data-tema] #foco,html[data-tema] #foco .gwrap{background:transparent}
+html[data-tema] .fcol{background:var(--page)}   /* coluna lateral: sólida; só o mapa mostra a trama */
+/* grafo nos temas planos: fundo = o do tema (halo dos rótulos e fio em volta dos nós), ligação e anel na cor do traço */
+html[data-tema] #foco .fmap{
+  --space-0:var(--tema-fundo); --space-1:var(--tema-fundo);
+  --pontos-bg:var(--tema-fundo); --pontos-edge:var(--tema-traco); --star-core:var(--tema-traco)}
+html:is([data-tema="claro"],[data-tema="nevoa"]) #foco .fmap{--surface:var(--bi19-surface); --surface-2:var(--bi19-surface-2); --hover:rgba(23,33,43,0.06)}
+html[data-tema="planta"] #foco .fmap{--surface:var(--bi19-surface); --surface-2:var(--bi19-surface-2); --hover:rgba(236,240,241,0.07)}
+/* nos claros, controle direto sobre o fundo vira branco com sombra curta; dentro de painel branco, volta ao surface-2 */
+html:is([data-tema="claro"],[data-tema="nevoa"]) :where(input[type="search"],input[type="text"],select,.seg,.btn:not(.primary)){background:var(--surface);box-shadow:var(--shadow-card)}
+html:is([data-tema="claro"],[data-tema="nevoa"]) :where(.gforce,.gpanel,.card,.drawer,.giso) :where(input[type="search"],input[type="text"],select,.seg,.btn:not(.primary)){background:var(--surface-2);box-shadow:none}
+html[data-tema] .ptitle select{background:transparent;box-shadow:none}
+html[data-tema] .ptitle select:hover{background:var(--surface)}
+/* menu de temas (pé do menu lateral): amostra = fundo do tema com o ponto na cor do traço */
+:root{--tsw-escuro:#010205; --tsw-escuro-p:#F39C12; --tsw-claro:#F3F1EC; --tsw-claro-p:#17212B;
+  --tsw-planta:#2C3E50; --tsw-planta-p:#ECF0F1; --tsw-nevoa:#ECF0F1; --tsw-nevoa-p:#2C3E50}
+.tmenu{position:fixed;z-index:50;left:calc(var(--bi19-rail-w) + var(--spacing-xs));bottom:var(--bi19-frame-gap);padding:var(--spacing-sm);display:flex;align-items:flex-start;gap:var(--spacing-md);background:var(--surface);color:var(--ink);border-radius:var(--radius-md);box-shadow:var(--shadow)}
+.tmgrp{display:flex;flex-direction:column;gap:var(--spacing-2xs);min-width:11rem}
+.tmgrp h3{margin:0 0 var(--spacing-2xs);padding:0 var(--spacing-sm);font-size:var(--fs-caption);font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:var(--ink-2);line-height:1.3}
+.txsw{width:1.75rem;height:1.25rem;flex:none;border-radius:var(--radius-md);box-shadow:inset 0 0 0 1px var(--border-strong);background-color:var(--tema-fundo,var(--page));background-image:var(--trama);background-size:var(--trama-sw)}
+.tmenu button{appearance:none;border:0;background:none;display:flex;align-items:center;gap:var(--spacing-sm);height:var(--ctl-h);padding:0 var(--spacing-sm);border-radius:var(--radius-md);color:var(--ink);font:inherit;font-size:var(--fs-p);text-align:left;cursor:pointer}
+.tmenu button:hover{background:var(--hover)}
+.tmenu button[aria-checked="true"]{background:var(--surface-2);font-weight:600}
+.tmenu button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+/* amostra é chave de cor (como as da legenda): o anel fino a separa do menu quando o tema tem o fundo do próprio menu */
+.tsw{width:1.25rem;height:1.25rem;flex:none;border-radius:var(--radius-full);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--border-strong);background:var(--tsw-f)}
+.tsw::after{content:'';width:0.4rem;height:0.4rem;border-radius:var(--radius-full);background:var(--tsw-p)}
+.tsw[data-t="escuro"]{--tsw-f:var(--tsw-escuro);--tsw-p:var(--tsw-escuro-p)}
+.tsw[data-t="claro"]{--tsw-f:var(--tsw-claro);--tsw-p:var(--tsw-claro-p)}
+.tsw[data-t="planta"]{--tsw-f:var(--tsw-planta);--tsw-p:var(--tsw-planta-p)}
+.tsw[data-t="nevoa"]{--tsw-f:var(--tsw-nevoa);--tsw-p:var(--tsw-nevoa-p)}
 /* troca de tema no pé do menu */
 .rail .tema{margin-top:auto}
 code.alvo{font-family:var(--mono);font-size:var(--fs-caption);color:var(--ink-2);overflow-wrap:anywhere}
@@ -1870,11 +1918,10 @@ code.alvo{font-family:var(--mono);font-size:var(--fs-caption);color:var(--ink-2)
   --pontos-bg:#1c232c;--pontos-edge:#8a96a3;   /* aparência Pontos: fundo liso e ligação cinza, como o grafo do Obsidian */
   --star-ctx:#ffe3b3;--star-spec:#ffa23d;--star-adr:#ff6446;--star-mem:#cddcff;--star-core:#fff6ea;--filament:#ff9466;
   --c1:var(--star-ctx);--c2:var(--star-spec);--c3:var(--star-adr);--c-outros:var(--star-mem);
-  --surface:color-mix(in srgb,var(--bi19-noir) 80%,transparent);--surface-2:color-mix(in srgb,var(--bi19-surface) 88%,transparent);
+  --surface:var(--bi19-noir);--surface-2:var(--bi19-surface);   /* caixas sobre o mapa: fundo sólido */
   --hover:rgba(236,240,241,0.07);
   color:var(--ink)}
 #foco .gwrap{height:100%;border:0;border-radius:0;background:var(--space-0)}
-#foco .gpanel,#foco .gtools .btn,#foco .gmsg,#foco .gforce{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #foco .gtools{top:var(--spacing-md);right:var(--spacing-md)}
 #foco .gforce{right:var(--spacing-md);top:var(--spacing-md);bottom:var(--spacing-md)}
 .gwrap.cfg-aberta .gtools{display:none}
@@ -1891,6 +1938,9 @@ code.alvo{font-family:var(--mono);font-size:var(--fs-caption);color:var(--ink-2)
 .lghead{display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-sm);min-height:var(--ctl-h);margin-bottom:var(--spacing-xs)}
 .lghead h2{display:inline-flex;align-items:center;gap:var(--spacing-sm);margin:0;font-size:var(--fs-caption);font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:var(--ink-2)}
 .lghead .lgacts{display:flex;gap:var(--spacing-xs)}
+.lghead{flex-wrap:wrap}
+.lghead .seg button{padding:0 var(--spacing-sm)}
+.fcol{overflow-x:hidden}
 .lgrow{display:flex;align-items:center;gap:var(--spacing-sm);min-height:2rem;padding:var(--spacing-2xs) var(--spacing-sm) var(--spacing-2xs) var(--spacing-2xs);border-radius:var(--radius-md);color:var(--ink);font-size:var(--fs-p);cursor:pointer}
 .lgrow:hover{background:var(--hover)}
 .lgeye{appearance:none;display:inline-flex;align-items:center;justify-content:center;width:1.75rem;height:1.75rem;flex:none;border:0;border-radius:var(--radius-md);background:none;color:var(--ink-2);cursor:pointer}
@@ -1988,7 +2038,7 @@ footer code{font-family:var(--mono);color:var(--ink)}
 <aside class="rail" aria-label="Navegação">
 <div class="brand"><svg viewBox="0 0 1781 1104" role="img" aria-label="bi19" focusable="false"><path fill="#E67E22" fill-rule="evenodd" d="M781.25,662.28 C781.38,406.36 781.09,239.51 780.48,223.22 L779.50,196.95 770.50,202.09 C765.55,204.92 757.75,209.67 753.17,212.65 C748.60,215.62 745.13,217.60 745.47,217.04 C747.78,213.31 777.02,193.06 794.50,183.08 L803.50,177.95 804.30,195.72 C805.44,221.25 806.10,727.68 805.23,915.50 L804.50,1074.50 792.76,1074.78 L781.03,1075.06 781.25,662.28 Z M1178.00,1008.50 L1178.00,942.00 1110.00,942.00 L1042.00,942.00 1042.00,932.50 L1042.00,923.00 1121.92,923.00 L1201.85,923.00 1202.17,960.55 C1202.35,981.20 1202.35,1015.40 1202.18,1036.55 L1201.85,1075.00 1189.93,1075.00 L1178.00,1075.00 1178.00,1008.50 Z M1685.00,1032.44 C1704.81,1011.85 1716.97,995.13 1728.26,972.97 C1734.88,959.99 1742.43,942.10 1741.63,941.30 C1741.38,941.04 1692.19,940.63 1632.33,940.37 C1572.48,940.12 1517.64,939.52 1510.47,939.05 C1498.99,938.29 1496.39,937.76 1488.63,934.63 C1478.31,930.48 1472.95,927.47 1466.90,922.43 C1455.56,913.00 1447.20,899.42 1442.82,883.28 C1441.07,876.83 1440.67,872.27 1440.50,856.50 C1440.39,846.05 1440.23,835.81 1440.15,833.75 L1440.00,830.00 1369.61,830.00 C1306.34,830.00 1299.15,829.84 1298.61,828.42 C1298.27,827.55 1298.00,823.27 1298.00,818.92 L1298.00,811.00 1381.00,811.00 L1464.00,811.00 1464.15,814.25 C1464.23,816.04 1464.41,826.27 1464.53,837.00 C1464.80,859.27 1466.20,866.47 1472.99,880.50 C1480.62,896.27 1492.95,907.61 1510.11,914.65 C1524.36,920.49 1516.73,920.14 1645.78,920.97 C1711.39,921.39 1765.31,921.98 1765.61,922.27 C1767.47,924.14 1749.30,961.31 1738.92,976.88 C1724.92,997.87 1701.21,1023.29 1681.96,1037.95 L1673.50,1044.39 1685.00,1032.44 Z M450.51,1018.95 C472.15,996.14 492.03,962.86 504.38,928.80 C512.81,905.51 519.22,877.10 522.37,849.00 C525.96,816.92 525.07,758.89 520.54,730.56 C514.65,693.67 501.64,652.56 487.77,627.00 C473.07,599.91 447.99,571.45 425.30,556.11 C421.56,553.58 412.71,548.53 405.63,544.89 L392.77,538.26 402.13,532.99 C407.28,530.09 413.38,526.44 415.68,524.86 C417.98,523.29 420.38,522.00 421.02,522.00 C422.95,522.00 441.06,531.63 448.70,536.73 C467.59,549.34 487.62,570.37 503.74,594.54 C521.86,621.71 537.21,665.71 544.55,711.56 C550.16,746.61 550.18,809.31 544.58,844.25 C538.20,884.07 529.68,911.69 514.55,941.50 C497.10,975.92 477.09,1000.89 450.91,1020.95 L442.50,1027.39 450.51,1018.95 Z M25.00,926.50 L25.00,917.00 132.75,916.95 C246.55,916.89 274.45,916.27 287.50,913.53 C297.42,911.44 308.62,907.67 316.50,903.76 L322.50,900.78 319.00,904.47 C307.28,916.83 285.08,928.04 263.50,932.50 C249.51,935.39 227.88,935.93 125.25,935.97 L25.00,936.00 25.00,926.50 Z M1178.00,681.99 L1178.00,485.98 1170.09,470.18 C1150.96,431.97 1138.25,414.10 1110.57,386.45 C1094.01,369.91 1077.51,356.44 1057.88,343.45 C1050.07,338.29 1043.29,333.93 1042.81,333.77 C1042.34,333.61 1042.07,326.17 1042.22,317.23 L1042.50,300.98 1057.00,309.27 C1094.91,330.92 1124.62,354.60 1149.63,383.08 C1167.10,402.99 1176.00,416.25 1190.83,444.50 L1201.85,465.50 1202.05,576.00 C1202.16,636.77 1202.19,729.59 1202.12,782.25 L1202.00,878.00 1190.00,878.00 L1178.00,878.00 1178.00,681.99 Z M1754.50,555.75 L1754.50,234.50 1751.74,220.84 C1742.17,173.54 1724.36,135.58 1696.62,103.36 C1679.70,83.71 1663.93,69.59 1644.50,56.68 C1616.76,38.26 1584.22,26.19 1549.34,21.39 C1531.46,18.93 1497.71,18.89 1482.00,21.32 C1465.95,23.80 1449.32,27.61 1437.14,31.60 C1425.80,35.31 1404.95,45.03 1392.70,52.32 C1388.42,54.87 1385.21,56.48 1385.57,55.89 C1386.95,53.65 1410.06,37.12 1418.77,32.13 C1448.53,15.10 1474.08,6.66 1510.50,1.82 C1535.92,-1.56 1570.04,0.35 1596.40,6.63 C1629.10,14.41 1662.78,30.93 1687.00,51.05 C1712.88,72.56 1735.94,100.56 1750.37,128.00 C1762.33,150.76 1768.96,169.72 1775.18,199.00 L1778.26,213.50 1779.11,328.00 C1779.97,444.67 1779.45,814.36 1778.37,854.75 L1777.78,877.00 1766.14,877.00 L1754.50,877.00 1754.50,555.75 Z M160.00,819.70 C160.00,790.35 159.70,733.18 159.34,692.67 L158.67,619.00 170.72,619.00 L182.76,619.00 183.44,662.25 C183.82,686.04 183.98,743.08 183.81,789.00 L183.50,872.50 171.75,872.78 L160.00,873.06 160.00,819.70 Z M1497.64,560.46 C1486.65,557.71 1479.43,553.44 1470.07,544.14 C1457.22,531.38 1450.59,520.80 1443.98,502.50 L1440.72,493.50 1440.80,382.50 L1440.88,271.50 1451.69,262.03 C1457.64,256.82 1462.56,252.21 1462.62,251.78 C1462.69,251.35 1462.81,250.66 1462.89,250.25 C1462.97,249.84 1463.47,250.18 1464.00,251.00 C1464.61,251.95 1464.98,293.52 1464.98,363.38 L1465.00,474.26 1468.12,483.38 C1474.25,501.27 1481.04,512.20 1494.07,525.14 C1503.73,534.74 1510.80,538.81 1522.60,541.57 C1528.01,542.84 1533.05,543.09 1546.00,542.73 C1560.47,542.32 1563.39,541.95 1569.75,539.69 C1573.74,538.28 1577.00,537.51 1577.00,537.98 C1577.00,539.42 1566.50,548.29 1560.49,551.92 C1557.38,553.81 1551.16,556.70 1546.67,558.35 C1538.91,561.21 1537.61,561.37 1521.00,561.64 C1508.14,561.85 1501.95,561.54 1497.64,560.46 Z M442.50,502.95 C443.60,501.61 447.14,497.59 450.37,494.01 C463.61,479.32 481.39,448.25 489.00,426.50 C493.23,414.43 498.31,394.37 501.16,378.50 C503.38,366.17 503.50,363.26 503.48,322.00 C503.46,274.66 503.25,272.14 496.88,240.63 C488.97,201.47 471.30,160.95 449.38,131.68 C440.10,119.29 421.76,100.52 410.50,91.88 C399.03,83.08 383.54,73.57 367.57,65.50 C341.10,52.14 319.22,44.46 292.01,38.97 C261.99,32.91 261.18,32.88 137.75,32.68 L25.00,32.50 25.00,22.75 L25.00,13.00 111.25,13.09 C158.69,13.14 217.75,13.54 242.50,13.98 C292.30,14.86 299.52,15.59 327.70,22.53 C359.34,30.33 392.01,44.44 418.50,61.74 C433.01,71.22 439.07,76.10 452.37,88.99 C475.88,111.77 493.66,139.68 507.56,175.62 C515.17,195.28 520.38,215.53 525.17,244.02 C527.30,256.65 527.44,260.36 527.45,303.00 L527.45,348.50 524.69,362.50 C518.92,391.80 513.32,409.39 503.03,430.50 C488.58,460.15 467.28,486.47 445.01,502.19 C441.15,504.91 440.79,505.02 442.50,502.95 Z M159.00,355.10 C159.00,294.00 158.64,244.00 158.21,244.00 C157.07,244.00 141.49,253.03 131.44,259.51 C126.71,262.56 123.17,264.54 123.56,263.91 C126.44,259.24 178.28,225.00 182.46,225.00 C182.76,225.00 183.00,274.94 183.00,335.98 L183.00,446.95 227.75,446.56 C263.00,446.25 274.50,445.83 281.92,444.55 C292.40,442.75 303.46,439.30 311.31,435.38 L316.50,432.79 312.50,436.99 C304.18,445.72 289.34,454.55 274.70,459.46 C259.51,464.56 251.94,465.23 203.75,465.74 L159.00,466.20 159.00,355.10 Z M1190.07,362.86 L1178.64,350.78 1178.25,192.15 C1178.04,104.91 1177.68,33.35 1177.46,33.13 C1177.25,32.91 1155.45,32.50 1129.03,32.22 C1102.62,31.94 1081.00,31.53 1081.00,31.30 C1081.00,31.08 1083.12,26.94 1085.72,22.10 L1090.44,13.30 1110.55,12.68 C1127.61,12.15 1200.80,13.46 1201.65,14.31 C1202.39,15.05 1202.99,325.77 1202.29,348.72 L1201.50,374.94 1190.07,362.86 Z M1299.00,357.44 C1299.00,352.01 1299.16,351.69 1306.25,343.19 C1331.70,312.68 1369.22,275.23 1399.60,250.01 C1416.62,235.89 1419.93,233.35 1412.03,240.49 C1388.74,261.52 1363.09,287.10 1342.83,309.50 C1335.05,318.10 1322.12,333.94 1310.78,348.75 C1304.78,356.59 1299.67,363.00 1299.43,363.00 C1299.20,363.00 1299.00,360.50 1299.00,357.44 Z M505.66,323.75 C505.38,323.06 505.16,323.62 505.16,325.00 C505.16,326.38 505.38,326.94 505.66,326.25 C505.94,325.56 505.94,324.44 505.66,323.75 Z M529.27,306.00 C529.27,303.52 529.47,302.51 529.71,303.75 C529.94,304.99 529.94,307.01 529.71,308.25 C529.47,309.49 529.27,308.48 529.27,306.00 Z M25.00,296.67 L25.00,291.18 40.75,275.34 C55.10,260.90 64.67,252.31 78.50,241.45 C81.25,239.29 77.40,243.59 69.94,251.01 C55.08,265.80 47.96,273.71 34.14,290.83 L25.00,302.15 25.00,296.67 Z M646.00,249.92 L646.00,244.84 663.75,227.16 C673.51,217.43 687.35,204.80 694.50,199.08 L707.50,188.68 694.92,200.76 C681.32,213.82 666.86,229.79 654.63,245.25 C650.38,250.61 646.71,255.00 646.46,255.00 C646.21,255.00 646.00,252.71 646.00,249.92 Z M904.00,153.64 L904.01,146.50 918.75,143.68 C946.67,138.35 976.89,126.39 1000.83,111.19 C1007.02,107.27 1011.82,104.48 1011.50,105.00 C1010.31,106.93 987.16,123.76 976.50,130.45 C970.45,134.25 959.65,140.17 952.50,143.60 C940.23,149.49 917.62,157.79 908.25,159.85 L904.00,160.79 904.00,153.64 Z M781.00,86.16 L781.00,33.30 756.11,32.58 C742.42,32.19 712.15,31.96 688.86,32.08 L646.50,32.29 646.50,22.89 L646.50,13.50 725.50,13.50 L804.50,13.50 804.76,70.24 L805.02,126.98 793.01,133.00 L781.00,139.02 781.00,86.16 Z"/><path fill="#2C3E50" fill-rule="evenodd" d="M1491.50,1102.87 C1441.06,1098.08 1397.39,1079.58 1361.04,1047.61 C1346.37,1034.70 1331.08,1017.61 1319.35,1001.00 C1297.39,969.92 1283.11,933.18 1277.55,893.50 C1276.23,884.03 1274.03,847.25 1274.01,834.25 L1274.00,830.00 1357.00,830.00 L1440.00,830.00 1440.15,833.75 C1440.23,835.81 1440.39,846.05 1440.50,856.50 C1440.67,872.27 1441.07,876.83 1442.82,883.28 C1447.20,899.42 1455.56,913.00 1466.90,922.43 C1472.95,927.47 1478.31,930.48 1488.63,934.63 C1496.39,937.76 1498.99,938.29 1510.47,939.05 C1517.64,939.52 1572.48,940.12 1632.33,940.37 C1692.19,940.63 1741.38,941.04 1741.63,941.30 C1742.43,942.09 1734.88,959.98 1728.26,973.00 C1709.62,1009.63 1677.28,1045.33 1641.92,1068.32 C1624.77,1079.48 1601.21,1089.94 1581.00,1095.38 C1554.34,1102.55 1519.12,1105.50 1491.50,1102.87 Z M0.65,1066.59 C-0.18,1032.31 -0.18,997.60 0.66,963.16 L1.32,936.00 113.41,935.97 C175.06,935.95 232.25,935.53 240.50,935.04 C248.75,934.56 259.10,933.41 263.50,932.50 C278.35,929.43 293.14,923.44 305.81,915.34 C312.25,911.23 327.66,896.56 333.49,889.00 C343.83,875.59 355.11,852.03 359.94,833.78 C363.85,819.01 365.00,806.63 365.00,779.43 C365.00,737.31 358.92,706.60 345.23,679.63 C330.99,651.59 308.73,633.63 276.80,624.44 C262.61,620.36 261.15,620.26 200.23,619.52 L158.96,619.02 159.23,755.26 L159.50,891.50 80.37,891.76 L1.24,892.01 0.48,785.26 C0.07,726.54 0.04,622.25 0.43,553.50 L1.15,428.50 6.71,414.00 C13.22,397.02 24.37,374.29 33.58,359.26 C58.64,318.33 94.67,282.32 136.66,256.26 C148.67,248.80 157.21,244.00 158.46,244.00 C158.76,244.00 159.00,294.00 159.00,355.10 L159.00,466.20 203.75,465.74 C239.46,465.36 250.40,464.93 257.92,463.60 C281.50,459.43 300.71,449.53 315.38,433.98 C330.44,418.02 341.17,396.17 346.54,370.50 C348.93,359.08 349.32,354.59 349.76,333.50 C350.30,306.79 349.36,294.61 345.60,279.78 C334.54,236.18 307.55,208.01 266.24,196.95 C259.15,195.05 254.28,194.80 208.50,194.00 L158.50,193.11 141.50,201.91 C87.07,230.08 50.08,260.42 10.72,309.14 L1.32,320.78 0.66,272.14 C-0.18,210.17 -0.18,144.69 0.66,81.63 L1.33,31.94 126.41,32.43 C262.91,32.96 262.06,32.93 292.03,38.97 C319.22,44.46 341.11,52.15 367.57,65.50 C383.54,73.57 399.03,83.08 410.50,91.88 C421.76,100.52 440.10,119.29 449.38,131.68 C471.30,160.95 488.97,201.47 496.88,240.63 C503.25,272.14 503.46,274.66 503.48,322.00 C503.50,363.26 503.38,366.17 501.16,378.50 C498.31,394.37 493.23,414.43 489.00,426.50 C484.18,440.27 473.09,462.17 464.19,475.50 C447.54,500.43 428.41,518.20 402.63,532.70 L392.75,538.25 405.63,544.88 C412.71,548.53 421.56,553.58 425.30,556.11 C447.99,571.45 473.07,599.91 487.77,627.00 C501.64,652.56 514.65,693.67 520.54,730.56 C525.07,758.89 525.96,816.92 522.37,849.00 C517.76,890.10 507.99,924.98 491.97,957.50 C470.82,1000.42 446.91,1027.85 408.50,1053.26 C395.45,1061.89 364.26,1077.09 349.84,1081.84 C323.96,1090.38 320.22,1091.04 291.50,1092.02 C277.20,1092.52 206.06,1093.05 133.40,1093.21 L1.31,1093.50 0.65,1066.59 Z M622.67,1093.34 C622.30,1092.97 622.00,932.98 622.00,737.82 L622.00,382.96 628.16,367.23 C639.84,337.41 657.97,304.99 674.74,283.92 C689.41,265.50 715.01,240.33 733.00,226.64 C743.52,218.63 756.82,209.93 770.50,202.10 L779.50,196.95 780.18,217.72 C781.43,255.66 782.07,635.17 781.28,866.00 L780.50,1093.50 701.92,1093.76 C658.71,1093.90 623.04,1093.71 622.67,1093.34 Z M1018.00,1018.00 L1018.00,942.00 1098.00,942.00 L1178.00,942.00 1178.00,1018.00 L1178.00,1094.00 1098.00,1094.00 L1018.00,1094.00 1018.00,1018.00 Z M1034.75,897.25 L1018.00,896.95 1018.00,608.44 L1018.00,319.93 1020.25,321.10 C1029.02,325.67 1047.54,336.68 1058.22,343.68 C1076.52,355.68 1094.44,370.31 1110.57,386.43 C1138.28,414.14 1150.97,431.99 1170.09,470.18 L1178.00,485.98 1178.00,691.33 L1178.00,896.68 1153.25,897.34 C1129.90,897.96 1071.85,897.92 1034.75,897.25 Z M1594.01,894.75 C1594.02,894.06 1594.71,891.25 1595.54,888.50 C1596.38,885.75 1597.77,879.23 1598.62,874.00 C1599.97,865.72 1600.13,850.20 1599.84,753.48 L1599.50,642.45 1586.00,652.61 C1563.32,669.67 1545.95,678.61 1522.10,685.47 C1504.61,690.50 1496.29,691.32 1468.56,690.72 C1447.84,690.27 1442.83,689.84 1432.50,687.64 C1379.20,676.28 1345.26,653.72 1316.45,610.50 C1303.31,590.79 1292.51,565.33 1285.96,538.62 C1281.88,521.99 1277.75,496.90 1277.62,488.00 C1277.52,480.70 1277.71,480.10 1284.66,465.29 C1312.01,407.00 1343.73,362.12 1390.94,314.95 C1401.15,304.75 1416.02,290.82 1424.00,283.99 C1431.97,277.16 1438.56,271.22 1438.62,270.79 C1438.69,270.35 1438.81,269.66 1438.89,269.25 C1438.97,268.84 1439.47,269.18 1440.00,270.00 C1440.62,270.95 1440.93,312.09 1440.85,382.50 L1440.72,493.50 1443.98,502.50 C1450.59,520.80 1457.22,531.38 1470.07,544.14 C1479.74,553.75 1486.81,557.82 1498.60,560.57 C1503.95,561.82 1509.20,562.08 1522.00,561.76 C1537.30,561.38 1539.09,561.13 1546.67,558.35 C1557.93,554.21 1565.25,549.65 1573.10,541.89 C1581.58,533.51 1588.10,522.41 1592.44,509.00 C1597.79,492.45 1599.15,484.19 1599.93,463.50 C1600.77,441.18 1600.44,279.54 1599.51,263.50 C1598.80,251.12 1596.23,240.16 1591.39,228.78 C1583.53,210.32 1572.45,197.85 1556.91,189.98 C1544.33,183.61 1539.57,182.81 1516.56,183.18 L1496.46,183.50 1486.91,188.12 C1481.65,190.66 1469.53,198.01 1459.98,204.46 C1409.78,238.30 1364.16,278.39 1318.83,328.50 C1311.00,337.16 1298.09,352.97 1286.59,367.99 L1275.50,382.49 1274.88,358.99 C1273.98,324.92 1275.64,243.91 1277.48,231.69 C1286.67,170.99 1313.54,119.04 1355.83,80.19 C1374.17,63.34 1391.40,51.85 1415.48,40.40 C1434.50,31.36 1454.91,25.51 1482.00,21.32 C1497.71,18.89 1531.46,18.93 1549.34,21.39 C1584.22,26.19 1616.76,38.26 1644.50,56.68 C1663.93,69.59 1679.70,83.71 1696.62,103.36 C1724.18,135.38 1741.67,172.47 1751.72,220.28 L1754.50,233.50 1754.82,533.50 C1754.99,698.50 1754.83,847.56 1754.45,864.75 L1753.77,896.00 1673.88,896.00 C1610.64,896.00 1594.00,895.74 1594.01,894.75 Z M1153.50,369.44 C1114.77,330.61 1090.02,312.48 1041.42,287.37 L1021.33,277.00 951.32,277.00 L881.31,277.00 880.66,259.75 C880.30,250.26 880.01,225.18 880.01,204.00 L880.02,165.50 894.76,162.66 C922.73,157.26 952.44,145.56 976.50,130.45 C1003.38,113.58 1027.19,92.43 1042.77,71.56 C1047.26,65.55 1054.43,54.22 1058.72,46.38 L1066.50,32.14 1073.50,31.82 C1082.28,31.42 1176.96,32.62 1177.48,33.14 C1178.07,33.74 1178.56,348.98 1178.00,372.50 L1177.50,393.50 1153.50,369.44 Z M505.16,325.00 C505.16,323.62 505.38,323.06 505.66,323.75 C505.94,324.44 505.94,325.56 505.66,326.25 C505.38,326.94 505.16,326.38 505.16,325.00 Z M622.25,153.25 L622.50,32.50 672.50,32.18 C700.00,32.01 735.66,32.17 751.75,32.55 L781.00,33.23 781.00,89.61 L781.00,145.98 768.75,152.12 C738.46,167.29 716.47,181.19 694.56,199.00 C671.86,217.46 650.00,239.77 630.63,264.25 C626.38,269.61 622.70,274.00 622.45,274.00 C622.20,274.00 622.11,219.66 622.25,153.25 Z"/></svg></div>
 <nav class="tabs" role="tablist" aria-label="Seções" aria-orientation="vertical" id="tabs"></nav>
-<nav class="tabs tema" aria-label="Aparência"><button type="button" id="tema-btn"></button></nav>
+<nav class="tabs tema" aria-label="Aparência"><button type="button" id="tema-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="tema-menu"></button></nav>
 </aside>
 <div class="shell"><div id="panel">
 <header class="top">
@@ -2004,6 +2054,7 @@ footer code{font-family:var(--mono);color:var(--ink)}
 </main>
 <footer id="foot"></footer>
 </div></div>
+<div id="tema-menu" class="tmenu" role="menu" aria-label="Tema" hidden></div>
 <div id="tip" role="tooltip" hidden></div>
 <script type="application/json" id="dados">__DATA__</script>
 <script>
@@ -2055,8 +2106,7 @@ LU['panel-left-close'] = [['rect', {x:'3', y:'3', width:'18', height:'18', rx:'2
 LU['panel-left-open'] = [['rect', {x:'3', y:'3', width:'18', height:'18', rx:'2'}], ['path', {d:'M9 3v18'}], ['path', {d:'m14 9 3 3-3 3'}]];
 LU['maximize'] = [['path', {d:'M8 3H5a2 2 0 0 0-2 2v3'}], ['path', {d:'M21 8V5a2 2 0 0 0-2-2h-3'}], ['path', {d:'M3 16v3a2 2 0 0 0 2 2h3'}], ['path', {d:'M16 21h3a2 2 0 0 0 2-2v-3'}]];
 LU['minimize'] = [['path', {d:'M8 3v3a2 2 0 0 1-2 2H3'}], ['path', {d:'M21 8h-3a2 2 0 0 1-2-2V3'}], ['path', {d:'M3 16h3a2 2 0 0 1 2 2v3'}], ['path', {d:'M16 21v-3a2 2 0 0 1 2-2h3'}]];
-LU['sun'] = [['circle', {cx:'12', cy:'12', r:'4'}], ['path', {d:'M12 2v2'}], ['path', {d:'M12 20v2'}], ['path', {d:'m4.93 4.93 1.41 1.41'}], ['path', {d:'m17.66 17.66 1.41 1.41'}], ['path', {d:'M2 12h2'}], ['path', {d:'M20 12h2'}], ['path', {d:'m6.34 17.66-1.41 1.41'}], ['path', {d:'m19.07 4.93-1.41 1.41'}]];
-LU['moon'] = [['path', {d:'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'}]];
+LU['palette'] = [['circle', {cx:'13.5', cy:'6.5', r:'.5', fill:'currentColor'}], ['circle', {cx:'17.5', cy:'10.5', r:'.5', fill:'currentColor'}], ['circle', {cx:'8.5', cy:'7.5', r:'.5', fill:'currentColor'}], ['circle', {cx:'6.5', cy:'12.5', r:'.5', fill:'currentColor'}], ['path', {d:'M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z'}]];
 function ico(name, label){
   const s = sv('svg', {viewBox:'0 0 24 24', fill:'none', stroke:'currentColor', 'stroke-width':'1.75',
     'stroke-linecap':'round', 'stroke-linejoin':'round', class:'ico'});
@@ -4464,9 +4514,10 @@ function cosVis(hex){
   let v = VIS_CACHE.get(hex);
   if (v) return v;
   const [r, g, b] = cosRgb(hex), L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  if (temaClaro()){
+  const [fr, fg, fb] = cosRgb(cosPalette().flat), FL = (0.2126 * fr + 0.7152 * fg + 0.0722 * fb) / 255;
+  if (temaPlano() && FL > 0.5){
     const t = L <= 0.5 ? 0 : Math.min(0.6, (L - 0.5) / L + 0.1), to = x => Math.round(x * (1 - t) + 23 * t).toString(16).padStart(2, '0');
-    v = '#' + to(r) + to(g) + to(b);   // mistura com a tinta (#17212B) até sair do bege
+    v = '#' + to(r) + to(g) + to(b);   // fundo claro: mistura com a tinta (#17212B) até sair do fundo
   } else v = L >= 0.42 ? hex : cosTint(hex, Math.min(0.6, (0.42 - L) / (1 - L) + 0.08));
   VIS_CACHE.set(hex, v);
   return v;
@@ -4597,7 +4648,7 @@ function cosFrame(now){
 }
 document.addEventListener('visibilitychange', () => { if (active === 'grafo' && !document.hidden) cosRequest(); });
 function cosRender(t){
-  const ctx = gCtx, P = cosPalette(), k = gTf.k, dpr = gDpr, PONTOS = GF.apar === 'pontos', CLARO = temaClaro(), LISO = PONTOS || CLARO;
+  const ctx = gCtx, P = cosPalette(), k = gTf.k, dpr = gDpr, PONTOS = GF.apar === 'pontos', CLARO = temaPlano(), LISO = PONTOS || CLARO;   // CLARO = tema plano (Papel, Planta, Névoa)
   if (!(COS.n++ % 20)) cosStats();
   const R = COS.R, cx = COS.cx, cy = COS.cy, TAU = 6.2832;
   /* movimento: giro NO PLANO DA TELA (galáxia vista de cima, 1 volta a cada 5 min) + BALANÇO 3D LIMITADO — inclina até
@@ -4644,7 +4695,7 @@ function cosRender(t){
   ctx.clearRect(0, 0, gCv.width, gCv.height);
   ctx.globalCompositeOperation = 'source-over';
   /* fundo: estrelas distantes com paralaxe lenta (andam ~1/4 da tela por volta) */
-  if (CLARO){ /* nada: canvas transparente sobre o quadriculado do painel */ }
+  if (CLARO){ /* nada: canvas transparente sobre o fundo do tema (trama do painel) */ }
   else if (LISO){ ctx.globalAlpha = 1; ctx.fillStyle = P.flat; ctx.fillRect(0, 0, gCv.width, gCv.height); }   // fundo liso
   else { ctx.globalAlpha = Math.min(1, 0.45 + 0.55 * LUZ); ctx.drawImage(cosSky(), 0, 0); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -4932,25 +4983,71 @@ function gRevelar(n){
   gSelect(n.id);
   requestAnimationFrame(() => requestAnimationFrame(() => gCenter(n)));
 }
-/* tema claro (editorial, sobre o Papel) × escuro; aplicado no <head> antes de pintar, trocado no pé do menu */
-function temaClaro(){ return document.documentElement.dataset.tema === 'claro'; }
-function temaBotao(){
-  const b = document.getElementById('tema-btn');
-  if (!b) return;
-  const claro = temaClaro();
-  b.replaceChildren(ico(claro ? 'moon' : 'sun'), h('span', null, claro ? 'Escuro' : 'Claro'));
-  b.title = claro ? 'Mudar para o tema escuro' : 'Mudar para o tema claro';
-  b.setAttribute('aria-label', b.title);
+/* temas: Noite (padrão), Papel, Planta, Névoa; aplicado no <head> antes de pintar, escolhido no menu do pé da lateral */
+const TEMAS = [{id:'escuro', nome:'Noite'}, {id:'claro', nome:'Papel'}, {id:'planta', nome:'Planta'}, {id:'nevoa', nome:'Névoa'}];
+/* textura = o padrão sobre o fundo; cada tema guarda a sua (padrão: Noite liso, Papel e Planta quadriculado, Névoa pontos) */
+const TEXTURAS = [{id:'quadriculado', nome:'Quadriculado'}, {id:'grade', nome:'Grade'}, {id:'pontos', nome:'Pontos'},
+  {id:'diagonais', nome:'Diagonais'}, {id:'linho', nome:'Linho'}, {id:'granulado', nome:'Granulado'}, {id:'liso', nome:'Liso'}];
+const TEX_PADRAO = {escuro:'liso', claro:'quadriculado', planta:'quadriculado', nevoa:'pontos'};
+function temaAtual(){ return document.documentElement.dataset.tema || 'escuro'; }
+function temaPlano(){ return temaAtual() !== 'escuro'; }
+function texturaDe(t){
+  let x = null;
+  try { x = localStorage.getItem('vault-panel:textura:' + t); } catch (e) {}
+  return TEXTURAS.some(o => o.id === x) ? x : TEX_PADRAO[t];
 }
-function temaTrocar(){
-  const claro = !temaClaro();
-  if (claro) document.documentElement.dataset.tema = 'claro'; else delete document.documentElement.dataset.tema;
-  try { localStorage.setItem('vault-panel:tema', claro ? 'claro' : 'escuro'); } catch (e) {}
+const temaBtn = document.getElementById('tema-btn'), temaMenu = document.getElementById('tema-menu');
+function temaBotao(){
+  const t = TEMAS.find(x => x.id === temaAtual()) || TEMAS[0], x = TEXTURAS.find(o => o.id === document.documentElement.dataset.textura);
+  temaBtn.replaceChildren(ico('palette'), h('span', null, 'Tema'));
+  temaBtn.title = 'Tema: ' + t.nome + (x ? ' · textura: ' + x.nome : '');
+  temaBtn.setAttribute('aria-label', temaBtn.title);
+}
+function temaAplicar(id){
+  if (id === 'escuro') delete document.documentElement.dataset.tema; else document.documentElement.dataset.tema = id;
+  document.documentElement.dataset.textura = texturaDe(id);
+  try { localStorage.setItem('vault-panel:tema', id); } catch (e) {}
   COS.pal = null; COS.sky = null; COS.spr.clear(); VIS_CACHE.clear();
   if (G) G.nodes.forEach(n => { n._c = null; });
   temaBotao(); cosRequest();
 }
-document.getElementById('tema-btn').addEventListener('click', temaTrocar);
+function texturaAplicar(x){
+  document.documentElement.dataset.textura = x;
+  try { localStorage.setItem('vault-panel:textura:' + temaAtual(), x); } catch (e) {}
+  temaBotao();
+}
+function temaFechar(foco){
+  if (temaMenu.hidden) return;
+  temaMenu.hidden = true; temaBtn.setAttribute('aria-expanded', 'false');
+  document.removeEventListener('pointerdown', temaFora, true);
+  if (foco) temaBtn.focus({preventScroll:true});
+}
+function temaFora(e){ if (!temaMenu.contains(e.target) && !temaBtn.contains(e.target)) temaFechar(false); }
+/* o menu fica aberto ao escolher (para comparar); Esc, Tab ou clique fora fecham */
+function temaMenuRender(foco){
+  const at = temaAtual(), ax = document.documentElement.dataset.textura;
+  const item = (k, o, on, sw, pick) => h('button', {type:'button', role:'menuitemradio', 'aria-checked':String(on), 'data-k':k + ':' + o.id,
+    onclick: () => { pick(o.id); temaMenuRender(k + ':' + o.id); }}, sw, o.nome);
+  temaMenu.replaceChildren(
+    h('div', {class:'tmgrp', role:'group', 'aria-label':'Tema'}, h('h3', {'aria-hidden':'true'}, 'Tema'),
+      ...TEMAS.map(t => item('t', t, t.id === at, h('span', {class:'tsw', 'data-t':t.id, 'aria-hidden':'true'}), temaAplicar))),
+    h('div', {class:'tmgrp', role:'group', 'aria-label':'Textura'}, h('h3', {'aria-hidden':'true'}, 'Textura'),
+      ...TEXTURAS.map(x => item('x', x, x.id === ax, h('span', {class:'txsw', 'data-x':x.id, 'aria-hidden':'true'}), texturaAplicar))));
+  const alvo = (foco && temaMenu.querySelector('[data-k="' + foco + '"]')) || temaMenu.querySelector('[aria-checked="true"]') || temaMenu.querySelector('button');
+  alvo.focus({preventScroll:true});
+}
+function temaAbrir(){
+  temaMenu.hidden = false; temaBtn.setAttribute('aria-expanded', 'true');
+  temaMenuRender(null);
+  document.addEventListener('pointerdown', temaFora, true);
+}
+temaBtn.addEventListener('click', () => temaMenu.hidden ? temaAbrir() : temaFechar(true));
+temaMenu.addEventListener('keydown', e => {
+  const bs = [...temaMenu.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
+  if (e.key === 'Escape' || e.key === 'Tab'){ e.preventDefault(); temaFechar(true); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); bs[(i + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus(); }
+  else if (e.key === 'Home' || e.key === 'End'){ e.preventDefault(); bs[e.key === 'Home' ? 0 : bs.length - 1].focus(); }
+});
 temaBotao();
 /* tela cheia (some o menu, a moldura e a lateral; pede também a tela cheia do navegador) e lateral recolhida (guardada) */
 const TELA = {cheia:false, recolhida: (() => { try { return localStorage.getItem('vault-panel:lateral-recolhida') === '1'; } catch (e) { return false; } })()};

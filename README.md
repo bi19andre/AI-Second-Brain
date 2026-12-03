@@ -26,9 +26,13 @@ Built by [bi19](https://bi19.app). Interface in Portuguese (pt-BR).
     you drag stays pinned where you drop it. Pins are saved in the browser; *Soltar nós fixados* releases all.
   - **Full screen and side column** — the map toolbar collapses the side column (remembered) and goes full screen
     (hides the menu, the frame margins and the side column; Esc leaves).
-- **Light theme** — *Claro* / *Escuro* at the bottom of the menu (remembered): an editorial light version on the
-  brand's beige paper with the brand grid (fine squares with a dot at each crossing), white cards, ink text, and the
-  graph drawn flat over the grid (solid dots, hairline ink links, no glow).
+- **Themes** — *Tema* at the bottom of the menu (remembered), all from the brand palette: *Noite* (dark, the starry
+  universe), *Papel* (editorial light on the brand's beige paper with the brand grid), *Planta* (the brand's dark
+  blue-gray as blueprint paper, light grid) and *Névoa* (cool soft gray with a fine dot pattern). Outside *Noite* the
+  graph is drawn flat over the theme background (solid dots, hairline links, no glow). The same menu sets the
+  *Textura* (the pattern over the background), remembered per theme: *Quadriculado* (the brand grid), *Grade*,
+  *Pontos*, *Diagonais*, *Linho*, *Granulado* or *Liso*; it takes its ink from the theme. Side column and the boxes
+  over the map keep a solid background.
 - **Context pack** — in the node panel (and in the isolation bar), copy or open a Markdown pack with the doc and its
   neighbors (1–3 hops), each with its path so an agent can cite it, within a token limit (2k–32k): the central doc
   first, a one-line map of every doc in the cut, then as many neighbor texts as fit. Served by the live panel at
