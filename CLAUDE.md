@@ -42,7 +42,7 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
 | 1 | HTML/CSS/JS saem do `.py` para `web/`, sem mudar comportamento | feita (04/12/2026) |
 | 2 | back quebrado no pacote `server/secondbrain/` | feita (04/12/2026) |
 | 3 | tipos do contrato (zod) + fixture gerada pelo Python a partir de um vault sintético | feita (04/12/2026) |
-| 4 | JS → TS/TSX por área: 4a d3 por import (sem CDN) · 4b utilitários (`lib/`, `ui/`) · 4c dados e modo ao vivo · 4d motor do grafo · 4e painéis em TSX | 4a–4d, 4e.1 (Anotações), 4e.2 (ADRs) e 4e.3 (Linha do tempo) feitas (04/12/2026); 4e.4 Specs a seguir |
+| 4 | JS → TS/TSX por área: 4a d3 por import (sem CDN) · 4b utilitários (`lib/`, `ui/`) · 4c dados e modo ao vivo · 4d motor do grafo · 4e painéis em TSX | 4a–4d, 4e.1 (Anotações), 4e.2 (ADRs), 4e.3 (Linha do tempo) e 4e.4 (página Specs) feitas (04/12/2026); 4e.5 gaveta da spec a seguir |
 | 5 | tokens do design system bi19 | — |
 
 ## Comandos

@@ -21,10 +21,10 @@ export function montarIlha(host: Element): Ilha {
 
 const camel = (k: string) => k.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())
 /** ícone Lucide (o mesmo SVG do ico()) */
-export function Icone({ nome, rotulo }: { nome: string; rotulo?: string }) {
+export function Icone({ nome, rotulo, classe }: { nome: string; rotulo?: string; classe?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"
-      className="ico" role={rotulo ? 'img' : undefined} aria-label={rotulo || undefined} aria-hidden={rotulo ? undefined : 'true'}>
+      className={'ico' + (classe ? ' ' + classe : '')} role={rotulo ? 'img' : undefined} aria-label={rotulo || undefined} aria-hidden={rotulo ? undefined : 'true'}>
       {icoNos(nome).map(([tag, at], i) => {
         const T = tag as 'path'
         return <T key={i} {...Object.fromEntries(Object.entries(at).map(([k, v]) => [camel(k), v]))} />
@@ -50,9 +50,9 @@ export function Seg<V extends string | number>({ rotulo, opcoes, valor, aoEscolh
   )
 }
 
-export function Selecao({ rotulo, opcoes, valor, aoMudar }: { rotulo: string; opcoes: Opcao[]; valor: string; aoMudar: (v: string) => void }) {
+export function Selecao({ id, rotulo, opcoes, valor, aoMudar }: { id?: string; rotulo: string; opcoes: Opcao[]; valor: string; aoMudar: (v: string) => void }) {
   return (
-    <select aria-label={rotulo} value={valor} onChange={e => aoMudar(e.target.value)}>
+    <select id={id} aria-label={rotulo} value={valor} onChange={e => aoMudar(e.target.value)}>
       {opcoes.map(o => <option key={o.v} value={o.v}>{o.l}</option>)}
     </select>
   )
@@ -98,3 +98,11 @@ export function Amostra({ k, classe = 'dot' }: { k: string; classe?: string }) {
   if (k === 'desconhecido') return <span className={classe + ' outline'} />
   return <span className={classe} style={{ background: stm(k).c }} />
 }
+
+/** selo do status (bolinha + nome) */
+export function Selo({ k }: { k: string }) {
+  return <span className="badge" title={stm(k).l}><Amostra k={k} /><span className="bl">{stm(k).l}</span></span>
+}
+
+/** triângulo de alerta (spec parada) */
+export function Alerta() { return <Icone nome="triangle-alert" classe="warnicon" /> }

@@ -23,7 +23,8 @@ import { linkStr, gCentroStr, gParedeCamadas, gForcaProjetos, gForcaCirculos } f
 import { PIN, pinSave, pinAplicar, pinConta } from '../graph/fixados';
 // Painéis em React (etapa 4e): ilhas montadas nos contêineres das abas.
 import { obsHref, notaRel } from '../lib/obsidian';
-import { ilhaDeNotas, ilhaDeAdrs, ilhaDeLinha } from '../panels/ilhas';
+import { ilhaDeNotas, ilhaDeAdrs, ilhaDeLinha, ilhaDeSpecs } from '../panels/ilhas';
+import { critSeries } from '../panels/andamento';
 import { laneSegs } from '../panels/raias';
 // Motor do mapa (etapa 4d.3): estado, recorte aplicado, simulação, zoom, arraste e ponteiro.
 import { GTOUCH, RM, G, gSim, gZoom, gCv, gCtx, gW, gH, gDpr, gTf, gHover, gSel, gAutoFit, gVis, gBase, gVN, gVL, gSelDim, gRec,
@@ -47,176 +48,15 @@ function obsLink(rel, what, withText){
 }
 
 
-/* ════════════════ aba 1 — andamento das specs ════════════════ */
-const S = {q:'', st:'', arq:false};
-let specListHost, specCount, kpiBox;
-function specPassa(s){
-  if (!S.arq && s.arquivada) return false;
-  if (S.st === 'parada'){ if (!s.parada) return false; }
-  else if (S.st){ const g = GROUPS.find(g => g.k === S.st); if (g && !g.st.includes(s.status)) return false; }
-  if (S.q){
-    const hay = fold([s.slug, s.titulo, s.index ? s.index.tag : '', s.status_texto].join(' '));
-    if (!fold(S.q).split(/\s+/).every(w => hay.includes(w))) return false;
-  }
-  return true;
-}
-let specsStale = false;   /* dados novos chegaram com a aba montada: redesenha ao mostrar */
-/* página Specs: o mesmo recurso em duas visualizações (kanban das etapas | tabela de andamento), escolhida na barra */
-const SV = {v: (() => { try { return localStorage.getItem('vault-panel:specs-vista') === 'tabela' ? 'tabela' : 'kanban'; } catch (e) { return 'kanban'; } })()};
-let svUI = null;
+/* ════════════════ aba 1 — specs: kanban e tabela (panels/Specs.tsx) ════════════════ */
+let specsRender = null;
 function renderSpecsPage(){
-  const host = document.getElementById('p-specs');
-  if (!svUI){
-    svUI = {kan: h('div', {id:'v-kanban'}), tab: h('div', {id:'v-tabela'})};
-    host.replaceChildren(h('div', {class:'vbar'}, seg('Visualização', [{v:'kanban', l:'Kanban', i:'square-kanban'}, {v:'tabela', l:'Tabela', i:'table'}], SV.v,
-      v => { SV.v = v; try { localStorage.setItem('vault-panel:specs-vista', v); } catch (e) {} renderSpecsPage(); })), svUI.kan, svUI.tab);
-  }
-  svUI.kan.hidden = SV.v !== 'kanban'; svUI.tab.hidden = SV.v !== 'tabela';
-  if (SV.v === 'kanban') renderAbertas(); else renderSpecs();
-}
-function renderSpecs(){
-  const host = document.getElementById('v-tabela');
-  if (host.dataset.ok){
-    if (specsStale){ specsStale = false; fillKpis(); drawSpecList(); }
-    return;
-  }
-  host.dataset.ok = '1'; specsStale = false;
-  kpiBox = h('div', {class:'kpis', role:'group', 'aria-label':'Specs abertas por status (clique para filtrar)'});
-  fillKpis();
-  host.appendChild(kpiBox);
-  host.appendChild(h('details', {class:'method'},
-    h('summary', null, 'Andamento = "~NN%" do _INDEX ou critérios marcados; parada = sem atividade há mais de ' + D.regras.parada_dias + ' dias. Como é calculado'),
-    h('ul', null,
-      h('li', null, 'Andamento: estimativa "~NN%" da tag do _INDEX (varredura mais recente) quando existe; "não iniciada" no _INDEX conta 0%; sem isso, critérios marcados ÷ total ',
-        '(caixas "- [x]" nas seções cujo título começa por Critérios ou Fase; se a spec não tem essas seções, no arquivo todo). Spec no ar sem nenhuma caixa marcada fica sem medida.'),
-      h('li', null, 'Última atividade: a mais recente entre a mudança da spec, o ADR ligado e a nota ligada. Não contam a edição mecânica em lote (a mesma linha em ',
-        D.regras.linha_em_massa + ' ou mais specs no mesmo commit) nem a nota ou o ADR que cita ' + D.regras.ligacao_ampla + ' ou mais specs (auditoria, índice).'),
-      h('li', null, 'Parada: só para rascunho, aprovada e em desenvolvimento. Estudo, guia e implementada não andam por natureza e aparecem em cinza.'))));
-  const filt = h('div', {class:'filters'});
-  filt.appendChild(searchEl('Buscar spec, tag ou status…', S.q, v => { S.q = v; drawSpecList(); }));
-  const opts = [{v:'', l:'Todos os status'}].concat(GROUPS.map(g => ({v:g.k, l:g.l})), [{v:'parada', l:'Paradas há mais de 30 dias'}]);
-  const sel = selectEl('Filtrar por status', opts, S.st, v => { S.st = v; if (v === 'arquivada') { S.arq = true; arqBox.checked = true; } drawSpecList(); });
-  sel.id = 'spec-st';
-  filt.appendChild(sel);
-  const arqBox = h('input', {type:'checkbox', onchange: e => { S.arq = e.target.checked; drawSpecList(); }});
-  filt.appendChild(h('label', {class:'chk'}, arqBox, 'Incluir arquivadas'));
-  specCount = h('span', {class:'count', 'aria-live':'polite'});
-  filt.appendChild(specCount);
-  host.appendChild(filt);
-  specListHost = h('div', {class:'card lst-wrap', style:'padding:var(--spacing-xs) var(--spacing-sm)'});
-  host.appendChild(specListHost);
-  drawSpecList();
-}
-function fillKpis(){
-  const foco = kpiBox.contains(document.activeElement) ? document.activeElement.dataset.k : null;
-  const abertas = D.specs.filter(s => !s.arquivada);
-  kpiBox.replaceChildren();
-  for (const g of GROUPS){
-    if (g.k === 'arquivada') continue;
-    const c = abertas.filter(s => g.st.includes(s.status)).length;
-    if (!c && (g.k === 'desconhecido')) continue;
-    kpiBox.appendChild(kpiTile(g.k, g.l, c, g.st.map(k => swatch(k, 'sw'))));
-  }
-  const par = D.specs.filter(s => s.parada).length;
-  kpiBox.appendChild(kpiTile('parada', 'Paradas há mais de ' + D.regras.parada_dias + ' dias', par, [warnIcon()]));
-  if (foco){ const b = kpiBox.querySelector('[data-k="' + foco + '"]'); if (b) b.focus({preventScroll:true}); }
-}
-function kpiTile(k, label, val, marks){
-  return h('button', {type:'button', class:'kpi', 'data-k':k, 'aria-pressed':String(S.st === k),
-      onclick: () => { S.st = S.st === k ? '' : k; const sel = document.getElementById('spec-st'); if (sel) sel.value = S.st; drawSpecList(); }},
-    h('span', {class:'lbl'}, marks, label),
-    h('span', {class:'val'}, nfmt(val)));
-}
-function pctOf(s){ return s.andamento_pct == null ? -1 : s.andamento_pct; }
-function drawSpecList(){
-  kpiBox.querySelectorAll('.kpi').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === S.st)));
-  const list = D.specs.filter(specPassa);
-  specCount.textContent = nfmt(list.length) + (list.length === 1 ? ' spec' : ' specs');
-  specListHost.replaceChildren();
-  if (!list.length){ specListHost.appendChild(h('p', {class:'empty'}, 'Nenhuma spec com esses filtros.')); return; }
-  const t = h('table', {class:'list'});
-  const cols = ['Spec','Status','Andamento','Critérios','Criada em','Última atividade','Parada','Caixas no tempo'];
-  const ccls = [null, 'c-st', null, 'num', 'c-opt', null, 'num', null];
-  t.appendChild(h('thead', null, h('tr', null, cols.map((c, i) => h('th', {class: ccls[i], scope:'col'}, c)))));
-  for (const g of GROUPS){
-    const rows = list.filter(s => g.st.includes(s.status));
-    if (!rows.length) continue;
-    rows.sort((a, b) => pctOf(b) - pctOf(a) || fold(a.titulo).localeCompare(fold(b.titulo)));
-    const tb = h('tbody');
-    tb.appendChild(h('tr', {class:'grp'}, h('th', {colspan:'8', scope:'rowgroup'}, g.l, ' ', h('span', {class:'gc'}, '· ' + rows.length))));
-    for (const s of rows) tb.appendChild(specRow(s));
-    t.appendChild(tb);
-  }
-  specListHost.appendChild(t);
-}
-function specRow(s){
-  const nm = h('td', {class:'main', 'data-label':'Spec'},
-    h('button', {type:'button', class:'link', onclick: e => openSpec(s.slug, e.currentTarget)}, shortTitle(s.titulo)),
-    h('div', {class:'slug'}, s.slug, ' ', obsLink(s.arquivo, s.slug)));
-  if (s.status_divergente && s.index)
-    nm.appendChild(h('div', {class:'note'}, 'No _INDEX: ', stm(s.index.status).l.toLowerCase(), ' (o arquivo diz ', stm(s.status).l.toLowerCase(), ')'));
-  if (s.arquivada && s.arquivado_em) nm.appendChild(h('div', {class:'note'}, 'Arquivada em ' + br(s.arquivado_em)));
-  const tr = h('tr', {class:'row'}, nm, h('td', {class:'c-st', 'data-label':'Status'}, badge(s.status)));
-  tr.appendChild(h('td', {'data-label':'Andamento'}, meter(s)));
-  const c = s.criterios;
-  tr.appendChild(h('td', {class:'num', 'data-label':'Critérios'},
-    h('span', {class:'cellv'}, c.total ? c.feitos + '/' + c.total : '—',
-      c.total && c.base === 'arquivo' ? h('span', {class:'src'}, 'no arquivo') : null)));
-  tr.appendChild(h('td', {class:'c-opt', 'data-label':'Criada em', title: 'Fonte: ' + (s.criada_fonte || '—') + (s.criada_aproximada ? ' (dia aproximado)' : '')},
-    br(s.criada_em) + (s.criada_aproximada ? ' ≈' : '')));
-  const fonte = s.ultima_atividade_fonte === 'spec' ? 'na spec' : s.ultima_atividade_fonte === 'nota' ? 'nota ligada' : (s.ultima_atividade_fonte || '');
-  tr.appendChild(h('td', {'data-label':'Última atividade'}, h('span', {class:'cellv'}, br(s.ultima_atividade), fonte ? h('span', {class:'src'}, fonte) : null)));
-  const dp = s.dias_parada;
-  let pc;
-  if (dp == null) pc = '—';
-  else if (s.parada) pc = h('span', {class:'stale', title:'Sem atividade há ' + dp + ' dias (acima de ' + D.regras.parada_dias + ')'}, warnIcon(), dp + ' d');
-  else pc = h('span', {class: s.conta_parada ? null : 'dim', title: s.conta_parada ? null : 'Estudo, guia, implementada e arquivada não contam como paradas'}, dp + ' d');
-  tr.appendChild(h('td', {class:'num', 'data-label':'Parada'}, pc));
-  tr.appendChild(h('td', {'data-label':'Caixas no tempo'}, sparkline(s)));
-  return tr;
-}
-function meter(s){
-  if (s.andamento_pct == null){
-    return h('span', {class:'dim cellv'}, '—', h('span', {class:'src'}, s.arquivada ? 'arquivada' : (s.andamento_fonte || 'sem medida')));
-  }
-  const p = Math.max(0, Math.min(100, s.andamento_pct));
-  const approx = s.andamento_fonte === '_INDEX';
-  const src = s.andamento_fonte === '_INDEX' ? '_INDEX' : s.andamento_fonte === 'critérios' ? 'critérios' : '_INDEX: não iniciada';
-  return h('div', null,
-    h('div', {class:'meter', role:'img', 'aria-label': (approx ? 'cerca de ' : '') + p + '% (' + src + ')'},
-      h('div', {class:'track'}, h('div', {class:'fill', style:'width:' + p + '%'})),
-      h('span', {class:'pct'}, (approx ? '~' : '') + p + '%')),
-    h('span', {class:'src'}, src));
+  if (!specsRender) specsRender = ilhaDeSpecs(document.getElementById('p-specs'));
+  specsRender({specs: D.specs, regras: D.regras, abrirSpec: openSpec,
+    foraDoGrafo: slug => !(G && G.byId.has(specGid(slug))),
+    verNoGrafo: slug => { show('grafo'); gSelect(specGid(slug), {center:true}); }});
 }
 let BURN_BASE = 'arquivo';  /* 'arquivo' = todas as caixas (fases/tarefas) · 'secoes' = só critérios de aceite/fases */
-function critSeries(s, base){
-  const b = (base || 'arquivo') === 'secoes';
-  return s.historico.map(p => ({d:p.data, f: b ? p.crit_feitos : p.feitos, t: b ? p.crit_total : p.total}));
-}
-function sparkline(s){
-  const pts = critSeries(s).filter(p => p.t > 0);
-  if (!pts.length) return h('span', {class:'dim'}, '—');
-  const W = 92, H = 24, pad = 3;
-  const a = pd(s.criada_em && s.criada_em < pts[0].d ? s.criada_em : pts[0].d).getTime(), b = pd(HOJE).getTime();
-  const X = d => pad + (b > a ? (pd(d).getTime() - a) / (b - a) : 1) * (W - 2*pad);
-  const Y = v => H - pad - v * (H - 2*pad);
-  let dstr = '';
-  pts.forEach((p, i) => {
-    const x = X(p.d), y = Y(p.f / p.t);
-    if (i === 0) dstr += 'M' + x.toFixed(1) + ',' + y.toFixed(1);
-    else dstr += 'H' + x.toFixed(1) + 'V' + y.toFixed(1);
-  });
-  const last = pts[pts.length - 1];
-  dstr += 'H' + (W - pad);
-  const first = pts[0];
-  const svg = sv('svg', {width:W, height:H, class:'spark', role:'img',
-    'aria-label': 'Caixas marcadas no arquivo: de ' + Math.round(100*first.f/first.t) + '% em ' + br(first.d) + ' a ' + Math.round(100*last.f/last.t) + '% hoje'});
-  svg.appendChild(sv('line', {x1:pad, x2:W-pad, y1:H-pad+0.5, y2:H-pad+0.5, style:'stroke:var(--grid);stroke-width:1'}));
-  svg.appendChild(sv('path', {d:dstr, style:'fill:none;stroke:var(--muted);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round'}));
-  svg.appendChild(sv('circle', {cx:W-pad, cy:Y(last.f/last.t), r:3, style:'fill:var(--accent);stroke:var(--surface);stroke-width:1.5'}));
-  const t = sv('title'); t.textContent = svg.getAttribute('aria-label'); svg.appendChild(t);
-  return svg;
-}
 
 /* ── gaveta de detalhe da spec ── */
 let drawerEls = null, drawerOpener = null, drawerSlug = null, drLiveEl = null;
@@ -1256,16 +1096,9 @@ function comIsolar(c){
   gApply(0.4, true); setTimeout(cosFit, RM ? 0 : 700);
 }
 
-/* ════════════════ aba Grafo (universo + legenda lateral) e página Specs (abertas por etapa) ════════════════ */
+/* ════════════════ aba Grafo (universo + legenda lateral) ════════════════ */
 /* a aba Grafo monta o motor no #p-grafo (oculto) e a página única adota só o mapa e o painel do nó:
    um código de grafo só, com as mesmas atualizações ao vivo */
-const FC = {q:''};
-/* kanban da página Specs, na ordem do fluxo; estudos, guias e "sem status" não são etapa: ficam fora (contados) */
-const SA = {arq: (() => { try { return localStorage.getItem('vault-panel:kanban-arquivadas') === '1'; } catch (e) { return false; } })()};
-const F_GROUPS = [
-  {k:'nao', st:'rascunho', l:'Não iniciadas', um:'não iniciada', varios:'não iniciadas', f:s => !s.arquivada && (s.status === 'rascunho' || s.status === 'aprovada')},
-  {k:'dev', st:'em-desenvolvimento', l:'Em desenvolvimento', um:'em desenvolvimento', varios:'em desenvolvimento', f:s => !s.arquivada && s.status === 'em-desenvolvimento'},
-  {k:'fim', st:'implementada', l:'Finalizadas', um:'finalizada', varios:'finalizadas', f:s => s.arquivada ? SA.arq : s.status === 'implementada'}];
 let fUI = null;
 /* seção "Camadas" das configurações (só na vista Camadas): traço, espessura e opacidade do anel, opacidade do fundo e,
    por camada, cor do anel, cor do fundo e fundo ligado/desligado */
@@ -1584,68 +1417,6 @@ function fGraphInit(){
   if (gUI.wrap.parentNode !== fUI.map) fUI.map.replaceChildren(gUI.wrap, gUI.panel);
   gSize(); gPanelRender(); gLegendRender(); cosRequest();
 }
-function fPassa(s){
-  if (!FC.q) return true;
-  const q = fold(FC.q);
-  return fold(s.titulo).indexOf(q) >= 0 || fold(s.slug).indexOf(q) >= 0;
-}
-let saUI = null;
-function renderAbertas(){
-  const host = document.getElementById('v-kanban');
-  if (!saUI){
-    host.replaceChildren();
-    const arq = h('input', {type:'checkbox', onchange: e => {
-      SA.arq = e.target.checked;
-      try { localStorage.setItem('vault-panel:kanban-arquivadas', SA.arq ? '1' : '0'); } catch (err) {}
-      saRender();
-    }});
-    arq.checked = SA.arq;
-    saUI = {count: h('span', {class:'count', 'aria-live':'polite'}), board: h('div', {class:'saboard'})};
-    host.append(h('div', {class:'filters'}, searchEl('Filtrar specs…', FC.q, v => { FC.q = v; saRender(); }),
-        h('label', {class:'chk'}, arq, 'Incluir arquivadas em Finalizadas'), saUI.count),
-      saUI.board,
-      h('p', {class:'caption'}, 'Clique numa spec para ver o andamento; o botão ', ico('orbit'), ' leva até ela no grafo.'));
-  }
-  saRender();
-}
-function saRender(){
-  if (!saUI) return;
-  const ord = (a, b) => pctOf(b) - pctOf(a) || (a.dias_parada || 0) - (b.dias_parada || 0) || a.titulo.localeCompare(b.titulo, 'pt-BR');
-  const recente = (a, b) => String(b.arquivado_em || b.ultima_atividade || '').localeCompare(String(a.arquivado_em || a.ultima_atividade || '')) ||
-    a.titulo.localeCompare(b.titulo, 'pt-BR');
-  const grupos = F_GROUPS.map(g => ({g:g, todas:D.specs.filter(g.f)}))
-    .map(x => ({g:x.g, n:x.todas.length, rows:x.todas.filter(fPassa).sort(x.g.k === 'fim' ? recente : ord)}));
-  const fora = D.specs.filter(s => !s.arquivada && !F_GROUPS.some(g => g.f(s)));
-  const nEst = fora.filter(s => s.status === 'estudo' || s.status === 'guia').length, nSem = fora.length - nEst;
-  const nArq = D.specs.filter(s => s.arquivada).length;
-  saUI.count.textContent = grupos.map(x => plural(x.n, x.g.um, x.g.varios)).join(' · ') +
-    (!SA.arq && nArq ? ' (+' + nfmt(nArq) + ' arquivadas)' : '') +
-    (fora.length ? ' · fora do quadro: ' + [nEst ? plural(nEst, 'estudo ou guia', 'estudos e guias') : null, nSem ? plural(nSem, 'sem status', 'sem status') : null].filter(Boolean).join(', ') : '');
-  saUI.board.replaceChildren(...grupos.map(x => {
-    const sec = h('section', {class:'sacol', 'aria-label':x.g.l},
-      h('h2', null, swatch(x.g.st), x.g.l, h('span', {class:'cnt'}, nfmt(x.rows.length))));
-    if (!x.rows.length) sec.appendChild(h('p', {class:'empty'}, FC.q ? 'Nada casa com o filtro.' : 'Nenhuma.'));
-    x.rows.forEach(s => sec.appendChild(saItem(s)));
-    return sec;
-  }));
-}
-function saItem(s){
-  const gid = specGid(s.slug), noGrafo = !(G && G.byId.has(gid)), p = s.andamento_pct, t = shortTitle(s.titulo);
-  return h('div', {class:'fitem'},
-    h('button', {type:'button', class:'fpick', title:'Andamento da spec', onclick: e => openSpec(s.slug, e.currentTarget)},
-      h('span', {class:'ft'}, t),
-      h('span', {class:'fmeta'},
-        p == null ? h('span', {class:'dim'}, s.arquivada ? 'arquivada' : 'sem estimativa') :
-          h('span', {class:'fbar', role:'img', 'aria-label':p + '% de andamento'}, h('span', {style:'width:' + Math.max(2, p) + '%'})),
-        p == null ? null : h('span', {class:'fp'}, (s.andamento_fonte === '_INDEX' ? '~' : '') + p + '%'),
-        s.arquivada && p != null ? h('span', {class:'dim'}, 'arquivada') : null,
-        h('span', {class:'fd' + (s.parada ? ' warn' : ''), title: s.dias_parada == null ? null : 'Sem atividade há ' + s.dias_parada + ' dias'},
-          s.dias_parada == null ? '' : (s.dias_parada === 0 ? 'hoje' : s.dias_parada + ' d')))),
-    h('button', {type:'button', class:'btn ic fmore', disabled: noGrafo || null, 'aria-label':'Ver ' + t + ' no grafo',
-      title: noGrafo ? 'Esta spec ainda não está no grafo' : 'Ver no grafo',
-      onclick: () => { show('grafo'); gSelect(gid, {center:true}); }}, ico('orbit')));
-}
-
 /* ════════════════ abas, cabeçalho e rodapé ════════════════ */
 const TABS = [{id:'grafo', l:'Grafo do vault', c:'Grafo', i:'orbit', f:renderFoco},
               {id:'specs', l:'Specs', c:'Specs', i:'square-kanban', f:renderSpecsPage},
@@ -1822,7 +1593,6 @@ function applyStatus(nd){
   const drScroll = drawerEls ? drawerEls[1].scrollTop : 0;
   const drFocus = drFocusKey();
   setStatus(nd); drawChrome();
-  specsStale = true;
   if (active === 'grafo') gPanelRender();
   else TABS.find(t => t.id === active).f();
   if (drawerSlug){
