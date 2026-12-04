@@ -22,6 +22,7 @@ import { PIN, pinSave, pinConta } from '../graph/fixados';
 // Painéis em React (etapa 4e): ilhas montadas nos contêineres das abas.
 import { obsHref } from '../lib/obsidian';
 import { ilhaDeNotas, ilhaDeAdrs, ilhaDeLinha, ilhaDeSpecs } from '../panels/ilhas';
+import { montarMenuDeTema } from '../panels/Tema';
 import { abrirSpec as abrirSpecNaGaveta, abrirMetodo as abrirMetodoNaGaveta, fecharGaveta, specDaGaveta, liveDaGaveta } from '../panels/Gaveta';
 // Motor do mapa (etapa 4d.3): estado, recorte aplicado, simulação, zoom, arraste e ponteiro.
 import { GTOUCH, RM, G, gSim, gHover, gSel, gAutoFit, gVis, gBase, gVN, gVL, gRec, ISO, setHover, setAutoFit, selecionarNo, tamanhoInicial, gBuild, gApply, forcasDaVista, gKick, gPause, gResume, gSize, gZoomBy, iniciarCanvas, registrarMotor } from '../graph/motor';
@@ -983,71 +984,8 @@ function gRevelar(n){
   gSelect(n.id);
   requestAnimationFrame(() => requestAnimationFrame(() => cosCenter(n)));
 }
-/* temas: Noite (padrão), Papel, Planta, Névoa, Grafite; aplicado no <head> antes de pintar, escolhido no menu do pé da lateral */
-const TEMAS = [{id:'escuro', nome:'Noite'}, {id:'claro', nome:'Papel'}, {id:'planta', nome:'Planta'}, {id:'nevoa', nome:'Névoa'}, {id:'grafite', nome:'Grafite'}];
-/* textura = o padrão sobre o fundo; cada tema guarda a sua (padrão: Noite e Grafite liso, Papel e Planta quadriculado, Névoa pontos) */
-const TEXTURAS = [{id:'quadriculado', nome:'Quadriculado'}, {id:'grade', nome:'Grade'}, {id:'pontos', nome:'Pontos'},
-  {id:'diagonais', nome:'Diagonais'}, {id:'linho', nome:'Linho'}, {id:'granulado', nome:'Granulado'}, {id:'liso', nome:'Liso'}];
-const TEX_PADRAO = {escuro:'liso', claro:'quadriculado', planta:'quadriculado', nevoa:'pontos', grafite:'liso'};
-function temaAtual(){ return document.documentElement.dataset.tema || 'escuro'; }
-function texturaDe(t){
-  let x = null;
-  try { x = localStorage.getItem('vault-panel:textura:' + t); } catch (e) {}
-  return TEXTURAS.some(o => o.id === x) ? x : TEX_PADRAO[t];
-}
-const temaBtn = document.getElementById('tema-btn'), temaMenu = document.getElementById('tema-menu');
-function temaBotao(){
-  const t = TEMAS.find(x => x.id === temaAtual()) || TEMAS[0], x = TEXTURAS.find(o => o.id === document.documentElement.dataset.textura);
-  temaBtn.replaceChildren(ico('palette'), h('span', null, 'Tema'));
-  temaBtn.title = 'Tema: ' + t.nome + (x ? ' · textura: ' + x.nome : '');
-  temaBtn.setAttribute('aria-label', temaBtn.title);
-}
-function temaAplicar(id){
-  if (id === 'escuro') delete document.documentElement.dataset.tema; else document.documentElement.dataset.tema = id;
-  document.documentElement.dataset.textura = texturaDe(id);
-  try { localStorage.setItem('vault-panel:tema', id); } catch (e) {}
-  temaMudou();
-  if (G) G.nodes.forEach(n => { n._c = null; });
-  temaBotao(); camCoresRender(); cirCoresRender(true); cosRequest();
-}
-function texturaAplicar(x){
-  document.documentElement.dataset.textura = x;
-  try { localStorage.setItem('vault-panel:textura:' + temaAtual(), x); } catch (e) {}
-  temaBotao();
-}
-function temaFechar(foco){
-  if (temaMenu.hidden) return;
-  temaMenu.hidden = true; temaBtn.setAttribute('aria-expanded', 'false');
-  document.removeEventListener('pointerdown', temaFora, true);
-  if (foco) temaBtn.focus({preventScroll:true});
-}
-function temaFora(e){ if (!temaMenu.contains(e.target) && !temaBtn.contains(e.target)) temaFechar(false); }
-/* o menu fica aberto ao escolher (para comparar); Esc, Tab ou clique fora fecham */
-function temaMenuRender(foco){
-  const at = temaAtual(), ax = document.documentElement.dataset.textura;
-  const item = (k, o, on, sw, pick) => h('button', {type:'button', role:'menuitemradio', 'aria-checked':String(on), 'data-k':k + ':' + o.id,
-    onclick: () => { pick(o.id); temaMenuRender(k + ':' + o.id); }}, sw, o.nome);
-  temaMenu.replaceChildren(
-    h('div', {class:'tmgrp', role:'group', 'aria-label':'Tema'}, h('h3', {'aria-hidden':'true'}, 'Tema'),
-      ...TEMAS.map(t => item('t', t, t.id === at, h('span', {class:'tsw', 'data-t':t.id, 'aria-hidden':'true'}), temaAplicar))),
-    h('div', {class:'tmgrp', role:'group', 'aria-label':'Textura'}, h('h3', {'aria-hidden':'true'}, 'Textura'),
-      ...TEXTURAS.map(x => item('x', x, x.id === ax, h('span', {class:'txsw', 'data-x':x.id, 'aria-hidden':'true'}), texturaAplicar))));
-  const alvo = (foco && temaMenu.querySelector('[data-k="' + foco + '"]')) || temaMenu.querySelector('[aria-checked="true"]') || temaMenu.querySelector('button');
-  alvo.focus({preventScroll:true});
-}
-function temaAbrir(){
-  temaMenu.hidden = false; temaBtn.setAttribute('aria-expanded', 'true');
-  temaMenuRender(null);
-  document.addEventListener('pointerdown', temaFora, true);
-}
-temaBtn.addEventListener('click', () => temaMenu.hidden ? temaAbrir() : temaFechar(true));
-temaMenu.addEventListener('keydown', e => {
-  const bs = [...temaMenu.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
-  if (e.key === 'Escape' || e.key === 'Tab'){ e.preventDefault(); temaFechar(true); }
-  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); bs[(i + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus(); }
-  else if (e.key === 'Home' || e.key === 'End'){ e.preventDefault(); bs[e.key === 'Home' ? 0 : bs.length - 1].focus(); }
-});
-temaBotao();
+/* menu de tema (panels/Tema.tsx): ao trocar, redesenha o que pinta pelo tema */
+montarMenuDeTema(() => { temaMudou(); if (G) G.nodes.forEach(n => { n._c = null; }); camCoresRender(); cirCoresRender(true); cosRequest(); });
 /* tela cheia (some o menu, a moldura e a lateral; pede também a tela cheia do navegador) e lateral recolhida (guardada) */
 const TELA = {cheia:false, recolhida: (() => { try { return localStorage.getItem('vault-panel:lateral-recolhida') === '1'; } catch (e) { return false; } })()};
 function telaBotoes(){
