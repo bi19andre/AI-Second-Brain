@@ -23,7 +23,7 @@ import { linkStr, gCentroStr, gParedeCamadas, gForcaProjetos, gForcaCirculos } f
 import { PIN, pinSave, pinAplicar, pinConta } from '../graph/fixados';
 // Painéis em React (etapa 4e): ilhas montadas nos contêineres das abas.
 import { obsHref, notaRel } from '../lib/obsidian';
-import { ilhaDeNotas } from '../panels/ilhas';
+import { ilhaDeNotas, ilhaDeAdrs } from '../panels/ilhas';
 // Motor do mapa (etapa 4d.3): estado, recorte aplicado, simulação, zoom, arraste e ponteiro.
 import { GTOUCH, RM, G, gSim, gZoom, gCv, gCtx, gW, gH, gDpr, gTf, gHover, gSel, gAutoFit, gVis, gBase, gVN, gVL, gSelDim, gRec,
   gDrag, ISO, CAM, PJC, setHover, setAutoFit, selecionarNo, tamanhoInicial, gBuild, gApply, forcasDaVista, gKick, gPause,
@@ -694,204 +694,6 @@ function drawTimeline(){
   tlHost.appendChild(rows);
 }
 
-/* ════════════════ barras por dia/semana (ADRs e anotações) ════════════════ */
-/* recorte do período; por semana ele recua até a segunda-feira, para a 1ª barra ser uma semana inteira */
-function rangeOf(items, per, grao){
-  const dated = items.filter(i => i.data && i.data <= HOJE);
-  let ini = per === 'tudo' ? dated.reduce((m, i) => i.data < m ? i.data : m, HOJE) : ds(addD(pd(HOJE), -(+per - 1)));
-  if (grao === 'semana') ini = segunda(ini);
-  return {ini, inRange: dated.filter(i => i.data >= ini)};
-}
-function buildBuckets(R, grao, keyOf){
-  const keys = [];
-  for (let d = pd(R.ini); d <= pd(HOJE); d = addD(d, grao === 'dia' ? 1 : 7)) keys.push(ds(d));
-  const map = new Map(keys.map(k => [k, {key:k, values:{}, total:0, emCurso:false}]));
-  for (const it of R.inRange){
-    const b = map.get(grao === 'dia' ? it.data : segunda(it.data)); if (!b) continue;
-    const k = keyOf(it); b.values[k] = (b.values[k] || 0) + 1; b.total++;
-  }
-  const buckets = [...map.values()];
-  const last = buckets[buckets.length - 1];
-  if (last) last.emCurso = grao === 'dia' ? last.key === HOJE : ds(addD(pd(last.key), 6)) > HOJE;
-  return {buckets, inRange: R.inRange, ini: R.ini};
-}
-function bucketTitle(b, grao){
-  if (grao === 'dia') return br(b.key) + (b.emCurso ? ' (hoje, em curso)' : '');
-  return 'Semana de ' + brc(b.key) + ' a ' + br(ds(addD(pd(b.key), 6))) + (b.emCurso ? ' (em curso)' : '');
-}
-function barPath(x, y, w, hh, r){
-  if (r <= 0) return 'M' + x + ',' + y + 'h' + w + 'v' + hh + 'h' + (-w) + 'Z';
-  return 'M' + x + ',' + (y + hh) + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + w - r) +
-    'Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + 'V' + (y + hh) + 'Z';
-}
-function stackedChart(host, buckets, series, grao, aria){
-  hideTip();
-  host.replaceChildren();
-  const W = Math.max(280, host.clientWidth), H = 250, m = {t:22, r:8, b:28, l:36};
-  const x = d3.scaleBand().domain(buckets.map(b => b.key)).range([m.l, W - m.r]).paddingInner(buckets.length > 60 ? 0.2 : 0.3).paddingOuter(0.1);
-  const bw = Math.max(1, Math.min(24, x.bandwidth())), off = (x.bandwidth() - bw) / 2;
-  const maxT = d3.max(buckets, b => b.total) || 0;
-  const y = d3.scaleLinear().domain([0, Math.max(1, maxT)]).nice().range([H - m.b, m.t]);
-  const svg = d3.select(host).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', aria);
-  const yt = y.ticks(Math.min(5, y.domain()[1])).filter(Number.isInteger);
-  svg.append('g').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', W - m.r)
-    .attr('y1', t => Math.round(y(t)) + .5).attr('y2', t => Math.round(y(t)) + .5)
-    .style('stroke', t => t === 0 ? 'var(--axis)' : 'var(--grid)').style('stroke-width', 1);
-  svg.append('g').selectAll('text').data(yt).join('text').attr('class', 'tick').attr('x', m.l - 7).attr('y', t => y(t))
-    .attr('dy', '0.32em').attr('text-anchor', 'end').text(t => nfmt(t));
-  const hov = svg.append('rect').attr('y', m.t - 8).attr('height', H - m.b - m.t + 8).attr('width', x.step()).attr('rx', 3)
-    .style('fill', 'var(--hover)').style('opacity', 0);
-  const hovOff = () => hov.style('opacity', 0);
-  const g = svg.append('g');
-  for (const b of buckets){
-    const segs = series.filter(s => (b.values[s.k] || 0) > 0);
-    let cum = 0;
-    segs.forEach((s, i) => {
-      const v = b.values[s.k], yb = y(cum), yt2 = y(cum + v); cum += v;
-      let top = yt2, bot = yb - (i > 0 ? 2 : 0);
-      if (bot - top < 1) bot = top + 1;
-      const isTop = i === segs.length - 1;
-      g.append('path').attr('d', barPath(x(b.key) + off, top, bw, bot - top, isTop ? Math.min(4, bw / 2, bot - top) : 0)).style('fill', s.c);
-    });
-  }
-  const every = Math.max(1, Math.ceil(44 / x.step()));
-  svg.append('g').selectAll('text').data(buckets.filter((b, i) => i % every === 0)).join('text').attr('class', 'tick')
-    .attr('x', b => x(b.key) + x.bandwidth() / 2).attr('y', H - m.b + 17).attr('text-anchor', 'middle').text(b => brc(b.key));
-  if (maxT > 0){
-    const mb = buckets.reduce((a, b) => b.total > a.total ? b : a);
-    svg.append('text').attr('class', 'vlabel').attr('x', x(mb.key) + x.bandwidth() / 2).attr('y', y(mb.total) - 6)
-      .attr('text-anchor', 'middle').text(nfmt(mb.total));
-  }
-  const lead = (x.step() - x.bandwidth()) / 2;
-  svg.append('g').selectAll('rect').data(buckets).join('rect')
-    .attr('x', b => x(b.key) - lead).attr('y', m.t - 8).attr('width', x.step()).attr('height', H - m.b - m.t + 8).style('fill', 'transparent')
-    .on('pointerenter pointerdown pointermove', (ev, b) => {
-      hov.attr('x', x(b.key) - lead).style('opacity', 1);
-      const rows = series.filter(s => b.values[s.k]).map(s => ({c:s.c, v:b.values[s.k], l:s.l})).reverse();
-      showTip(ev, bucketTitle(b, grao), rows.length ? rows : [{l:'nenhum'}], rows.length > 1 ? b.total : null, hovOff);
-    })
-    .on('pointerleave', leaveTip);
-}
-/* mapa de calor por dia (semanas em colunas, segunda a domingo nas linhas): intensidade = quantos ADRs no dia, rampa de um
-   azul em raiz quadrada (o dia de pico não apaga os outros); a dica mostra a divisão pela cor escolhida (status/módulo) */
-function heatChart(host, items, series, keyOf, ini){
-  hideTip();
-  host.replaceChildren();
-  const byDay = new Map();
-  items.forEach(a => { let c = byDay.get(a.data); if (!c){ c = {t:0, v:{}}; byDay.set(a.data, c); } c.t++; const k = keyOf(a); c.v[k] = (c.v[k] || 0) + 1; });
-  let max = 1; byDay.forEach(c => { if (c.t > max) max = c.t; });
-  const DAY = 86400000, d0 = pd(segunda(ini)), d1 = pd(HOJE), nW = Math.floor((d1 - d0) / (7 * DAY)) + 1;
-  /* célula estica na largura do cartão (poucas semanas = blocos largos); a altura fica entre 12 e 28 px */
-  const W = Math.max(280, host.clientWidth), m = {t:18, l:32, r:8}, gap = 3;
-  const cw = Math.max(4, (W - m.l - m.r) / nW - gap), cs = Math.max(12, Math.min(28, cw)), gridH = 7 * (cs + gap), H = m.t + gridH + 34;
-  const svg = sv('svg', {width:W, height:H, role:'img', 'aria-label':'ADRs por dia: mapa de calor com ' + nW + ' semanas; "Ver como tabela" traz os números'});
-  const bin = v => Math.min(5, 1 + Math.floor(Math.sqrt(v / max) * 4.999));
-  const txt = (x, y, t, anchor) => { const e = sv('text', {class:'tick', x:x, y:y, dy:'0.32em', 'text-anchor':anchor || 'start'}); e.textContent = t; svg.appendChild(e); };
-  ['seg', '', 'qua', '', 'sex', '', ''].forEach((l, r) => { if (l) txt(m.l - 6, m.t + r * (cs + gap) + cs / 2, l, 'end'); });
-  let mes = -1;
-  for (let d = d0; d <= d1; d = new Date(d.getTime() + DAY)){
-    const key = ds(d), col = Math.floor((d - d0) / (7 * DAY)), row = (d.getUTCDay() + 6) % 7;
-    const x = m.l + col * (cw + gap), y = m.t + row * (cs + gap);
-    if (row === 0 && d.getUTCMonth() !== mes){ mes = d.getUTCMonth(); txt(x, m.t - 9, MESES[mes]); }
-    if (key < ini) continue;
-    const c = byDay.get(key), v = c ? c.t : 0;
-    const r = sv('rect', {x:x, y:y, width:cw, height:cs, rx:2, style:'fill:' + (v ? 'var(--heat-' + bin(v) + ')' : 'var(--surface-2)')});
-    r.addEventListener('pointerenter', ev => {
-      const rows = c ? series.filter(se => c.v[se.k]).map(se => ({c:se.c, v:c.v[se.k], l:se.l})).reverse() : [];
-      showTip(ev, br(key) + (key === HOJE ? ' (hoje)' : ''), rows.length ? rows : [{l:'nenhum ADR'}], rows.length > 1 ? v : null);
-    });
-    r.addEventListener('pointermove', moveTip);
-    r.addEventListener('pointerleave', leaveTip);
-    svg.appendChild(r);
-  }
-  const ly = m.t + gridH + 12;
-  let lx = m.l;
-  txt(lx, ly + 5, 'menos'); lx += 40;
-  for (let i = 0; i <= 5; i++){ svg.appendChild(sv('rect', {x:lx, y:ly, width:10, height:10, rx:2, style:'fill:' + (i ? 'var(--heat-' + i + ')' : 'var(--surface-2)')})); lx += 13; }
-  txt(lx + 4, ly + 5, 'mais (pico: ' + plural(max, 'ADR', 'ADRs') + ' num dia)');
-  host.appendChild(svg);
-}
-/* linhas por série (status ou módulo) sobre os mesmos períodos das barras; "Acumulado" soma desde o início do período.
-   Dica com mira vertical: os valores daquele período, do maior para o menor */
-function lineChart(host, buckets, series, grao, acum){
-  hideTip();
-  host.replaceChildren();
-  const used = series.filter(se => buckets.some(b => b.values[se.k]));
-  const val = {};
-  used.forEach(se => { let c = 0; val[se.k] = buckets.map(b => { const v = b.values[se.k] || 0; c += v; return acum ? c : v; }); });
-  const W = Math.max(280, host.clientWidth), H = 260, m = {t:16, r:14, b:28, l:40};
-  const x = d3.scalePoint().domain(buckets.map(b => b.key)).range([m.l, W - m.r]).padding(0.3);
-  const maxV = d3.max(used, se => d3.max(val[se.k])) || 1;
-  const y = d3.scaleLinear().domain([0, maxV]).nice().range([H - m.b, m.t]);
-  const svg = d3.select(host).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
-    .attr('aria-label', 'ADRs por ' + grao + (acum ? ', acumulado' : '') + ' em linhas; "Ver como tabela" traz os números');
-  const yt = y.ticks(5).filter(Number.isInteger);
-  svg.append('g').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', W - m.r)
-    .attr('y1', t => Math.round(y(t)) + .5).attr('y2', t => Math.round(y(t)) + .5)
-    .style('stroke', t => t === 0 ? 'var(--axis)' : 'var(--grid)').style('stroke-width', 1);
-  svg.append('g').selectAll('text').data(yt).join('text').attr('class', 'tick').attr('x', m.l - 7).attr('y', t => y(t))
-    .attr('dy', '0.32em').attr('text-anchor', 'end').text(t => nfmt(t));
-  const step = buckets.length > 1 ? x(buckets[1].key) - x(buckets[0].key) : (W - m.l - m.r);
-  const every = Math.max(1, Math.ceil(44 / Math.max(1, step)));
-  svg.append('g').selectAll('text').data(buckets.filter((b, i) => i % every === 0)).join('text').attr('class', 'tick')
-    .attr('x', b => x(b.key)).attr('y', H - m.b + 17).attr('text-anchor', 'middle').text(b => brc(b.key));
-  const line = d3.line().x((v, i) => x(buckets[i].key)).y(v => y(v)).curve(d3.curveMonotoneX);
-  used.forEach(se => svg.append('path').attr('d', line(val[se.k])).style('fill', 'none').style('stroke', se.c)
-    .style('stroke-width', 2).style('stroke-linejoin', 'round').style('stroke-linecap', 'round'));
-  const cross = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--axis)').style('stroke-width', 1).style('opacity', 0);
-  const dots = svg.append('g');
-  const off = () => { cross.style('opacity', 0); dots.selectAll('circle').remove(); };
-  svg.append('rect').attr('x', m.l - step / 2).attr('y', m.t).attr('width', W - m.l - m.r + step).attr('height', H - m.b - m.t)
-    .style('fill', 'transparent')
-    .on('pointerenter pointermove pointerdown', ev => {
-      let i = Math.round((d3.pointer(ev)[0] - x(buckets[0].key)) / step);
-      i = Math.max(0, Math.min(buckets.length - 1, i));
-      const b = buckets[i], cx = x(b.key);
-      cross.attr('x1', cx).attr('x2', cx).style('opacity', 1);
-      dots.selectAll('circle').data(used).join('circle').attr('cx', cx).attr('cy', se => y(val[se.k][i])).attr('r', 4)
-        .style('fill', se => se.c).style('stroke', 'var(--surface)').style('stroke-width', 2);
-      const rows = used.map(se => ({c:se.c, v:val[se.k][i], l:se.l})).filter(r => r.v).sort((a, c) => c.v - a.v);
-      showTip(ev, bucketTitle(b, grao) + (acum ? ' — acumulado' : ''), rows.length ? rows : [{l:'nenhum'}], null, off);
-    })
-    .on('pointerleave', leaveTip);
-}
-function legendFor(series, totals){
-  const lg = h('div', {class:'legend'});
-  series.forEach(s => { if (totals[s.k]) lg.appendChild(h('span', null, h('span', {class:'sw', style:'background:' + s.c}), s.l, ' ', h('b', null, nfmt(totals[s.k])))); });
-  return lg;
-}
-function dataTable(buckets, series, grao){
-  const used = series.filter(s => buckets.some(b => b.values[s.k]));
-  const t = h('table', {class:'data'});
-  t.appendChild(h('thead', null, h('tr', null, h('th', null, grao === 'dia' ? 'Dia' : 'Semana (segunda a domingo)'), used.map(s => h('th', {class:'num'}, s.l)), h('th', {class:'num'}, 'Total'))));
-  const tb = h('tbody');
-  buckets.filter(b => b.total).slice().reverse().forEach(b => tb.appendChild(h('tr', null, h('td', null, bucketTitle(b, grao)),
-    used.map(s => h('td', {class:'num'}, nfmt(b.values[s.k] || 0))), h('td', {class:'num'}, nfmt(b.total)))));
-  t.appendChild(tb);
-  return h('div', {class:'scroll-x'}, t);
-}
-function chartCard(parent){
-  const card = h('div', {class:'card'});
-  const head = h('div', {class:'chart-head'});
-  const titleBox = h('div');
-  const tbtn = h('button', {type:'button', class:'btn', 'aria-expanded':'false'}, 'Ver como tabela');
-  head.appendChild(titleBox); head.appendChild(tbtn);
-  const lg = h('div'), ch = h('div', {class:'chart'}), cap = h('p', {class:'caption'}), tbl = h('div', {hidden:true});
-  tbtn.addEventListener('click', () => { const open = tbl.hidden; tbl.hidden = !open; tbtn.setAttribute('aria-expanded', String(open)); tbtn.textContent = open ? 'Ocultar tabela' : 'Ver como tabela'; });
-  card.appendChild(head); card.appendChild(lg); card.appendChild(ch); card.appendChild(cap); card.appendChild(tbl);
-  parent.appendChild(card);
-  return {titleBox, lg, ch, cap, tbl};
-}
-
-/* ════════════════ aba 3 — ADRs ════════════════ */
-const A = {per:'90', grao:'dia', cor:'status', q:'', st:'', mod:'', todos:false,
-           vis: (() => { try { const v = localStorage.getItem('vault-panel:adrs-vista'); return v === 'calor' || v === 'linha' ? v : 'barras'; } catch (e) { return 'barras'; } })(),
-           acum: false};
-const ADR_ST = [
-  {k:'aceito', l:'Aceito', c:'var(--c1)'}, {k:'substituído', l:'Substituído', c:'var(--c2)'},
-  {k:'revertido', l:'Revertido', c:'var(--c3)'}, {k:'proposto', l:'Proposto', c:'var(--c4)'},
-  {k:'outro', l:'Outro / sem status', c:'var(--c5)'}, {k:'arquivado', l:'Arquivado', c:'var(--c-outros)'}
-];
 /* recarrega as opções de um <select> preservando a escolha (se a opção sumiu, ela fica, marcada) */
 function fillSelect(sel, opts, cur){
   if (cur && !opts.some(o => o.v === cur)) opts = opts.concat([{v:cur, l:cur + ' (0)'}]);
@@ -900,128 +702,13 @@ function fillSelect(sel, opts, cur){
   sel.dataset.sig = sig;
   sel.replaceChildren(...opts.map(o => { const op = h('option', {value:o.v}, o.l); if (o.v === cur) op.selected = true; return op; }));
 }
-function modOpts(){
-  const mods = [...MOD_COUNT.entries()].sort((a, b) => b[1] - a[1]).map(e => ({v:e[0], l:e[0] + ' (' + e[1] + ')'}));
-  return [{v:'', l:'Todos os módulos'}].concat(mods, [{v:'(sem módulo)', l:'(sem módulo)'}]);
-}
-/* top 8 DO RECORTE visível; a cor segue o módulo, não a posição: quem está no top 8 geral tem sempre
-   o seu slot de cor, e os demais do recorte ocupam os slots livres */
-function modSeries(inRange){
-  const c = new Map();
-  inRange.forEach(a => { if (a.modulo && a.modulo !== '(sem módulo)') c.set(a.modulo, (c.get(a.modulo) || 0) + 1); });
-  const top = [...c.entries()].sort((a, b) => b[1] - a[1] || MOD_RANK.indexOf(a[0]) - MOD_RANK.indexOf(b[0])).slice(0, 8).map(e => e[0]);
-  const slot = new Map();
-  top.forEach(m => { const g = TOP_GERAL.indexOf(m); if (g >= 0) slot.set(m, g); });
-  const used = new Set(slot.values()), free = [0,1,2,3,4,5,6,7].filter(i => !used.has(i));
-  top.forEach(m => { if (!slot.has(m)) slot.set(m, free.shift()); });
-  const series = top.slice().sort((a, b) => slot.get(a) - slot.get(b)).map(m => ({k:m, l:m, c:'var(--c' + (slot.get(m) + 1) + ')'}));
-  series.push({k:'__outros', l:'Outros módulos', c:'var(--c-outros)'});
-  const set = new Set(top);
-  return {series, keyOf: a => set.has(a.modulo) ? a.modulo : '__outros'};
-}
-let adrUI = null;
-function adrPassa(a){
-  if (A.st && a.status !== A.st) return false;
-  if (A.mod && a.modulo !== A.mod) return false;
-  if (A.q){ const hay = fold((a.num != null ? 'adr-' + a.num + ' ' : '') + a.titulo + ' ' + a.modulo + ' ' + a.arquivo);
-    if (!fold(A.q).split(/\s+/).every(w => hay.includes(w))) return false; }
-  return true;
-}
+
+/* ════════════════ aba 3 — ADRs (panels/Adrs.tsx) ════════════════ */
+let adrsRender = null;
 function renderAdrs(){
-  const host = document.getElementById('p-adrs');
-  if (!adrUI){
-    host.appendChild(h('div', {class:'vbar'}, seg('Visualização', [{v:'barras', l:'Barras', i:'chart-column'},
-      {v:'calor', l:'Calor por dia', i:'calendar-days'}, {v:'linha', l:'Linha', i:'chart-line'}], A.vis,
-      v => { A.vis = v; try { localStorage.setItem('vault-panel:adrs-vista', v); } catch (e) {} drawAdrs(); })));
-    const filt = h('div', {class:'filters'});
-    filt.appendChild(seg('Período', [{v:'30', l:'30 d'}, {v:'90', l:'90 d'}, {v:'tudo', l:'Tudo'}], A.per, v => { A.per = v; drawAdrs(); }));
-    filt.appendChild(seg('Agrupar por', [{v:'dia', l:'Dia'}, {v:'semana', l:'Semana'}], A.grao, v => { A.grao = v; drawAdrs(); }));
-    filt.appendChild(seg('Cor por', [{v:'status', l:'Status'}, {v:'modulo', l:'Módulo'}], A.cor, v => { A.cor = v; drawAdrs(); }));
-    filt.appendChild(searchEl('Buscar ADR (número, título, módulo)…', A.q, v => { A.q = v; drawAdrs(); }));
-    filt.appendChild(selectEl('Status do ADR', [{v:'', l:'Todos os status'}].concat(ADR_ST.map(s => ({v:s.k, l:s.l}))), A.st, v => { A.st = v; drawAdrs(); }));
-    const modSel = selectEl('Módulo', [], A.mod, v => { A.mod = v; drawAdrs(); });
-    filt.appendChild(modSel);
-    const acum = h('input', {type:'checkbox', onchange: e => { A.acum = e.target.checked; drawAdrs(); }});
-    const acumL = h('label', {class:'chk', title:'Linha que soma os ADRs desde o início do período'}, acum, 'Acumulado');
-    filt.appendChild(acumL);
-    host.appendChild(filt);
-    const cc = chartCard(host);
-    const tcard = h('div', {class:'card'});
-    const thead = h('div', {class:'chart-head'});
-    const tcount = h('div');
-    thead.appendChild(tcount);
-    tcard.appendChild(thead);
-    const tbody = h('div');
-    tcard.appendChild(tbody);
-    host.appendChild(tcard);
-    adrUI = {cc, tcount, tbody, modSel, acumL};
-  }
-  drawAdrs();
-}
-function periodoTxt(per, grao, ini){
-  if (per === 'tudo') return 'desde o primeiro registro';
-  return 'nos últimos ' + per + ' dias' + (grao === 'semana' ? ', em semanas inteiras (desde ' + br(ini) + ')' : '');
-}
-function drawAdrs(){
-  if (!adrUI) return;
-  fillSelect(adrUI.modSel, modOpts(), A.mod);
-  hideTip();   // o gráfico pode sair vazio (sem stackedChart) e o elemento sob o ponteiro some
-  const items = D.adrs.filter(adrPassa);
-  const R = rangeOf(items, A.per, A.grao);
-  let series, keyOf;
-  if (A.cor === 'status'){ series = ADR_ST; keyOf = a => a.status; }
-  else { const ms = modSeries(R.inRange); series = ms.series; keyOf = ms.keyOf; }
-  const B = buildBuckets(R, A.grao, keyOf);
-  const {cc} = adrUI;
-  adrUI.acumL.hidden = A.vis !== 'linha';
-  cc.titleBox.replaceChildren(h('h2', null, A.vis === 'calor' ? 'ADRs por dia — mapa de calor' :
-      'ADRs por ' + (A.grao === 'dia' ? 'dia' : 'semana') + ', por ' + (A.cor === 'status' ? 'status' : 'módulo') + (A.vis === 'linha' && A.acum ? ' (acumulado)' : '')),
-    h('div', {class:'sub'}, plural(B.inRange.length, 'ADR ', 'ADRs ') + periodoTxt(A.per, A.grao, B.ini) + (A.grao === 'semana' ? ' · semana ISO (segunda a domingo), fuso de São Paulo' : '')));
-  const totals = {}; B.inRange.forEach(a => { const k = keyOf(a); totals[k] = (totals[k] || 0) + 1; });
-  cc.lg.replaceChildren(A.vis === 'calor' ? h('span') : legendFor(series, totals));   // calor: a escala vem no próprio gráfico
-  if (!B.inRange.length) cc.ch.replaceChildren(h('p', {class:'empty'}, 'Nenhum ADR no período com esses filtros.'));
-  else if (A.vis === 'calor') heatChart(cc.ch, B.inRange, series, keyOf, B.ini);
-  else if (A.vis === 'linha') lineChart(cc.ch, B.buckets, series, A.grao, A.acum);
-  else stackedChart(cc.ch, B.buckets, series, A.grao, 'ADRs por ' + A.grao);
-  const aprox = B.inRange.filter(a => a.data_aproximada).length, semData = items.filter(a => !a.data).length;
-  cc.cap.textContent = (A.cor === 'modulo' ? 'Módulo = primeiro módulo da linha "Módulos afetados", com sinônimos e submódulos juntados (sinônimos em local.modules.json). Cor para os 8 mais frequentes do período (o módulo mantém a cor ao trocar o período); o resto em "Outros módulos". ' : 'Substituído vale mesmo quando o ADR também está arquivado; "Arquivado" = arquivado sem substituição. ') +
-    (aprox ? aprox + ' ADR(s) sem dia exato contam no dia 01 do mês. ' : '') + (semData ? semData + ' ADR(s) sem data ficam fora do gráfico (aparecem na tabela em "Tudo").' : '');
-  cc.tbl.replaceChildren(dataTable(B.buckets, series, A.grao));
-  // tabela de ADRs do mesmo recorte
-  const rows = A.per === 'tudo' ? items : B.inRange;
-  adrUI.tcount.replaceChildren(h('h2', null, 'ADRs do recorte'), h('div', {class:'sub'}, plural(rows.length, 'ADR', 'ADRs') + ' · mais recentes primeiro'));
-  drawAdrTable(rows);
-}
-function drawAdrTable(rows){
-  const host = adrUI.tbody; host.replaceChildren();
-  if (!rows.length){ host.appendChild(h('p', {class:'empty'}, 'Nenhum ADR.')); return; }
-  const LIM = 300;
-  const sorted = rows.slice().sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.num || 0) - (a.num || 0));
-  const t = h('table', {class:'rows'});
-  t.appendChild(h('thead', null, h('tr', null, ['Data', 'Nº', 'Título', 'Status', 'Módulo', 'Specs'].map(c => h('th', {scope:'col'}, c)))));
-  const tb = h('tbody');
-  const put = list => list.forEach(a => {
-    const st = ADR_ST.find(s => s.k === a.status) || ADR_ST[4];
-    tb.appendChild(h('tr', null,
-      h('td', {class:'num', style:'text-align:left'}, br(a.data) + (a.data_aproximada ? ' ≈' : '')),
-      h('td', {class:'num', style:'text-align:left'}, a.num != null ? 'ADR-' + a.num : '—'),
-      h('td', {class:'t', title:a.arquivo}, cleanMd(a.titulo).replace(/^ADR-0*\d+\s*[—–:-]+\s*/, ''), ' ', obsLink('02_Memory/' + a.arquivo, a.id)),
-      h('td', null, h('span', {class:'badge'}, h('span', {class:'dot', style:'background:' + st.c}), st.l),
-        a.arquivado && a.status !== 'arquivado' ? h('span', {class:'src'}, 'arquivado') : null),
-      h('td', {class:'m'}, a.modulo, a.modulo_bruto && fold(a.modulo_bruto).replace(/[^a-z0-9]/g, '') !== fold(a.modulo).replace(/[^a-z0-9]/g, '') ? h('span', {class:'src'}, a.modulo_bruto) : null),
-      h('td', null, specChips(a.specs))));
-  });
-  put(A.todos ? sorted : sorted.slice(0, LIM));
-  t.appendChild(tb);
-  host.appendChild(h('div', {class:'scroll-x'}, t));
-  if (sorted.length > LIM && !A.todos){
-    const more = h('button', {type:'button', class:'btn', style:'margin-top:var(--spacing-sm)', onclick: () => { A.todos = true; put(sorted.slice(LIM)); more.remove(); }}, 'Mostrar todos (' + nfmt(sorted.length) + ')');
-    host.appendChild(more);
-  }
-}
-function specChips(slugs){
-  if (!slugs || !slugs.length) return h('span', {class:'dim'}, '—');
-  return h('div', {class:'chips'}, slugs.map(sl => h('button', {type:'button', class:'chip', title:sl, onclick: e => openSpec(sl, e.currentTarget)}, sl.replace(/-\d{4}-\d{2}(-\d{2})?$/, ''))));
+  if (!adrsRender) adrsRender = ilhaDeAdrs(document.getElementById('p-adrs'));
+  hideTip();
+  adrsRender({adrs: D.adrs, abrirSpec: openSpec});
 }
 
 /* ════════════════ aba 4 — anotações (panels/Notas.tsx) ════════════════ */
@@ -2326,7 +2013,6 @@ if (LIVE) liveIniciar();
 addEventListener('resize', debounce(() => {
   hdrMeasure();
   if (active === 'linha') drawTimeline();
-  else if (active === 'adrs') drawAdrs();
   else if (active === 'grafo'){ gSize(); cosRequest(); }
   drawDrawerCharts();
 }, 160));

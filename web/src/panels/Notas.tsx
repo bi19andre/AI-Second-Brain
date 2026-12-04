@@ -1,9 +1,10 @@
 // Aba Anotações: notas de sessão e anotações por dia/semana, a tabela do recorte e os marcadores de pendências.
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import type { Nota } from '../contract/schema'
 import { br } from '../lib/datas'
 import { notaRel } from '../lib/obsidian'
 import { fold, plural } from '../lib/texto'
+import { hideTip } from '../ui/tooltip'
 import { Busca, ChipsDeSpecs, LinkObsidian, Seg, Selecao } from './comum'
 import { Barras } from './graficos/Barras'
 import { AreaDoGrafico, CartaoDeGrafico, Legenda, TabelaDeDados } from './graficos/Cartao'
@@ -22,6 +23,7 @@ export function Notas({ notas, abrirSpec }: PropsNotas) {
   const [grao, setGrao] = useState<Grao>('dia')
   const [q, setQ] = useState('')
   const [tipo, setTipo] = useState('')
+  useLayoutEffect(() => { hideTip() }, [notas, per, grao, q, tipo])   // o gráfico pode sair vazio
   const items = useMemo(() => notas.filter(n => !n.pendencias && (!tipo || n.tipo === tipo) &&
     (!q || fold(n.titulo + ' ' + n.arquivo + ' ' + (n.specs || []).join(' ')).includes(fold(q)))), [notas, tipo, q])
   const B = useMemo(() => baldes(recorte(items, per, grao), grao, n => n.tipo), [items, per, grao])
