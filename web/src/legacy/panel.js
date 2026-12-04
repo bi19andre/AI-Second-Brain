@@ -1,27 +1,29 @@
 // Utilitários já tipados (etapa 4b do ADR-096): o legado só os importa.
 import { h, add, sv } from '../ui/dom';
 import { ico } from '../ui/icons';
-import { badge, warnIcon } from '../ui/status';
+import { warnIcon } from '../ui/status';
 import { hideTip } from '../ui/tooltip';
 import { seg, selectEl, searchEl } from '../ui/controls';
 import { br } from '../lib/datas';
 import { nfmt, plural, fold, debounce, fmtPr } from '../lib/texto';
 // Dados e modo ao vivo (etapa 4c): bindings vivos, trocados só pelos setters dos módulos.
 import { SERVIDO, LIVE } from '../data/boot';
-import { D, ADR, SPEC, setStatus } from '../data/status';
-import { GR, GR_EST, GR_MSG, setGrafo, specGid, nodeSpecSlug } from '../data/grafo';
+import { D, ADR, setStatus } from '../data/status';
+import { GR, GR_EST, GR_MSG, setGrafo, specGid } from '../data/grafo';
 import { PROJ, BASE_PROJ, setProj } from '../data/projeto';
 import { conexao as liveConn, ultimoAviso as lastV, ultimoContato as lastMsg, registrar as liveRegistrar,
   iniciar as liveIniciar, buscar as liveFetch, ocupado as liveOcupado } from '../data/aoVivo';
 // Grafo (etapa 4d.1–2): configuração, modelo e recorte, forças, fixados.
-import { prefGet, prefSet } from '../lib/prefs';
+import { prefSet } from '../lib/prefs';
 import { GF, FIS_PADRAO, FIS_K, REP_K, GGROUPS, KIND_L, CAMADAS, ANEL, ANEL_PADRAO, ANEL_K, CIR, CIR_PADRAO, CIR_K, CIR_COR, CAM_COR, cirCorSave, camCorSave, gEmCamadas } from '../graph/config';
 import { kindL, gRadius, gIsOrphanAdr, gConjIds, gIsoSet } from '../graph/modelo';
 import { linkStr, gCentroStr } from '../graph/forcas';
 import { PIN, pinSave, pinConta } from '../graph/fixados';
 // Painéis em React (etapa 4e): ilhas montadas nos contêineres das abas.
 import { obsHref } from '../lib/obsidian';
-import { ilhaDeNotas, ilhaDeAdrs, ilhaDeLinha, ilhaDeSpecs } from '../panels/ilhas';
+import { ilhaDeNotas, ilhaDeAdrs, ilhaDeLinha, ilhaDeSpecs, ilhaDoNo } from '../panels/ilhas';
+import { copiarPacote } from '../lib/pacote';
+import { comNome } from '../graph/comunidades';
 import { montarMenuDeTema } from '../panels/Tema';
 import { abrirSpec as abrirSpecNaGaveta, abrirMetodo as abrirMetodoNaGaveta, fecharGaveta, specDaGaveta, liveDaGaveta } from '../panels/Gaveta';
 // Motor do mapa (etapa 4d.3): estado, recorte aplicado, simulação, zoom, arraste e ponteiro.
@@ -135,22 +137,6 @@ function gPinRender(){
   gUI.pinAll.hidden = !c;
   gUI.pinAll.lastChild.textContent = 'Soltar ' + plural(c, 'nó fixado', 'nós fixados');
 }
-/* pacote de contexto (servidor ao vivo): o doc e os relacionados em markdown, até o limite de tokens */
-let CTX_TOK = prefGet('vault-panel:pacote-tokens', 8000, 1000, 64000);
-function ctxUrl(id, saltos){
-  return '/context.md?' + new URLSearchParams({id:id, saltos:String(saltos || 1), tokens:String(CTX_TOK), citacoes: GF.cit ? '1' : '0'});
-}
-async function ctxCopiar(id, saltos, out){
-  out.textContent = 'Montando o pacote…';
-  try {
-    const r = await fetch(ctxUrl(id, saltos));
-    const t = await r.text();
-    if (!r.ok) throw new Error(t.trim() || String(r.status));
-    await navigator.clipboard.writeText(t);
-    const m = /## Mapa \((\d+) docs, (\d+) com o texto/.exec(t);
-    out.textContent = 'Copiado: ' + (m ? m[2] + ' de ' + m[1] + ' docs com o texto' : 'pacote') + ' · ~' + nfmt(Math.ceil(t.length / 4)) + ' tokens';
-  } catch (e) { out.textContent = 'Não deu para copiar: ' + e.message; }
-}
 function gIsoRender(){
   if (!gUI || !gUI.iso) return;
   const id = ISO[ISO.length - 1], n = id && G ? G.byId.get(id) : null;
@@ -224,84 +210,24 @@ function grpSwatch(n){
   return h('span', {class:'sw round' + (n.arquivado ? ' hollowk' : ''), style: n.arquivado ? 'border-color:' + c : 'background:' + c});
 }
 
-/* ── painel de detalhe do nó ── */
+/* ── painel de detalhe do nó (panels/PainelDoNo.tsx) ── */
+const ACOES_DO_NO = {
+  selecionar: (id, centralizar) => centralizar ? gSelect(id, {center:true}) : gSelect(id),
+  isolarComunidade: c => comIsolar(c), abrirMetodo: (secao, el) => abrirMetodo(secao, el), abrirSpec: (slug, el) => openSpec(slug, el),
+  centralizar: n => cosCenter(n), fixar: n => pinToggle(n),
+  mostrarNoMapa: n => {
+    if (n.projeto && PJ_OFF.has(n.projeto)) pjToggle(n.projeto, true);
+    gClearFilters();
+    if (gIsOrphanAdr(n) && !GF.orfaos){ GF.orfaos = true; gUI.orfBox.checked = true; gApply(0.3); }
+    gSelect(n.id, {center:true});
+  },
+};
 function gPanelRender(){
   if (!gUI) return;
-  const host = gUI.panel, keep = host.scrollTop;
-  host.replaceChildren();
   const n = gSel && G ? G.byId.get(gSel) : null;
-  host.hidden = !n;
-  if (!n){
-    host.appendChild(h('h3', null, 'Detalhe'));
-    host.appendChild(h('p', {class:'empty'}, 'Clique num nó do mapa, ou num doc das listas, para ver caminho, grau e vizinhos.'));
-    host.appendChild(h('ul', {class:'hints'}, GTOUCH ? [
-      h('li', null, 'Toque num nó para ver o detalhe e destacar os vizinhos.'),
-      h('li', null, 'Um dedo rola a página; dois dedos movem o mapa e a pinça dá zoom.'),
-      h('li', null, '"+", "−" e "Enquadrar" também navegam; "Ver como tabela" lista os nós.')
-    ] : [
-      h('li', null, 'Passe o mouse para destacar os vizinhos.'),
-      h('li', null, 'Arraste um nó para movê-lo; arraste o fundo para navegar.'),
-      h('li', null, 'Ctrl + rolagem (ou pinça) para zoom; "Enquadrar" mostra tudo.'),
-      h('li', null, 'Enter na busca seleciona o doc mais central que casar.')]));
-    return;
-  }
-  host.appendChild(h('div', {class:'gp-head'}, h('h3', null, n.lab),
-    h('button', {type:'button', class:'btn ic', 'aria-label':'Fechar detalhe', onclick: () => gSelect(null)}, ico('x'))));
-  host.appendChild(h('div', {class:'slug', style:'margin-top:var(--spacing-2xs)'}, n.id));
-  host.appendChild(h('div', {class:'stline'}, h('span', {class:'badge'}, grpSwatch(n), kindL(n)),
-    h('span', {class:'badge'}, 'área ' + n.area),
-    n.working ? h('span', {class:'badge'}, h('span', {class:'sw round ringk'}), 'em construção') : null,
-    n.arquivado ? h('span', {class:'badge'}, 'arquivado') : null,
-    n.com != null && n.com >= 0 ? h('button', {type:'button', class:'badge', title:'Mostrar só esta comunidade', onclick: () => comIsolar(n.com)},
-      h('span', {class:'sw round', style:'background:' + comCor(n.com)}), 'comunidade ' + comNome(n.com)) : null,
-    n.pc >= 0.6 && n.deg >= 8 ? h('button', {type:'button', class:'badge', 'data-k':'metodo-ponte-selo', title:'Coeficiente de participação ' + String(n.pc).replace('.', ',') +
-      ': as ligações se espalham por várias comunidades. Clique para ver como é calculado', onclick: e => abrirMetodo('pontes', e.currentTarget)}, 'ponte') : null));
-  host.appendChild(h('div', {class:'facts'},
-    h('div', null, h('span', null, 'Citado por (in)'), nfmt(n.grau_in)),
-    h('div', null, h('span', null, 'Aponta para (out)'), nfmt(n.grau_out)),
-    h('div', null, h('span', null, 'PageRank'), fmtPr(n.pagerank) + ' · #' + nfmt(G.prRank.get(n.id)) + ' de ' + nfmt(G.nodes.length))));
-  const slug = nodeSpecSlug(n);
-  const acts = h('div', {class:'acts'}, obsLink(n.id, n.lab, true),
-    slug && SPEC.has(slug) ? h('button', {type:'button', class:'btn', onclick: e => openSpec(slug, e.currentTarget)}, 'Ver andamento da spec') : null,
-    gVis[n.i] ? h('button', {type:'button', class:'btn', onclick: () => cosCenter(n)}, 'Centralizar') : null,
-    gVis[n.i] && !n.orf ? h('button', {type:'button', class:'btn', 'aria-pressed':String(PIN.has(n.id)),
-      title: PIN.has(n.id) ? 'Devolve o nó à física' : 'Prende o nó onde está (também por duplo clique)', onclick: () => pinToggle(n)},
-      PIN.has(n.id) ? 'Soltar posição' : 'Fixar posição') : null);
-  if (acts.childNodes.length) host.appendChild(acts);
-  if (LIVE && n.tipo !== 'anexo'){
-    const out = h('p', {class:'caption ctxout', 'aria-live':'polite'});
-    const tok = selectEl('Limite de tokens do pacote', [2000, 4000, 8000, 16000, 32000].map(v => ({v:String(v), l:'até ' + nfmt(v / 1000) + ' mil tokens'})),
-      String(CTX_TOK), v => { CTX_TOK = +v; prefSet('vault-panel:pacote-tokens', CTX_TOK); });
-    host.appendChild(h('div', {class:'gp-sec'}, 'Pacote de contexto'));
-    host.appendChild(h('p', {class:'caption'}, 'Este doc e os relacionados em markdown, com os caminhos, para colar num agente.'));
-    host.appendChild(h('div', {class:'acts ctxacts'}, tok,
-      h('button', {type:'button', class:'btn', onclick: () => ctxCopiar(n.id, 1, out)}, 'Copiar'),
-      h('a', {class:'btn', href: ctxUrl(n.id, 1), target:'_blank', rel:'noopener', onclick: e => { e.currentTarget.href = ctxUrl(n.id, 1); }}, 'Abrir')));
-    host.appendChild(out);
-  }
-  if (n.id.indexOf('memoria/') === 0)
-    host.appendChild(h('p', {class:'caption'}, 'Memória do agente (fora do vault): ' + (GR.memoria_dir || '~/.claude/…/memory') + '.'));
-  if (!gVis[n.i])
-    host.appendChild(h('div', {class:'gp-out'}, 'Fora do recorte atual do mapa. ',
-      h('button', {type:'button', class:'btn', onclick: () => { if (n.projeto && PJ_OFF.has(n.projeto)) pjToggle(n.projeto, true); gClearFilters(); if (gIsOrphanAdr(n) && !GF.orfaos){ GF.orfaos = true; gUI.orfBox.checked = true; gApply(0.3); } gSelect(n.id, {center:true}); }}, 'Mostrar no mapa')));
-  const lista = (titulo, idxs) => {
-    host.appendChild(h('div', {class:'gp-sec'}, titulo + ' (' + nfmt(idxs.length) + ')'));
-    if (!idxs.length){ host.appendChild(h('p', {class:'empty', style:'margin:var(--spacing-xs) 0'}, 'nenhum')); return; }
-    const ord = idxs.map(j => G.nodes[j]).sort((a, b) => b.pagerank - a.pagerank);
-    const ul = h('ul', {class:'nlist'});
-    const put = arr => arr.forEach(m => ul.appendChild(h('li', null, grpSwatch(m),
-      h('button', {type:'button', class:'link', title:m.id, onclick: () => gSelect(m.id, {center:true})}, m.lab),
-      h('span', {class:'m'}, kindL(m)))));
-    put(ord.slice(0, 40));
-    host.appendChild(ul);
-    if (ord.length > 40){
-      const more = h('button', {type:'button', class:'btn', style:'margin-top:var(--spacing-sm)', onclick: () => { put(ord.slice(40)); more.remove(); }}, 'Mostrar todos (' + nfmt(ord.length) + ')');
-      host.appendChild(more);
-    }
-  };
-  lista('Citado por', G.ins[n.i]);
-  lista('Aponta para', G.outs[n.i]);
-  host.scrollTop = keep;
+  gUI.panel.hidden = !n;
+  if (!gUI.noRender) gUI.noRender = ilhaDoNo(gUI.panel);
+  gUI.noRender(n || null, ACOES_DO_NO);
 }
 
 /* ── cartões de métrica (clicáveis: recortam o mapa e listam) ── */
@@ -729,7 +655,7 @@ function renderGrafo(){
       hidden: !LIVE, onclick: () => {
         const b = gUI.isoCtx, out = {set textContent(v){ b.title = v; b.lastChild.textContent = /^Copiado/.test(v) ? 'Copiado' : /^Não/.test(v) ? 'Falhou' : 'Copiando…';
           clearTimeout(b._t); b._t = setTimeout(() => { b.lastChild.textContent = 'Copiar pacote'; }, 2500); }};
-        ctxCopiar(ISO[ISO.length - 1], GF.isoProf, out);
+        copiarPacote(ISO[ISO.length - 1], GF.isoProf, out);
       }}, h('span', null, 'Copiar pacote'));
     gUI.iso = h('div', {class:'giso', role:'status', hidden:true}, gUI.isoBack, gUI.isoTxt, gUI.isoProf, gUI.isoCtx);
     gUI.wrap.append(gUI.canvas, gUI.msg, gUI.hint, tools, gUI.force, gUI.drop, gUI.iso);
@@ -783,11 +709,6 @@ function pjTodos(){ PJ_OFF.clear(); pjSave(); gApply(0.3, true); }
 function pcMudou(){ if (G) G.nodes.forEach(n => { n._c = null; }); pcSaveSoon(); gPanelRender(); cirCoresRender(true); cosRequest(); }
 function pcTrocar(p, c){ c = pcCor(c); if (!c) return; if (c === pcPadrao(p)) delete PC[p]; else PC[p] = c; pcMudou(); }
 function pcRestaurar(){ pcLimpar(); pcMudou(); gLegendRender(); }
-function comNome(c){
-  const M = GR && GR.metricas, x = M && M.comunidades ? M.comunidades.find(k => k.id === c) : null;
-  const n = x && x.top.length && G ? G.byId.get(x.top[0]) : null;
-  return n ? n.lab : 'comunidade ' + (c + 1);
-}
 function corPor(v){ GF.cor = v; prefSet('vault-panel:cor-por', v); if (G) G.nodes.forEach(n => { n._c = null; }); gLegendRender(); gPanelRender(); cosRequest(); }
 function comIsolar(c){
   GF.com = GF.com === c ? null : c;
