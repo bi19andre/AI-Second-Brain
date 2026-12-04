@@ -33,7 +33,7 @@ export function Barras({ largura: W, buckets, series, grao, aria }:
   return (
     <svg width={W} height={H} role="img" aria-label={aria}>
       <g>{yt.map(t => <line key={t} x1={m.l} x2={W - m.r} y1={Math.round(y(t)) + .5} y2={Math.round(y(t)) + .5}
-        style={{ stroke: t === 0 ? 'var(--axis)' : 'var(--grid)', strokeWidth: 1 }} />)}</g>
+        style={{ stroke: t === 0 ? 'var(--line-strong)' : 'var(--line)', strokeWidth: 1 }} />)}</g>
       <g>{yt.map(t => <text key={t} className="tick" x={m.l - 7} y={y(t)} dy="0.32em" textAnchor="end">{nfmt(t)}</text>)}</g>
       <rect x={hov != null ? X(hov) - lead : undefined} y={m.t - 8} height={H - m.b - m.t + 8} width={x.step()} rx={3}
         style={{ fill: 'var(--hover)', opacity: hov != null ? 1 : 0 }} />

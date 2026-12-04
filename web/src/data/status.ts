@@ -11,9 +11,12 @@ export interface Indices {
   MOD_COUNT: Map<string, number>
   /** módulos do que tem mais ADR para o que tem menos */
   MOD_RANK: string[]
-  /** os 8 primeiros do MOD_RANK: cada um tem cor fixa nos gráficos */
+  /** os SERIES_DO_DS primeiros do MOD_RANK: cada um tem cor fixa nos gráficos */
   TOP_GERAL: string[]
 }
+
+/** séries com cor própria nos gráficos sem classificação: data-1 a data-6 do design system; o resto vai em "Outros" */
+export const SERIES_DO_DS = 6
 
 export function indexar(st: Status): Indices {
   const MOD_COUNT = new Map<string, number>()
@@ -23,7 +26,7 @@ export function indexar(st: Status): Indices {
     ADR: new Map(st.adrs.map(a => [a.id, a])),
     NOTA: new Map(st.notas.map(x => [x.id, x])),
     SPEC: new Map(st.specs.map(s => [s.slug, s])),
-    MOD_COUNT, MOD_RANK, TOP_GERAL: MOD_RANK.slice(0, 8),
+    MOD_COUNT, MOD_RANK, TOP_GERAL: MOD_RANK.slice(0, SERIES_DO_DS),
   }
 }
 

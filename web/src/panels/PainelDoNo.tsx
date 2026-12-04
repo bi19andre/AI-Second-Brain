@@ -59,7 +59,7 @@ function Vizinhos({ titulo, idxs, selecionar }: { titulo: string; idxs: number[]
   const [todos, setTodos] = useState(false)
   if (!idxs.length) return <>
     <div className="gp-sec">{titulo + ' (' + nfmt(idxs.length) + ')'}</div>
-    <p className="empty" style={{ margin: 'var(--spacing-xs) 0' }}>nenhum</p>
+    <p className="empty" style={{ margin: 'var(--space-xs) 0' }}>nenhum</p>
   </>
   const ord = idxs.map(j => G!.nodes[j]).sort((a, b) => b.pagerank - a.pagerank)
   return <>
@@ -68,7 +68,7 @@ function Vizinhos({ titulo, idxs, selecionar }: { titulo: string; idxs: number[]
       <li key={m.id}><CorDoNo n={m} /><button type="button" className="link" title={m.id} onClick={() => selecionar(m.id, true)}>{m.lab}</button>
         <span className="m">{kindL(m)}</span></li>
     ))}</ul>
-    {ord.length > 40 && !todos ? <button type="button" className="btn" style={{ marginTop: 'var(--spacing-sm)' }} onClick={() => setTodos(true)}>{'Mostrar todos (' + nfmt(ord.length) + ')'}</button> : null}
+    {ord.length > 40 && !todos ? <button type="button" className="btn" style={{ marginTop: 'var(--space-sm)' }} onClick={() => setTodos(true)}>{'Mostrar todos (' + nfmt(ord.length) + ')'}</button> : null}
   </>
 }
 
@@ -79,7 +79,7 @@ function Detalhe({ n, a }: { n: NoG; a: AcoesDoNo }) {
   return <>
     <div className="gp-head"><h3>{n.lab}</h3>
       <button type="button" className="btn ic" aria-label="Fechar detalhe" onClick={() => a.selecionar(null)}><Icone nome="x" /></button></div>
-    <div className="slug" style={{ marginTop: 'var(--spacing-2xs)' }}>{n.id}</div>
+    <div className="slug" style={{ marginTop: 'var(--space-2xs)' }}>{n.id}</div>
     <div className="stline">
       <span className="badge"><CorDoNo n={n} />{kindL(n)}</span>
       <span className="badge">{'área ' + n.area}</span>

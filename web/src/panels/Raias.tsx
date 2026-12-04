@@ -10,7 +10,7 @@ import type { Trecho } from './raias'
 function dica(ev: PointerEvent, titulo: string, g: Trecho): void {
   const n = dias(g.a, g.b)
   showTip(ev.nativeEvent, shortTitle(titulo), [
-    { c: g.st === 'sem-historico' ? 'var(--axis)' : stm(g.st).c, v: stm(g.st).l, l: '' },
+    { c: g.st === 'sem-historico' ? 'var(--line-strong)' : stm(g.st).c, v: stm(g.st).l, l: '' },
     { l: 'de ' + br(g.a) + ' a ' + br(ds(addD(pd(g.b), -1))) + ' · ' + n + (n === 1 ? ' dia' : ' dias') },
   ])
 }
@@ -27,7 +27,7 @@ export function TrechosDaRaia({ titulo, x, y, altura: hgt, segs }:
     // "Sem status" = contorno tracejado: um cinza chapado some no fundo e se confunde com "Arquivada"
     return g.st === 'desconhecido'
       ? <rect key={i} x={x0 + 0.75} y={y + 0.75} width={Math.max(0.5, w - 1.5)} height={hgt - 1.5} rx={2}
-          style={{ fill: 'var(--surface)', stroke: 'var(--st-desconhecido)', strokeWidth: 1.5, strokeDasharray: '3 2' }} {...ev} />
+          style={{ fill: 'var(--surface-raised)', stroke: 'var(--st-desconhecido)', strokeWidth: 1.5, strokeDasharray: '3 2' }} {...ev} />
       : <rect key={i} x={x0} y={y} width={w} height={hgt} rx={2} style={{ fill: stm(g.st).c }} {...ev} />
   })}</>
 }

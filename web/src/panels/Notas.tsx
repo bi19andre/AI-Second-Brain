@@ -74,7 +74,7 @@ export function Notas({ notas, abrirSpec }: PropsNotas) {
       </div>
       <div className="card" hidden={!pend.length}>{pend.length ? <>
         <h2>Marcadores de pendências (fora dos gráficos)</h2>
-        <p className="caption" style={{ marginTop: 'var(--spacing-2xs)' }}>Arquivos *PENDENCIAS* do inbox: listas de trabalho em aberto, não notas de sessão.</p>
+        <p className="caption" style={{ marginTop: 'var(--space-2xs)' }}>Arquivos *PENDENCIAS* do inbox: listas de trabalho em aberto, não notas de sessão.</p>
         <ul className="mini">{pend.map(n => (
           <li key={n.id}><span className="d">{br(n.data)}</span><span>{n.titulo} <LinkObsidian rel={notaRel(n)} nome={n.titulo} /><span className="via">{n.consolidada ? 'já saiu do inbox' : 'no inbox'}</span></span></li>
         ))}</ul>

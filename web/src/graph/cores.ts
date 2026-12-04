@@ -4,6 +4,7 @@
 import type { Modelo } from './modelo'
 
 export const PC_KEY = 'vault-panel:cores-dos-projetos', PJ_KEY = 'vault-panel:projetos-ocultos'
+/* EXCEÇÃO ao design system: 8 projetos com cor própria e editável (data-1…6 + Outros não cobre); proposta pendente */
 export const PC_PALETA = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767']
 export const PC_NEUTRO = '#b9ad9f'
 

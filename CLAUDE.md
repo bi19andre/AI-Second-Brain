@@ -20,7 +20,7 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
   apontam para `vault_mcp.py` — **não remova**. `pip install ./server` dá os comandos `secondbrain` e
   `secondbrain-mcp`. O venv continua na raiz (`.venv`, os lançadores procuram lá).
 - **Front (`web/`, Vite + TypeScript; painéis em React 19/TSX):** `web/index.html`, `web/src/main.ts`
-  (entrada: CSS + `iniciarPagina()`), `web/src/styles/`, `web/src/app/` (`app.ts`, a página: abas com teclado e
+  (entrada: CSS + `iniciarPagina()`), `web/src/styles/` (`tokens.css`, GERADO do `web/design-system/tokens.json` por `npm run tokens`, com os nomes do design system; `panel.css`, os papéis do painel e o que cada tema muda), `web/src/app/` (`app.ts`, a página: abas com teclado e
   endereço `#aba`, o que cada aba desenha, gaveta da spec, cabeçalho, indicador ao vivo e a partida; `abaGrafo.ts`,
   a cola da aba Grafo: lateral, mapa, seleção, isolamento, filtros, cores e os objetos de ações das ilhas; o motor e o
   universo importam `d3-*` direto, inclusive `d3-transition`), `web/src/lib/` (datas, texto e números, sem DOM), `web/src/ui/` (DOM `h`/`sv`, ícones Lucide, status,
@@ -44,13 +44,16 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
 | 2 | back quebrado no pacote `server/secondbrain/` | feita (04/12/2026) |
 | 3 | tipos do contrato (zod) + fixture gerada pelo Python a partir de um vault sintético | feita (04/12/2026) |
 | 4 | JS → TS/TSX por área: 4a d3 por import (sem CDN) · 4b utilitários (`lib/`, `ui/`) · 4c dados e modo ao vivo · 4d motor do grafo · 4e painéis em TSX | feita (04/12/2026): 4a–4d e 4e.1–4e.14 (Anotações, ADRs, Linha do tempo, página Specs, gavetas, menu de tema, painel do nó, legenda e filtros, caixa Configurações, ferramentas e isolamento, busca do mapa; o painel 2D oculto saiu; cabeçalho, rodapé e indicador ao vivo; abas e a cola da aba Grafo em `src/app/`, o `legacy/panel.js` saiu) |
-| 5 | tokens do design system bi19 | — |
+| 5 | tokens do design system bi19 | feita (04/12/2026): `tokens.css` gerado do `tokens.json` do design system; o painel usa os nomes dele (`--surface`, `--ink-muted`, `--space-md`, `--data-1`…), foco no azul da marca, séries sem classificação em `data-1…6` + `data-other`, calor em `data-seq`; exceções registradas em `test/tokens.test.ts` |
 
 ## Comandos
 
 - Testes Python: `cd server && python3 -m unittest discover -s tests -v`. No Windows: `cd server; ..\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
 - Build do front: `cd web && npm install && npm run build` → grava `server/secondbrain/static/panel.html` (sem esvaziar a
   pasta: o `graph_report.html` mora lá). **Mudou algo em `web/`, rode o build e commite o `panel.html` junto**: `server/tests/test_panel_html.py` barra HTML desatualizado.
+- **Tokens do design system:** `web/design-system/tokens.json` é a cópia do `project/tokens.json` do artefato; mudou
+  lá, copie, rode `cd web && npm run tokens` (grava `src/styles/tokens.css`) e o build. `test/tokens.test.ts` barra o
+  CSS desatualizado, `var(--x)` sem definição e cor solta no `panel.css` fora da lista de exceções.
 - Testes do front: `cd web && npm test` (vitest) e `npm run typecheck` (o `build` roda o `tsc --noEmit` antes do Vite).
 - **Painel em React:** a ilha desenha síncrona (`flushSync`), como as funções antigas; o estado dos filtros vive no
   componente e `app/` só repassa os dados novos. Teste de componente (`test/*.test.tsx`, happy-dom) precisa do
@@ -80,7 +83,10 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
 ## Regras
 
 - **Design system da marca bi19** (`https://claude.ai/artifact/2mkcquPsxetoeAPBuhZLbt`) para cor, componente,
-  tipografia e texto visível; falta algo, propor a inclusão lá antes de criar aqui.
+  tipografia e texto visível; falta algo, propor a inclusão lá antes de criar aqui. Cor no CSS só por token; as
+  exceções do CSS (status das specs, céu e estrelas do mapa, Planta, Grafite) ficam no `EXCECOES` do
+  `test/tokens.test.ts`, cada uma com o motivo no `panel.css`; a paleta dos projetos (8, editável) é a de
+  `graph/cores.ts`, também exceção, à espera de classificação no design system.
 - O painel **só lê** o vault (grava apenas o `_status.html` gerado) e **nunca lê `raw/`**.
 - Back sem dependência além de networkx/scipy; front sem nada de CDN (tudo no bundle; a CSP não abre exceção).
 - Estado compartilhado do front mora em `src/data/` como binding vivo de ES (`export let D`): quem importa lê o

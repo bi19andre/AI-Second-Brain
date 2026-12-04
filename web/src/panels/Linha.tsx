@@ -61,7 +61,7 @@ function Raias({ W, list, abrirSpec }: { W: number; list: Linha[]; abrirSpec: (s
   const rh = narrow ? 18 : 24, ry = narrow ? 3 : 6
   return <>
     <div className="tl-axis" style={{ gridTemplateColumns: grid, top: stickyTop + 'px' }}>
-      {!narrow ? <div className="flabel" style={{ padding: '0 0 var(--spacing-xs)' }}>Spec</div> : null}
+      {!narrow ? <div className="flabel" style={{ padding: '0 0 var(--space-xs)' }}>Spec</div> : null}
       <svg width={laneW} height={26} aria-hidden="true">{rotulos}<text x={xHoje} y={16} textAnchor="end" className="tick">hoje</text></svg>
     </div>
     <div className="tl-rows">
@@ -75,8 +75,8 @@ function Raias({ W, list, abrirSpec }: { W: number; list: Linha[]; abrirSpec: (s
             onClick={e => abrirSpec(s.slug, e.currentTarget)}>{shortTitle(s.titulo)}</button></div>
           <svg width={laneW} height={rh} role="img" aria-label={shortTitle(s.titulo) + ': ' + L.segs.map(g => stm(g.st).l + ' desde ' + br(g.a)).join(', ')}>
             {narrow ? <>   {/* grade e "hoje" dentro de cada raia (sem sobrepor o título) */}
-              {ticks.map((t, i) => <line key={i} x1={x(t)} x2={x(t)} y1={0} y2={rh} style={{ stroke: 'var(--grid)', strokeWidth: 1 }} />)}
-              <line x1={xHoje} x2={xHoje} y1={0} y2={rh} style={{ stroke: 'var(--ink-2)', strokeWidth: 1 }} />
+              {ticks.map((t, i) => <line key={i} x1={x(t)} x2={x(t)} y1={0} y2={rh} style={{ stroke: 'var(--line)', strokeWidth: 1 }} />)}
+              <line x1={xHoje} x2={xHoje} y1={0} y2={rh} style={{ stroke: 'var(--ink-muted)', strokeWidth: 1 }} />
             </> : null}
             <TrechosDaRaia titulo={s.titulo} x={x} y={ry} altura={12} segs={L.segs} />
             {s.arquivada ? <line x1={x(pd(L.endX)) + 2} x2={x(pd(L.endX)) + 2} y1={ry - 3} y2={ry + 15}

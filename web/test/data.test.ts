@@ -35,14 +35,14 @@ describe('status e índices', () => {
     expect(dados.SPEC.size).toBe(BOOT.status.specs.length)
     expect([...dados.ADR.keys()]).toEqual(BOOT.status.adrs.map(a => a.id))
   })
-  it('módulos por número de ADRs, sem o "(sem módulo)", top 8', () => {
+  it('módulos por número de ADRs, sem o "(sem módulo)", top 6 (as séries do design system)', () => {
     const st = structuredClone(BOOT.status)
     const base = st.adrs[0]
     st.adrs = [...'abcdefghij'].flatMap((m, i) => Array.from({ length: 10 - i }, (_, k) => ({ ...base, id: m + k, modulo: m })))
     st.adrs.push({ ...base, id: 'x', modulo: '(sem módulo)' })
     const ix = dados.indexar(st)
     expect(ix.MOD_RANK).toEqual([...'abcdefghij'])
-    expect(ix.TOP_GERAL).toEqual([...'abcdefgh'])
+    expect(ix.TOP_GERAL).toEqual([...'abcdef'])
     expect(ix.MOD_COUNT.get('a')).toBe(10)
     expect(ix.MOD_COUNT.has('(sem módulo)')).toBe(false)
   })

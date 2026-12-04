@@ -32,7 +32,7 @@ export function Calor<T extends { data?: string | null }>({ largura: W, items, s
     if (row === 0 && d.getUTCMonth() !== mes) { mes = d.getUTCMonth(); nos.push(txt('m' + key, x, m.t - 9, MESES[mes])) }
     if (key < ini) continue
     const c = byDay.get(key), v = c ? c.t : 0
-    nos.push(<rect key={key} x={x} y={y} width={cw} height={cs} rx={2} style={{ fill: v ? 'var(--heat-' + bin(v) + ')' : 'var(--surface-2)' }}
+    nos.push(<rect key={key} x={x} y={y} width={cw} height={cs} rx={2} style={{ fill: v ? 'var(--heat-' + bin(v) + ')' : 'var(--surface-muted)' }}
       onPointerEnter={ev => {
         const rows = c ? series.filter(se => c.v[se.k]).map(se => ({ c: se.c, v: c.v[se.k], l: se.l })).reverse() : []
         showTip(ev.nativeEvent, br(key) + (key === hoje ? ' (hoje)' : ''), rows.length ? rows : [{ l: 'nenhum ADR' }], rows.length > 1 ? v : null)
@@ -42,7 +42,7 @@ export function Calor<T extends { data?: string | null }>({ largura: W, items, s
   const ly = m.t + gridH + 12
   let lx = m.l
   nos.push(txt('menos', lx, ly + 5, 'menos')); lx += 40
-  for (let i = 0; i <= 5; i++) { nos.push(<rect key={'esc' + i} x={lx} y={ly} width={10} height={10} rx={2} style={{ fill: i ? 'var(--heat-' + i + ')' : 'var(--surface-2)' }} />); lx += 13 }
+  for (let i = 0; i <= 5; i++) { nos.push(<rect key={'esc' + i} x={lx} y={ly} width={10} height={10} rx={2} style={{ fill: i ? 'var(--heat-' + i + ')' : 'var(--surface-muted)' }} />); lx += 13 }
   nos.push(txt('mais', lx + 4, ly + 5, 'mais (pico: ' + plural(max, 'ADR', 'ADRs') + ' num dia)'))
   return <svg width={W} height={H} role="img" aria-label={'ADRs por dia: mapa de calor com ' + nW + ' semanas; "Ver como tabela" traz os números'}>{nos}</svg>
 }

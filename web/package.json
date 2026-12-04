@@ -5,6 +5,7 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
+    "tokens": "node scripts/tokens.ts",
     "test": "vitest run"
   },
   "devDependencies": {

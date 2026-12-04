@@ -189,7 +189,7 @@ function RaiaDaSpec({ largura: W, s }: { largura: number; s: Spec }) {
       <TrechosDaRaia titulo={s.titulo} x={x} y={4} altura={22} segs={L.segs} />
       {x.ticks(nT).map(t => {
         const xx = x(t), anchor = xx < 18 ? 'start' : xx > W - 18 ? 'end' : 'middle'
-        return [<line key={'l' + xx} x1={xx} x2={xx} y1={28} y2={32} style={{ stroke: 'var(--axis)', strokeWidth: 1 }} />,
+        return [<line key={'l' + xx} x1={xx} x2={xx} y1={28} y2={32} style={{ stroke: 'var(--line-strong)', strokeWidth: 1 }} />,
           <text key={'t' + xx} x={xx} y={45} textAnchor={anchor} className="tick">{brc(ds(t))}</text>]
       })}
     </svg>
@@ -234,28 +234,28 @@ function Caixas({ largura: W, s, base }: { largura: number; s: Spec; base: strin
     setSel(best)
     const b = P[best]
     showTip(ev.nativeEvent, br(b.d) + (b.d === HOJE ? ' (hoje)' : ''), [
-      { c: 'var(--accent)', v: b.f, l: 'feitos' }, { c: 'var(--muted)', v: b.t, l: 'total' },
+      { c: 'var(--accent)', v: b.f, l: 'feitos' }, { c: 'var(--ink-muted)', v: b.t, l: 'total' },
       { l: b.t ? Math.round(100 * b.f / b.t) + '% concluído' : '' }], null, sai)
   }
   const cx = sel != null && P[sel] ? P[sel].x : undefined
   return <>
     <div className="legend">
       <span><span className="lkey" style={{ background: 'var(--accent)' }} />Feitos</span>
-      <span><span className="lkey" style={{ background: 'var(--muted)' }} />Total</span>
+      <span><span className="lkey" style={{ background: 'var(--ink-muted)' }} />Total</span>
       <span className="dim">{base === 'secoes' ? '(só as seções de critérios de aceite/fases)' : '(todas as caixas do arquivo: fases, tarefas e critérios)'}</span>
     </div>
     <svg width={W} height={H} role="img" aria-label="Critérios feitos e total ao longo do tempo">
       <g>{yt.map(t => <line key={t} x1={m.l} x2={W - m.r} y1={Math.round(y(t)) + .5} y2={Math.round(y(t)) + .5}
-        style={{ stroke: t === 0 ? 'var(--axis)' : 'var(--grid)', strokeWidth: 1 }} />)}</g>
+        style={{ stroke: t === 0 ? 'var(--line-strong)' : 'var(--line)', strokeWidth: 1 }} />)}</g>
       <g>{yt.map(t => <text key={t} className="tick" x={m.l - 7} y={y(t)} dy="0.32em" textAnchor="end">{nfmt(t)}</text>)}</g>
       <g>{xt.map(t => <text key={+t} className="tick" x={x(t)} y={H - m.b + 17} textAnchor="middle">{brc(ds(t))}</text>)}</g>
       <path d={preenche(ext) || undefined} style={{ fill: 'var(--accent)', opacity: 0.10 }} />
-      <path d={traco('t')(ext) || undefined} style={{ fill: 'none', stroke: 'var(--muted)', strokeWidth: 2, strokeLinejoin: 'round' }} />
+      <path d={traco('t')(ext) || undefined} style={{ fill: 'none', stroke: 'var(--ink-muted)', strokeWidth: 2, strokeLinejoin: 'round' }} />
       <path d={traco('f')(ext) || undefined} style={{ fill: 'none', stroke: 'var(--accent)', strokeWidth: 2, strokeLinejoin: 'round' }} />
       {(['t', 'f'] as const).map(k => <circle key={k} cx={xe} cy={y(lastP[k])} r={4}
-        style={{ fill: k === 't' ? 'var(--muted)' : 'var(--accent)', stroke: 'var(--surface)', strokeWidth: 2 }} />)}
+        style={{ fill: k === 't' ? 'var(--ink-muted)' : 'var(--accent)', stroke: 'var(--surface-raised)', strokeWidth: 2 }} />)}
       {rotulos}
-      <line x1={cx} x2={cx} y1={m.t} y2={H - m.b} style={{ stroke: 'var(--axis)', strokeWidth: 1, opacity: sel != null ? 1 : 0 }} />
+      <line x1={cx} x2={cx} y1={m.t} y2={H - m.b} style={{ stroke: 'var(--line-strong)', strokeWidth: 1, opacity: sel != null ? 1 : 0 }} />
       <rect x={m.l} y={m.t} width={W - m.l - m.r} height={H - m.t - m.b} style={{ fill: 'transparent' }}
         onPointerDown={mira} onPointerMove={mira} onPointerLeave={ev => leaveTip(ev.nativeEvent)} />
     </svg>

@@ -66,7 +66,7 @@ export function cosPalette(): Paleta {
   for (const k in grp) rgb[k] = cosRgb(grp[k])
   COS.pal = {
     grp, rgb, fil: v('--filament') || '#8fa8ff', warn: v('--warn') || '#ffb65c', core: v('--star-core') || '#ffffff',
-    sp0: v('--space-0') || '#010205', sp1: v('--space-1') || '#070b17',
+    sp0: v('--ceu-0') || '#010205', sp1: v('--ceu-1') || '#070b17',
     flat: v('--pontos-bg') || '#1c232c', edgeFlat: v('--pontos-edge') || '#8a96a3', ink: v('--ink') || '#ecf0f1',
     cam: [1, 2, 3, 4, 5].map(i => v('--cam-' + i) || '#5d6d7e'),
   }   /* o brilho de cada estrela vem de cosSprite(cor), criado sob demanda */

@@ -143,7 +143,7 @@ function Tabela({ specs, regras, abrirSpec, f, setF }: PropsSpecs & { f: FiltroD
       <label className="chk"><input type="checkbox" checked={f.arq} onChange={e => setF({ ...f, arq: e.target.checked })} />Incluir arquivadas</label>
       <span className="count" aria-live="polite">{nfmt(list.length) + (list.length === 1 ? ' spec' : ' specs')}</span>
     </div>
-    <div className="card lst-wrap" style={{ padding: 'var(--spacing-xs) var(--spacing-sm)' }}>
+    <div className="card lst-wrap" style={{ padding: 'var(--space-xs) var(--space-sm)' }}>
       {!list.length ? <p className="empty">Nenhuma spec com esses filtros.</p> : (
         <table className="list">
           <thead><tr>{COLS.map((c, i) => <th key={c} className={CCLS[i]} scope="col">{c}</th>)}</tr></thead>
@@ -239,9 +239,9 @@ function Faisca({ s }: { s: Spec }) {
   const rot = 'Caixas marcadas no arquivo: de ' + Math.round(100 * first.f / first.t) + '% em ' + br(first.d) + ' a ' + Math.round(100 * last.f / last.t) + '% hoje'
   return (
     <svg width={W} height={H} className="spark" role="img" aria-label={rot}>
-      <line x1={pad} x2={W - pad} y1={H - pad + 0.5} y2={H - pad + 0.5} style={{ stroke: 'var(--grid)', strokeWidth: 1 }} />
-      <path d={dstr} style={{ fill: 'none', stroke: 'var(--muted)', strokeWidth: 1.5, strokeLinejoin: 'round', strokeLinecap: 'round' }} />
-      <circle cx={W - pad} cy={Y(last.f / last.t)} r={3} style={{ fill: 'var(--accent)', stroke: 'var(--surface)', strokeWidth: 1.5 }} />
+      <line x1={pad} x2={W - pad} y1={H - pad + 0.5} y2={H - pad + 0.5} style={{ stroke: 'var(--line)', strokeWidth: 1 }} />
+      <path d={dstr} style={{ fill: 'none', stroke: 'var(--ink-muted)', strokeWidth: 1.5, strokeLinejoin: 'round', strokeLinecap: 'round' }} />
+      <circle cx={W - pad} cy={Y(last.f / last.t)} r={3} style={{ fill: 'var(--accent)', stroke: 'var(--surface-raised)', strokeWidth: 1.5 }} />
       <title>{rot}</title>
     </svg>
   )

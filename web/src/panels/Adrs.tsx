@@ -1,7 +1,7 @@
 // Aba ADRs: ADRs por dia/semana (barras, calor ou linhas), cor por status ou módulo, e a tabela do recorte.
 import { useLayoutEffect, useMemo, useState } from 'react'
 import type { Adr } from '../contract/schema'
-import { MOD_COUNT, MOD_RANK, TOP_GERAL } from '../data/status'
+import { MOD_COUNT, MOD_RANK, SERIES_DO_DS, TOP_GERAL } from '../data/status'
 import { br } from '../lib/datas'
 import { prefEscolha, prefSet } from '../lib/prefs'
 import { cleanMd, fold, nfmt, plural } from '../lib/texto'
@@ -33,15 +33,16 @@ function modOpts(cur: string): Opcao[] {
   const o = [{ v: '', l: 'Todos os módulos' }, ...mods, { v: '(sem módulo)', l: '(sem módulo)' }]
   return cur && !o.some(x => x.v === cur) ? [...o, { v: cur, l: cur + ' (0)' }] : o
 }
-/* top 8 DO RECORTE visível; a cor segue o módulo, não a posição: quem está no top 8 geral tem sempre
+/* top 6 DO RECORTE visível (o design system tem seis séries, data-1 a data-6, e o resto vai em "Outros"); a cor
+   segue o módulo, não a posição: quem está no top 6 geral tem sempre
    o seu slot de cor, e os demais do recorte ocupam os slots livres */
 export function modSeries(inRange: Adr[]): { series: Serie[]; keyOf: (a: Adr) => string } {
   const c = new Map<string, number>()
   inRange.forEach(a => { if (a.modulo && a.modulo !== '(sem módulo)') c.set(a.modulo, (c.get(a.modulo) || 0) + 1) })
-  const top = [...c.entries()].sort((a, b) => b[1] - a[1] || MOD_RANK.indexOf(a[0]) - MOD_RANK.indexOf(b[0])).slice(0, 8).map(e => e[0])
+  const top = [...c.entries()].sort((a, b) => b[1] - a[1] || MOD_RANK.indexOf(a[0]) - MOD_RANK.indexOf(b[0])).slice(0, SERIES_DO_DS).map(e => e[0])
   const slot = new Map<string, number>()
   top.forEach(m => { const g = TOP_GERAL.indexOf(m); if (g >= 0) slot.set(m, g) })
-  const usados = new Set(slot.values()), livres = [0, 1, 2, 3, 4, 5, 6, 7].filter(i => !usados.has(i))
+  const usados = new Set(slot.values()), livres = [...Array(SERIES_DO_DS).keys()].filter(i => !usados.has(i))
   top.forEach(m => { if (!slot.has(m)) slot.set(m, livres.shift()!) })
   const series: Serie[] = top.slice().sort((a, b) => slot.get(a)! - slot.get(b)!).map(m => ({ k: m, l: m, c: 'var(--c' + (slot.get(m)! + 1) + ')' }))
   series.push({ k: '__outros', l: 'Outros módulos', c: 'var(--c-outros)' })
@@ -133,7 +134,7 @@ export function Adrs({ adrs, abrirSpec }: PropsAdrs) {
               })}</tbody>
             </table>
           </div>
-          {sorted.length > LIM && !todos ? <button type="button" className="btn" style={{ marginTop: 'var(--spacing-sm)' }} onClick={() => setTodos(true)}>Mostrar todos ({nfmt(sorted.length)})</button> : null}
+          {sorted.length > LIM && !todos ? <button type="button" className="btn" style={{ marginTop: 'var(--space-sm)' }} onClick={() => setTodos(true)}>Mostrar todos ({nfmt(sorted.length)})</button> : null}
         </>}</div>
       </div>
     </>
