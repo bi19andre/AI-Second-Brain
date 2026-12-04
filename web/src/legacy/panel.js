@@ -21,7 +21,7 @@ import '../graph/forcas';
 import { PIN, pinSave } from '../graph/fixados';
 // Painéis em React (etapa 4e): ilhas montadas nos contêineres das abas.
 import { obsHref } from '../lib/obsidian';
-import { ilhaDeNotas, ilhaDeAdrs, ilhaDeLinha, ilhaDeSpecs, ilhaDoNo, ilhaDaLegenda, ilhaDasConfiguracoes, ilhaDasFerramentas, ilhaDoIsolamento } from '../panels/ilhas';
+import { ilhaDeNotas, ilhaDeAdrs, ilhaDeLinha, ilhaDeSpecs, ilhaDoNo, ilhaDaLegenda, ilhaDasConfiguracoes, ilhaDasFerramentas, ilhaDoIsolamento, ilhaDaBusca } from '../panels/ilhas';
 import { criarDica, criarAlvo } from '../panels/sobreOMapa';
 import { TELA } from '../ui/tela';
 import '../lib/pacote';
@@ -29,7 +29,7 @@ import { comNome } from '../graph/comunidades';
 import { montarMenuDeTema } from '../panels/Tema';
 import { abrirSpec as abrirSpecNaGaveta, abrirMetodo as abrirMetodoNaGaveta, fecharGaveta, specDaGaveta, liveDaGaveta } from '../panels/Gaveta';
 // Motor do mapa (etapa 4d.3): estado, recorte aplicado, simulação, zoom, arraste e ponteiro.
-import { GTOUCH, RM, G, gSim, gHover, gSel, gVis, gBase, gVN, gVL, gRec, ISO, setHover, setAutoFit, selecionarNo, tamanhoInicial, gBuild, gApply, forcasDaVista, gKick, gPause, gResume, gSize, iniciarCanvas, registrarMotor } from '../graph/motor';
+import { GTOUCH, RM, G, gSim, gSel, gVis, gBase, gVN, gVL, gRec, ISO, setAutoFit, selecionarNo, tamanhoInicial, gBuild, gApply, forcasDaVista, gKick, gPause, gResume, gSize, iniciarCanvas, registrarMotor } from '../graph/motor';
 // Universo 3D e cores dos projetos (etapa 4d.4): o desenho, o laço de quadros, o ponteiro na tela girada e o enquadramento.
 import { PC, PJ_OFF, pcCor, pcSaveSoon, pjSave, pcLimpar, pcPadrao } from '../graph/cores';
 import { definirHostDaPaleta, temaMudou, recentrar, cosCor, cosRequest, cosCenter, cosFit } from '../graph/universo';
@@ -560,46 +560,6 @@ let fUI = null;
 /* seção de aparência dos anéis (Camadas) ou dos círculos (Projetos): traço, espessura e opacidade da borda, opacidade
    do fundo e a grade de cores. o = {titulo, A (valores), PAD (padrão), K (chaves), rot (rótulos e dicas), box (grade
    de cores), cores (redesenha a grade), limpa (cores de volta ao padrão), dicaPadrao, visivel} */
-/* busca do universo (combobox): até 8 docs mais centrais (PageRank) que casam com todas as palavras */
-function cosBusca(){
-  const st = {res: [], k: -1};
-  const lista = h('ul', {class:'fres', id:'fres', role:'listbox', 'aria-label':'Docs encontrados', hidden:true});
-  const inp = h('input', {type:'search', placeholder:'Buscar doc no mapa…', 'aria-label':'Buscar doc no mapa', role:'combobox',
-    'aria-controls':'fres', 'aria-expanded':'false', 'aria-autocomplete':'list', autocomplete:'off'});
-  const abre = on => { lista.hidden = !on; inp.setAttribute('aria-expanded', String(on)); };
-  const acende = n => { if (gHover !== n){ setHover(n); cosRequest(); } };
-  const marca = k => {
-    st.k = k;
-    [...lista.children].forEach((li, j) => li.setAttribute('aria-selected', String(j === k)));
-    acende(st.res[k] || null);
-  };
-  const escolhe = n => { abre(false); setHover(null); gRevelar(n); };
-  const desenha = () => {
-    const words = fold(inp.value).split(/\s+/).filter(Boolean);
-    st.res = words.length && G ? G.byPr.filter(n => words.every(w => n._hay.includes(w))).slice(0, 8) : [];
-    st.k = -1;
-    lista.replaceChildren(...(words.length && !st.res.length ? [h('li', {class:'vazio'}, 'Nenhum doc com esse nome')]
-      : st.res.map((n, j) => h('li', {role:'option', 'aria-selected':'false', onmouseenter: () => marca(j),
-          onmousedown: e => { e.preventDefault(); escolhe(n); }},
-        grpSwatch(n), h('span', {class:'t', title:n.id}, n.lab), h('span', {class:'m'}, kindL(n))))));
-    abre(words.length > 0);
-    if (!st.res.includes(gHover)) acende(null);
-  };
-  inp.addEventListener('input', debounce(desenha, 100));
-  inp.addEventListener('keydown', e => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
-      if (!st.res.length) return;
-      e.preventDefault();
-      marca((st.k + (e.key === 'ArrowDown' ? 1 : st.res.length - 1) + (st.k < 0 && e.key === 'ArrowUp' ? 1 : 0)) % st.res.length);
-    } else if (e.key === 'Enter'){
-      const n = st.res[Math.max(0, st.k)];
-      if (n){ e.preventDefault(); escolhe(n); }
-    } else if (e.key === 'Escape' && !lista.hidden){ e.preventDefault(); abre(false); acende(null); }
-  });
-  inp.addEventListener('focus', () => { if (inp.value.trim()) desenha(); });
-  inp.addEventListener('blur', () => setTimeout(() => { abre(false); if (st.res.includes(gHover)) acende(null); }, 120));
-  return h('div', {class:'fbusca', role:'search'}, inp, lista);
-}
 /* leva o doc à tela: desfaz o que o esconde (isolamento, projeto oculto, ADR órfão, anexo, recorte), seleciona e
    centraliza — o centro espera um quadro, porque um nó que estava oculto ainda não tem posição na tela */
 function gRevelar(n){
@@ -628,7 +588,8 @@ function renderFoco(){
     const gear = h('button', {type:'button', class:'marca__botao', 'aria-label':'Configurações', title:'Configurações do grafo: filtros, tela e forças',
       'aria-controls':'g-config', 'aria-expanded':'false', onclick: () => { if (gUI && gUI.cfgSet) gUI.cfgSet(gUI.force.hidden); }}, gsvg);
     const head = h('div', {class:'fhead marca'}, h1, gear);
-    fUI = {col:col, head:head, h1:h1, htxt:htxt, gear:gear, gsvg:gsvg, sub:h('p', {class:'fsub'}), busca:cosBusca(), leg:h('div', {class:'lg'}), map:h('div', {class:'fmap'})};
+    fUI = {col:col, head:head, h1:h1, htxt:htxt, gear:gear, gsvg:gsvg, sub:h('p', {class:'fsub'}), busca:h('div', {class:'fbusca', role:'search'}), leg:h('div', {class:'lg'}), map:h('div', {class:'fmap'})};
+    ilhaDaBusca(fUI.busca)(n => gRevelar(n));
     definirHostDaPaleta(fUI.map);   // o tema pode mudar os tokens de cor no contêiner do mapa
     col.append(head, fUI.sub, fUI.busca, fUI.leg);
     document.getElementById('p-grafo').replaceChildren(h('div', {id:'foco', class: TELA.recolhida ? 'recolhida' : null}, col, fUI.map));

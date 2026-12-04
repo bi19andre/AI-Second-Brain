@@ -1,6 +1,7 @@
 // Ilhas React que o legado monta nos seus contêineres (etapa 4e): cada uma devolve a função que redesenha com os
 // dados atuais. O estado dos filtros fica no componente e sobrevive aos redesenhos.
 import { Adrs, type PropsAdrs } from './Adrs'
+import { BuscaDoMapa } from './Busca'
 import { montarIlha } from './comum'
 import { LinhaDoTempo, type PropsLinha } from './Linha'
 import { Notas, type PropsNotas } from './Notas'
@@ -55,4 +56,10 @@ export function ilhaDasFerramentas(host: Element): (acoes: AcoesDasFerramentas) 
 export function ilhaDoIsolamento(host: Element): (n: NoG, aoVivo: boolean, voltar: () => void) => void {
   const ilha = montarIlha(host)
   return (n, aoVivo, voltar) => ilha.render(<BarraDeIsolamento n={n} aoVivo={aoVivo} voltar={voltar} />)
+}
+
+/** busca do mapa na lateral (div.fbusca): monta uma vez */
+export function ilhaDaBusca(host: Element): (revelar: (n: NoG) => void) => void {
+  const ilha = montarIlha(host)
+  return revelar => ilha.render(<BuscaDoMapa revelar={revelar} />)
 }
