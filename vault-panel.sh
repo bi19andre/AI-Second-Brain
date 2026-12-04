@@ -3,7 +3,7 @@
 # O servidor escuta só em 127.0.0.1, observa o vault por polling (o Obsidian grava pelo Windows em /mnt/c,
 # sem inotify) e empurra as mudanças ao navegador por SSE.
 #
-#   ./vault-panel.sh start    sobe em segundo plano (nohup; pid em /tmp/vault-panel.pid, log em /tmp/vault-panel.log)
+#   ./vault-panel.sh start    sobe em segundo plano (nohup; pid e log em ~/.local/state/vault-panel/panel-<porta>.*)
 #   ./vault-panel.sh stop     derruba
 #   ./vault-panel.sh status   no ar? versões, CPU e custo do observador
 #   ./vault-panel.sh restart  stop + start
@@ -12,7 +12,8 @@
 #   ./vault-panel.sh ensure   para hook: idempotente, silencioso, < 1 s, sempre sai 0
 #
 # VAULT_PANEL_PORT = porta (padrão 8765) · VAULT_PANEL_VAULT = outro vault (padrão: o do vault_status.py)
-# Porta diferente da 8765 = instância própria: pid/log/lock em /tmp/vault-panel-<porta>.* (não mexe na 8765).
+# Cada porta é uma instância própria, com pid/log/lock próprios (não mexe nas outras).
+# No Windows, o vault-panel.ps1 faz o mesmo (pid e log em %LOCALAPPDATA%\vault-panel, mesmos nomes).
 set -uo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -24,11 +25,10 @@ if [[ ! "$PORT" =~ ^[0-9]+$ ]]; then
   [[ "${1:-}" == "ensure" ]] && exit 0
   exit 2
 fi
-if [[ "$PORT" == "8765" ]]; then
-  BASE=/tmp/vault-panel
-else
-  BASE="/tmp/vault-panel-${PORT}"
-fi
+# estado fora do /tmp (apagado no reinício) e fora do ~/.cache: a pasta de estado do XDG
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/vault-panel"
+mkdir -p "$STATE_DIR" 2>/dev/null || STATE_DIR="${TMPDIR:-/tmp}"
+BASE="$STATE_DIR/panel-${PORT}"
 PIDFILE="${BASE}.pid"
 LOGFILE="${BASE}.log"
 LOCKFILE="${BASE}.lock"

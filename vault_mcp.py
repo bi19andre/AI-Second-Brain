@@ -7,6 +7,7 @@ projetos + memória do agente), sem anexos. O grafo fica em cache e é refeito e
 VAULT_MCP_TTL segundos (padrão 120): a resposta sai na hora com o grafo anterior.
 
 Uso (Claude Code):  claude mcp add vault -- python3 /caminho/AI-Second-Brain/vault_mcp.py
+    Windows:         claude mcp add vault -- C:\\caminho\\AI-Second-Brain\\.venv\\Scripts\\python.exe C:\\caminho\\AI-Second-Brain\\vault_mcp.py
 Protocolo: JSON-RPC 2.0, uma mensagem por linha no stdin/stdout; log só no stderr. Só biblioteca padrão + networkx.
 """
 import json

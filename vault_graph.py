@@ -34,7 +34,7 @@ from urllib.parse import unquote
 import networkx as nx
 
 # Projeto principal (pasta do vault cujas specs/ADRs o painel acompanha) e memória do agente: por ambiente
-# (VAULT_PANEL_VAULT / VAULT_PANEL_MEMORY — o vault-panel.sh lê o local.env)
+# (VAULT_PANEL_VAULT / VAULT_PANEL_MEMORY — o vault-panel.sh/.ps1 lê o local.env)
 VAULT = os.path.abspath(os.path.expanduser(os.environ.get("VAULT_PANEL_VAULT") or "."))
 VAULT_ROOT = os.path.dirname(VAULT)          # o vault do Obsidian inteiro (todos os projetos)
 OBSIDIAN_GRAPH = os.path.join(VAULT_ROOT, ".obsidian", "graph.json")   # grupos de cor do grafo nativo
