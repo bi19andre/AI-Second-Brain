@@ -5,7 +5,7 @@ import { ST, ST_LEGEND, GROUPS, stm, swatch, badge, warnIcon } from '../ui/statu
 import { showTip, moveTip, hideTip, leaveTip, tipEDe } from '../ui/tooltip';
 import { seg, selectEl, searchEl } from '../ui/controls';
 import { pd, ds, addD, segunda, dias, br, brc, MESES } from '../lib/datas';
-import { nfmt, plural, fold, debounce, cleanMd, shortTitle } from '../lib/texto';
+import { nfmt, plural, fold, debounce, cleanMd, shortTitle, fmtPr } from '../lib/texto';
 // Dados e modo ao vivo (etapa 4c): bindings vivos, trocados só pelos setters dos módulos.
 import { BOOT, SERVIDO, LIVE } from '../data/boot';
 import { D, HOJE, ADR, NOTA, SPEC, MOD_COUNT, MOD_RANK, TOP_GERAL, setStatus } from '../data/status';
@@ -13,6 +13,14 @@ import { GR, GR_EST, GR_MSG, setGrafo, specGid, nodeSpecSlug } from '../data/gra
 import { PROJ, BASE_PROJ, setProj } from '../data/projeto';
 import { conexao as liveConn, ultimoAviso as lastV, ultimoContato as lastMsg, registrar as liveRegistrar,
   iniciar as liveIniciar, buscar as liveFetch, ocupado as liveOcupado } from '../data/aoVivo';
+// Grafo (etapa 4d.1–2): configuração, modelo e recorte, forças, fixados.
+import { prefGet, prefGetF, prefSet } from '../lib/prefs';
+import { GF, FIS_PADRAO, FIS_K, REP_K, CEN_K, GKIND, GGROUPS, KIND_L, CAMADAS, CAM_K, CAM_GAP, ANEL, ANEL_PADRAO, ANEL_K,
+  CIR, CIR_PADRAO, CIR_K, CIR_COR, CAM_COR, cirCorSave, camCorSave, gEmCamadas, gEmProjetos, gPlano } from '../graph/config';
+import { montarModelo, gTk, kindL, gCamada, cosHash, gRadius, gIsOrphanAdr, gConjIds, gIsoSet, gCompute, gCamadasCalc,
+  gCirculosCalc } from '../graph/modelo';
+import { linkStr, gCentroStr, gParedeCamadas, gForcaProjetos, gForcaCirculos } from '../graph/forcas';
+import { PIN, pinSave, pinAplicar, pinConta } from '../graph/fixados';
 (function(){
 'use strict';
 /* a aba Grafo é o universo (o vault inteiro do Obsidian, em 3D) + a coluna das specs abertas — o que era a página
@@ -1111,250 +1119,11 @@ function drawNotas(){
    filtro, na dica e no painel. Em construção = anel de status (aviso) com rótulo na legenda; arquivado =
    contorno vazio (forma, não só cor). */
 /* a aba Grafo mostra o UNIVERSO (vault inteiro, todos os projetos); sem ele, o grafo do projeto principal: data/grafo.ts */
-function prefGet(key, def, min, max){ try { const v = parseInt(localStorage.getItem(key), 10); return isFinite(v) ? Math.max(min, Math.min(max, v)) : def; } catch (e) { return def; } }
-function prefSet(key, v){ try { localStorage.setItem(key, String(v)); } catch (e) {} }
 /* universo (página única): luminosidade 20–200 % e movimento 0–200 % (0 = parado) */
 let LUZ = prefGet('vault-panel:luz', 100, 20, 200) / 100;
 let MOV = prefGet('vault-panel:mov', 100, 0, 200) / 100;
-/* física do mapa: padrão = o grafo do Obsidian do vault (graph.json: centro 0,13, distância 30, repulsão 20; força dos
-   links 0,24). Escalas do Obsidian: repulsão 0–20 × REP_K = forceManyBody do d3; centro 0–1 × CEN_K = forceX/forceY.
-   Centro contra repulsão = disco de densidade uniforme (o "jeito Obsidian"). Chaves novas: o padrão vale de novo */
-const FIS_PADRAO = {cent: 0.13, lf: 0.24, ld: 30, rep: 20, sep: 0}, REP_K = 8, CEN_K = 3;   // CEN_K medido: 0,13 aqui ≈ o disco do Obsidian em 0,13
-const FIS_K = {cent: 'vault-panel:fisica:centro', lf: 'vault-panel:fisica:link-forca', ld: 'vault-panel:fisica:link-dist',
-               rep: 'vault-panel:fisica:repulsao', sep: 'vault-panel:fisica:separacao'};
-/* força de cada ligação = a regra do d3 (e do Obsidian): 1 ÷ ligações do nó com MENOS ligações, × o slider.
-   Hub com centenas de folhas não engole o mapa; as folhas ficam penduradas em cacho em volta dele */
-function linkStr(l){ return GF.lf / Math.max(1, Math.min(l.source.vd || 1, l.target.vd || 1)); }
-function prefGetF(key, def, min, max){ try { const v = parseFloat(localStorage.getItem(key)); return isFinite(v) ? Math.max(min, Math.min(max, v)) : def; } catch (e) { return def; } }
-/* orfaos = ADR que ninguém cita; anexos = imagens/PDFs (só no universo); lf/ld = força e distância das ligações */
-const GF = {q:'', tipo:'', area:'', conj:'', viz:true, orfaos:prefGet('vault-panel:adrs-orfaos', 1, 0, 1) === 1, anexos:prefGet('vault-panel:anexos', 1, 0, 1) === 1,
-            pr:true, rq:'', todosT:false, todosR:false, todosC:false, cent:prefGetF(FIS_K.cent, FIS_PADRAO.cent, 0, 1),
-            lf:prefGetF(FIS_K.lf, FIS_PADRAO.lf, 0, 1), ld:prefGet(FIS_K.ld, FIS_PADRAO.ld, 30, 500), rep:prefGetF(FIS_K.rep, FIS_PADRAO.rep, 0, 20), sep:prefGetF(FIS_K.sep, FIS_PADRAO.sep, 0, 5),
-            cit:prefGet('vault-panel:citacoes', 0, 0, 1) === 1,
-            /* tela: aparência (estrelas = universo com brilho, o padrão; pontos = círculos sólidos como o Obsidian),
-               tamanho dos nós e grossura das ligações (multiplicadores; 1 = o desenho de sempre) */
-            apar: (() => { try { return localStorage.getItem('vault-panel:aparencia') === 'pontos' ? 'pontos' : 'estrelas'; } catch (e) { return 'estrelas'; } })(),
-            /* vista: livre (a física do Obsidian) ou camadas (anéis concêntricos por tipo de doc, ver CAMADAS) */
-            vista: (() => { try { const v = localStorage.getItem('vault-panel:vista'); return ['camadas', 'projetos'].includes(v) ? v : 'livre'; } catch (e) { return 'livre'; } })(),
-            tam:prefGetF('vault-panel:tamanho-nos', 1, 0.3, 4), gross:prefGetF('vault-panel:grossura-links', 1, 0.2, 5),
-            /* rótulos do universo: nenhum · só no foco (hover/seleção e vizinhos) · principais (os mais centrais que
-               cabem, mais com o zoom); tamanho do texto em px */
-            rot: (() => { try { const v = localStorage.getItem('vault-panel:rotulos'); return v === 'nenhum' || v === 'principais' ? v : 'foco'; } catch (e) { return 'foco'; } })(),
-            rotTam:prefGetF('vault-panel:rotulos-tam', 11, 8, 20),
-            isoProf:prefGet('vault-panel:isolamento-saltos', 1, 1, 3),   // isolamento: até quantos saltos do nó
-            /* cor das estrelas: pelo projeto ou pela comunidade (Louvain, calculada no servidor); com = comunidade
-               isolada na legenda (null = nenhuma) */
-            cor: (() => { try { return localStorage.getItem('vault-panel:cor-por') === 'comunidade' ? 'comunidade' : 'projeto'; } catch (e) { return 'projeto'; } })(),
-            com: null};
-const GKIND = {modulo:'ctx', componente:'ctx', engenharia:'ctx', contexto:'ctx', glossario:'ctx', spec:'spec', adr:'adr', memoria:'mem', outro:'mem', anexo:'mem'};
-const GGROUPS = [
-  {k:'ctx',  l:'Contexto', c:'var(--c1)', d:'módulos, componentes, engenharia, glossário'},
-  {k:'spec', l:'Specs', c:'var(--c2)', d:'as specs de 01_Specs (1º nível) — as mesmas da aba Andamento'},
-  {k:'adr',  l:'ADRs', c:'var(--c3)'},
-  {k:'mem',  l:'Memória, templates e outros', c:'var(--c-outros)', d:'memória do agente, índices de 02_Memory, templates e subpastas de 01_Specs, docs soltos'}
-];
-const KIND_L = {modulo:'Módulo', componente:'Componente', engenharia:'Engenharia', contexto:'Contexto', glossario:'Glossário',
-                spec:'Spec', spec_aux:'Template ou auxiliar de 01_Specs', adr:'ADR', memoria:'Memória', outro:'Outro', anexo:'Anexo'};
-/* o vault_graph chama de "spec" tudo que está em 01_Specs/** (templates de e-mail/form/LP, _template, _arquivadas);
-   aqui spec = 1º nível sem o _template.md, o mesmo recorte da aba Andamento — o resto vira "spec_aux" */
-function gTk(n){
-  if (n.tipo !== 'spec') return n.tipo;
-  return /^01_Specs\/[^/]+\.md$/.test(n.id) && n.id !== '01_Specs/_template.md' ? 'spec' : 'spec_aux';
-}
-function kindL(n){ return KIND_L[n.tk] || n.tk; }
-/* vista Camadas: anéis concêntricos, de dentro para fora. A pasta da convenção vale em QUALQUER nível do caminho
-   (seção com estrutura própria, como BI19_dev/geo/00_Context, cai na camada certa, não em Outros). Specs = 01_Specs;
-   Contexto = 00_Context, glossário e o CLAUDE.md (porta de entrada) de cada projeto ou seção; Memória = 02_Memory, a
-   memória do agente e os MEMORY.md (índices de memória); QA = 03_QA; Outros = o que sobra. Anexo segue a pasta onde
-   está (os prints de 03_QA são QA) */
-const CAMADAS = [{l:'Specs'}, {l:'Contexto'}, {l:'Memória'}, {l:'QA'}, {l:'Outros'}];
-function gCamada(n){
-  const id = n.id, nome = id.slice(id.lastIndexOf('/') + 1), pasta = p => new RegExp('(^|/)' + p + '/').test(id);
-  if (n.tipo === 'spec' || pasta('01_Specs')) return 0;
-  if (GKIND[n.tipo] === 'ctx' || pasta('00_Context') || pasta('03_Glossary') || nome === 'CLAUDE.md') return 1;
-  if (n.tipo === 'adr' || n.tipo === 'memoria' || pasta('02_Memory') || nome === 'MEMORY.md') return 2;
-  if (pasta('03_QA')) return 3;
-  return 4;
-}
-function gEmCamadas(){ return FOCO && GF.vista === 'camadas'; }
-function gEmProjetos(){ return FOCO && GF.vista === 'projetos'; }
-function gPlano(){ return gEmCamadas() || gEmProjetos(); }   // vistas de disco plano, sem anel de órfãos
-/* anéis da vista Camadas sobre os nós visíveis: área de cada anel ∝ número de docs dele (a densidade do disco livre),
-   folga CAM_GAP entre anéis; camada vazia não ocupa lugar. Cada doc ganha um raio-alvo estável dentro do seu anel
-   (sorteio uniforme em área), que a força radial persegue: o anel enche por inteiro em vez de virar um círculo fino */
-const CAM_K = 28, CAM_GAP = 36;
-/* aparência dos anéis e do fundo de cada camada (seção Camadas das configurações), salva neste navegador:
-   traço (tracejado · pontilhado · contínuo · sem), espessura e opacidade do anel; opacidade do fundo (0 = sem fundo);
-   por camada, cor do anel (null = a cor das ligações do tema), cor do fundo (null = data-N do design system) e fundo
-   ligado/desligado */
-function aneisCarrega(k, PAD){
-  return {
-    traco: (() => { try { const v = localStorage.getItem('vault-panel:' + k.traco); return ['tracejado', 'pontilhado', 'continuo', 'nenhum'].includes(v) ? v : PAD.traco; } catch (e) { return PAD.traco; } })(),
-    esp: prefGetF('vault-panel:' + k.esp, PAD.esp, 0.5, 4), op: prefGetF('vault-panel:' + k.op, PAD.op, 0.1, 1),
-    fundo: prefGetF('vault-panel:' + k.fundo, PAD.fundo, 0, 0.6)};
-}
-const ANEL_PADRAO = {traco:'tracejado', esp:1, op:0.8, fundo:0};
-const ANEL_K = {traco:'anel-traco', esp:'anel-esp', op:'anel-op', fundo:'camadas-fundo', cores:'camadas-cores'};
-const ANEL = aneisCarrega(ANEL_K, ANEL_PADRAO);
-/* círculos da vista Projetos: as mesmas opções dos anéis, salvas à parte; cores por projeto (null = a cor do projeto) */
-const CIR_PADRAO = {traco:'tracejado', esp:1, op:0.8, fundo:0.06};
-const CIR_K = {traco:'circ-traco', esp:'circ-esp', op:'circ-op', fundo:'circ-fundo', cores:'circ-cores'};
-const CIR = aneisCarrega(CIR_K, CIR_PADRAO);
-const CIR_COR = (() => {
-  const v = {anel:{}, fundo:{}, off:{}};
-  try {
-    const o = JSON.parse(localStorage.getItem('vault-panel:' + CIR_K.cores) || 'null');
-    if (o) for (const k of ['anel', 'fundo', 'off']) if (o[k] && typeof o[k] === 'object') Object.assign(v[k], o[k]);
-  } catch (e) {}
-  return v;
-})();
-function cirCorSave(){ try { localStorage.setItem('vault-panel:' + CIR_K.cores, JSON.stringify(CIR_COR)); } catch (e) {} }
-const CAM_COR = (() => {
-  const vazio = () => ({anel:[null, null, null, null, null], fundo:[null, null, null, null, null], off:[false, false, false, false, false]});
-  try {
-    const o = JSON.parse(localStorage.getItem('vault-panel:camadas-cores') || 'null'), v = vazio();
-    if (o) for (const k of ['anel', 'fundo', 'off']) if (Array.isArray(o[k])) o[k].slice(0, 5).forEach((x, i) => { v[k][i] = x; });
-    return v;
-  } catch (e) { return vazio(); }
-})();
-function camCorSave(){ try { localStorage.setItem('vault-panel:camadas-cores', JSON.stringify(CAM_COR)); } catch (e) {} }
-let CAM = [];
-function gCamadasCalc(){
-  const cnt = CAMADAS.map(() => 0);
-  for (const n of gVN) cnt[n.cam]++;
-  let rin = 0;
-  CAM = CAMADAS.map((c, k) => {
-    if (!cnt[k]) return {l: c.l, n: 0, rin, rout: rin};
-    const a = k && rin ? rin + CAM_GAP : rin, b = Math.sqrt(a * a + CAM_K * CAM_K * cnt[k]);
-    rin = b;
-    return {l: c.l, n: cnt[k], rin: a, rout: b};
-  });
-  for (const n of gVN){
-    const c = CAM[n.cam], u = cosHash(n.id, 91);
-    n.camR = Math.sqrt(c.rin * c.rin + u * (c.rout * c.rout - c.rin * c.rin));
-  }
-}
-function gCentroStr(){ return gPlano() ? 0 : GF.cent * CEN_K; }   // projetos: o centro puxa cada círculo inteiro (gForcaCirculos)
-/* parede dos anéis: a repulsão de milhares de docs vence qualquer força radial, então o limite é duro — se o passo
-   levaria o doc para fora do seu anel, a velocidade é cortada para ele parar na borda (o d3 faz assim na colisão) */
-function gParedeCamadas(){
-  let nodes = [];
-  const f = () => {
-    for (const n of nodes){
-      if (n.fx != null) continue;
-      const c = CAM[n.cam];
-      if (!c) continue;
-      const px = n.x + n.vx, py = n.y + n.vy, r = Math.hypot(px, py);
-      if (r >= c.rin && r <= c.rout) continue;
-      const t = r < c.rin ? c.rin + 1 : c.rout - 1;
-      let ux = px / r, uy = py / r;
-      if (!(r > 1e-6)){ const a = cosHash(n.id, 93) * 6.2832; ux = Math.cos(a); uy = Math.sin(a); }
-      n.vx = ux * t - n.x; n.vy = uy * t - n.y;
-    }
-  };
-  f.initialize = ns => { nodes = ns; };
-  return f;
-}
-/* separação dos projetos: repulsão a mais entre docs de projetos DIFERENTES (a do mesmo projeto não muda), GF.sep ×
-   a repulsão de cada doc. Calculada pelo centro de cada projeto — de longe, um projeto empurra como se toda a massa
-   estivesse no centro dele (a aproximação do d3) —, então custa N + P² por passo, não N². O empurrão no centro de A
-   vale a soma, para cada outro projeto B, de força × docs de B ÷ distância; todo doc de A recebe o mesmo, e o projeto
-   se move inteiro, sem se deformar. A força central (que puxa cada doc para o meio) segura o conjunto: o projeto
-   pequeno sai da borda do grande e fica em ilha. Distância mínima = o raio dos dois discos: projetos sobrepostos no
-   começo não explodem; centros coincidentes se separam numa direção fixa por nome */
-function gForcaProjetos(){
-  let nodes = [];
-  const f = alpha => {
-    const k = GF.sep * GF.rep * REP_K;
-    if (!(k > 0) || gPlano()) return;   // camadas: raio do anel; projetos: a separação vira folga entre os círculos
-    const G_ = new Map();
-    for (const n of nodes){
-      if (!n.projeto) continue;
-      let g = G_.get(n.projeto);
-      if (!g) G_.set(n.projeto, g = {x:0, y:0, n:0, ax:0, ay:0});
-      g.x += n.x; g.y += n.y; g.n++;
-    }
-    const gs = [...G_.entries()];
-    if (gs.length < 2) return;
-    for (const [, g] of gs){ g.x /= g.n; g.y /= g.n; g.r = Math.sqrt(g.n) * 12; }
-    for (let i = 0; i < gs.length; i++){
-      const [na, a] = gs[i];
-      for (let j = i + 1; j < gs.length; j++){
-        const [nb, b] = gs[j];
-        let dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
-        if (d2 < 1e-6){ const t = cosHash(na + '|' + nb, 97) * 6.2832; dx = Math.cos(t); dy = Math.sin(t); d2 = 1; }
-        const d = Math.sqrt(d2), dMin = a.r + b.r, q = k * alpha / Math.max(d, dMin) / d;
-        a.ax += dx * q * b.n; a.ay += dy * q * b.n;
-        b.ax -= dx * q * a.n; b.ay -= dy * q * a.n;
-      }
-    }
-    for (const n of nodes){
-      if (n.fx != null || !n.projeto) continue;
-      const g = G_.get(n.projeto);
-      n.vx += g.ax; n.vy += g.ay;
-    }
-  };
-  f.initialize = ns => { nodes = ns; };
-  return f;
-}
-/* vista Projetos: cada projeto num círculo próprio. Centro = a média dos docs dele, recalculada a cada passo. Dois
-   raios: a parede (Rmax, área ∝ docs do projeto, a densidade dos anéis) só contém — doc sem ligação não foge —, e o
-   círculo (R) envolve o que o projeto ocupa de fato (todos os docs, com folga), nunca maior que a parede: projeto
-   muito ligado se junta no meio e o círculo acompanha. A parede não depende de R (se dependesse, cortar o passo na
-   borda encolheria R, que encolheria a parede, até o projeto virar um ponto). Por passo: (1) círculos sobrepostos se
-   afastam (folga CAM_GAP + separação dos projetos), o menor anda mais, como a colisão do d3; (2) a força central puxa
-   o projeto inteiro para o meio, e cada doc para o centro do SEU projeto (a mesma força: cada projeto vira um disco do
-   Obsidian, e doc solto não fica longe); (3) cada doc anda junto com o seu círculo e não passa da parede */
-let PJC = new Map();   // projeto → {x, y, R, Rmax, n, c}: centro e raios no plano da física
-function gCirculosCalc(){
-  const cnt = new Map();
-  for (const n of gVN) if (n.projeto) cnt.set(n.projeto, (cnt.get(n.projeto) || 0) + 1);
-  const novo = new Map();
-  for (const [p, c] of cnt){ const o = PJC.get(p), Rmax = CAM_K * Math.sqrt(c); novo.set(p, {x: o ? o.x : 0, y: o ? o.y : 0, n: c, c: 0, Rmax, R: o ? Math.min(o.R, Rmax) : Rmax}); }
-  PJC = novo;
-}
-function gForcaCirculos(){
-  let nodes = [];
-  const f = alpha => {
-    if (!gEmProjetos() || !PJC.size) return;
-    for (const g of PJC.values()){ g.sx = 0; g.sy = 0; g.c = 0; g.vx = 0; g.vy = 0; }
-    for (const n of nodes){ const g = n.projeto && PJC.get(n.projeto); if (g){ g.sx += n.x; g.sy += n.y; g.c++; } }
-    const gs = [...PJC.entries()].filter(([, g]) => g.c);
-    for (const [, g] of gs){ g.x = g.sx / g.c; g.y = g.sy / g.c; g.d2 = []; }
-    for (const n of nodes){ const g = n.projeto && PJC.get(n.projeto); if (g && g.c) g.d2.push((n.x - g.x) ** 2 + (n.y - g.y) ** 2); }
-    for (const [, g] of gs){
-      g.d2.sort((a, b) => a - b);
-      g.R = Math.min(g.Rmax, Math.sqrt(g.d2[g.d2.length - 1]) * 1.04 + 14);
-      g.d2 = null;
-    }
-    const folga = CAM_GAP + GF.sep * 120;
-    for (let i = 0; i < gs.length; i++){
-      const [na, a] = gs[i];
-      for (let j = i + 1; j < gs.length; j++){
-        const [nb, b] = gs[j];
-        let dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy);
-        const min = a.R + b.R + folga;
-        if (d >= min) continue;
-        if (d < 1e-6){ const t = cosHash(na + '|' + nb, 97) * 6.2832; dx = Math.cos(t); dy = Math.sin(t); d = 1; }
-        const o = (min - d) / d * 0.5, wa = b.c / (a.c + b.c);
-        a.vx += dx * o * wa; a.vy += dy * o * wa;
-        b.vx -= dx * o * (1 - wa); b.vy -= dy * o * (1 - wa);
-      }
-    }
-    const s = GF.cent * CEN_K * alpha;
-    for (const [, g] of gs){ g.vx -= g.x * s; g.vy -= g.y * s; }
-    for (const n of nodes){
-      const g = n.projeto && PJC.get(n.projeto);
-      if (!g || !g.c || n.fx != null) continue;
-      n.vx += g.vx + (g.x - n.x) * s; n.vy += g.vy + (g.y - n.y) * s;
-      const cx = g.x + g.vx, cy = g.y + g.vy, px = n.x + n.vx - cx, py = n.y + n.vy - cy, r = Math.hypot(px, py), lim = g.Rmax - 1;
-      if (r <= lim) continue;
-      n.vx = cx + px / r * lim - n.x; n.vy = cy + py / r * lim - n.y;
-    }
-  };
-  f.initialize = ns => { nodes = ns; };
-  return f;
-}
+let CAM = [];          // anéis da vista Camadas (gCamadasCalc, a cada recorte)
+let PJC = new Map();   // projeto → círculo da vista Projetos (gCirculosCalc, a cada recorte)
 /* liga/desliga a força das camadas na simulação (o centro do Obsidian sai: a força radial já segura o disco) */
 function gVistaForcas(){
   if (!gSim) return;
@@ -1364,13 +1133,12 @@ function gVistaForcas(){
   /* repulsão de alcance curto nas camadas: a de alcance infinito soma a pressão do disco inteiro e empurra cada anel
      contra a borda de fora; na vista livre ela continua sem limite (o disco do Obsidian) */
   gSim.force('charge').distanceMax(cam || cir ? 160 : Infinity);   // projetos: a mesma razão, dentro de cada círculo
-  gSim.force('parede', cam ? gParedeCamadas() : null);
-  gSim.force('circ', cir ? gForcaCirculos() : null);   // por último: a parede corta o passo depois das outras forças
+  gSim.force('parede', cam ? gParedeCamadas(() => CAM) : null);
+  gSim.force('circ', cir ? gForcaCirculos(() => PJC) : null);   // por último: a parede corta o passo depois das outras forças
   if (gUI && gUI.sepRow) gUI.sepRow.hidden = cam;   // nas camadas cada doc tem o raio do seu anel: a separação não vale
 }
 /* tela de toque sem mouse: um dedo rola a página, dois movem/dão zoom no mapa (mesma media query do CSS) */
 const GTOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches;
-const PRF = new Intl.NumberFormat('pt-BR', {minimumFractionDigits:4, maximumFractionDigits:4});
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let G = null, gUI = null, gSim = null, gZoom = null, gCv = null, gCtx = null, gPal = null;
 let gW = 0, gH = 0, gDpr = 1, gTf = null, gHover = null, gSel = null, gAutoFit = true, gRun = 0, gHintT = null;
@@ -1379,136 +1147,19 @@ let gSelDim = true;   /* seleção apaga o que não é vizinho — até o recort
 let gRec = false;     /* recorte ativo com vizinhos: os vizinhos (fora de gBase) saem esmaecidos */
 let gDrag = null;     /* nó sendo arrastado: {n, last (px de tela), viz (relacionados que vão junto)} */
 const ISO = [];       /* pilha de isolamentos (nó solto no quadrado do canto): o topo manda; "Voltar" desempilha */
-/* nós fixados: id → [x, y] no plano da física (estável sob o giro do universo), salvos neste navegador */
-const PIN_KEY = 'vault-panel:fixados';
-const PIN = (() => {
-  try {
-    const o = JSON.parse(localStorage.getItem(PIN_KEY) || '{}');
-    return new Map(Object.entries(o && typeof o === 'object' ? o : {})
-      .filter(([, v]) => Array.isArray(v) && v.length === 2 && v.every(c => typeof c === 'number' && isFinite(c))));
-  } catch (e) { return new Map(); }
-})();
-
 function gBuild(){
   if (!GR){ G = null; return; }
-  const prev = G ? G.byId : null;
-  const nodes = GR.nos.map((n, i) => {
-    const o = prev ? prev.get(n.id) : null;
-    const tk = gTk(n);
-    const node = Object.assign({}, n, {i, tk, grp: tk === 'spec_aux' ? 'mem' : (GKIND[n.tipo] || 'mem'), deg: n.grau_in + n.grau_out,
-      lab: n.rotulo, _hay: fold(n.rotulo + ' ' + n.id)});
-    node.cam = gCamada(node);
-    if (o && o.x != null){ node.x = o.x; node.y = o.y; }
-    return node;
-  });
-  const byId = new Map(nodes.map(n => [n.id, n]));
-  const adj = nodes.map(() => new Set()), ins = nodes.map(() => []), outs = nodes.map(() => []), links = [];
-  for (const e of GR.arestas){
-    const a = nodes[e[0]], b = nodes[e[1]];
-    if (!a || !b) continue;
-    links.push({source:a, target:b, ex: e[2] !== 0});   // ex = ligação que o Obsidian também desenha
-    adj[a.i].add(b.i); adj[b.i].add(a.i); outs[a.i].push(b.i); ins[b.i].push(a.i);
-  }
-  let prMax = 1e-9; nodes.forEach(n => { if (n.pagerank > prMax) prMax = n.pagerank; });
-  const prRank = new Map(nodes.slice().sort((a, b) => b.pagerank - a.pagerank).map((n, k) => [n.id, k + 1]));   // posição no ranking
-  const byPr = nodes.slice().sort((a, b) => b.pagerank - a.pagerank);
-  /* assinatura da ESTRUTURA (ids + arestas): versão nova que só mudou métricas não reaquece a simulação */
-  let hs = 2166136261 >>> 0;
-  const mix = v => { hs = Math.imul(hs ^ v, 16777619) >>> 0; };
-  for (const n of GR.nos){ for (let c = 0; c < n.id.length; c++) mix(n.id.charCodeAt(c)); mix(10); }
-  for (const e of GR.arestas){ mix(e[0]); mix(e[1] + 1e6); }
-  G = {nodes, links, adj, ins, outs, byId, prMax, prRank, byPr, sig: GR.nos.length + ':' + GR.arestas.length + ':' + hs};
-  gSeed(nodes, adj);
-  nodes.forEach(n => { n.r = gRadius(n); });
+  G = montarModelo(GR, G ? G.byId : null);
   if (FOCO){ cosDepth(); pcPadraoCache = null; }   // projetos podem ter mudado: refaz as cores padrão
   gHover = null;
-  if (gSel && !byId.has(gSel)) gSel = null;
-  pinAplicar();
-}
-/* posição inicial: nó que já existia mantém a sua; novo nasce perto de um vizinho posicionado, senão no setor
-   da sua área (o d3-force só acomoda — sem layout pré-calculado no servidor) */
-function gSeed(nodes, adj){
-  const areas = [...new Set(nodes.map(n => n.area))].sort();
-  const R0 = 14 * Math.sqrt(nodes.length);
-  const ctr = new Map(areas.map((a, k) => { const t = 2 * Math.PI * k / areas.length; return [a, [Math.cos(t) * R0, Math.sin(t) * R0]]; }));
-  let seed = 7;
-  const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
-  for (const n of nodes){
-    if (n.x != null) continue;
-    let base = null;
-    for (const j of adj[n.i]){ const m = nodes[j]; if (m.x != null){ base = [m.x, m.y]; break; } }
-    const c = base || ctr.get(n.area), r = (base ? 24 : R0 * 0.35) * Math.sqrt(rnd()), t = 2 * Math.PI * rnd();
-    n.x = c[0] + r * Math.cos(t); n.y = c[1] + r * Math.sin(t);
-  }
-}
-function gRadius(n){ return GF.pr ? 2.2 + 24 * Math.sqrt(n.pagerank / G.prMax) : 3 + Math.sqrt(Math.max(1, n.deg)) * 1.35; }
-function fmtPr(v){ return PRF.format(v || 0); }
-function gIsOrphanAdr(n){ return n.tipo === 'adr' && n.grau_in === 0; }
-function gConjIds(k){
-  const M = GR.metricas;
-  switch (k){
-    case 'orfaos': return M.orfaos;
-    case 'adrs_nunca_citados': return M.adrs_nunca_citados;
-    case 'nao_resolvidas': return [...new Set(M.nao_resolvidas.map(r => r.origem))];
-    case 'working': return M.working;
-    case 'arquivados': return M.arquivados.ids;
-    case 'ilhas': return M.componentes.ilhas.flat().concat(G.nodes.filter(n => n.deg === 0).map(n => n.id));
-    case 'hubs': return M.hubs.map(x => x.id);
-  }
-  return [];
-}
-/* o nó e os relacionados até `prof` saltos pelas ligações que o mapa desenha (citação só com o interruptor):
-   Map índice → distância (0 = o próprio nó) */
-function gIsoSet(n, prof){
-  prof = prof || 1;
-  const viz = new Map();
-  for (const l of G.links){
-    if (!(GF.cit || l.ex)) continue;
-    const a = l.source.i, b = l.target.i;
-    if (!viz.has(a)) viz.set(a, []); if (!viz.has(b)) viz.set(b, []);
-    viz.get(a).push(b); viz.get(b).push(a);
-  }
-  const dist = new Map([[n.i, 0]]);
-  let fila = [n.i];
-  for (let d = 1; d <= prof && fila.length; d++){
-    const prox = [];
-    for (const i of fila) for (const j of (viz.get(i) || [])) if (!dist.has(j)){ dist.set(j, d); prox.push(j); }
-    fila = prox;
-  }
-  return dist;
-}
-function gCompute(){
-  while (ISO.length && !G.byId.has(ISO[ISO.length - 1])) ISO.pop();   // doc sumiu numa versão nova
-  if (ISO.length){       /* isolado: só o nó e os relacionados, por cima de filtros, busca e projetos ocultos;
-                            com 2 ou 3 saltos, quem está além do 1º salto sai esmaecido (fora de gBase) */
-    const dist = gIsoSet(G.byId.get(ISO[ISO.length - 1]), GF.isoProf);
-    const vis = G.nodes.map(n => dist.has(n.i));
-    return {vis, base: G.nodes.map(n => dist.has(n.i) && dist.get(n.i) <= 1), recorte: GF.isoProf > 1};
-  }
-  if (GF.com != null){   /* comunidade escolhida na legenda: só ela */
-    const vis = G.nodes.map(n => n.com === GF.com);
-    if (vis.some(Boolean)) return {vis, base: vis.slice(), recorte: false};
-    GF.com = null;       // sumiu numa versão nova
-  }
-  const N = G.nodes, conj = GF.conj ? new Set(gConjIds(GF.conj)) : null;
-  const words = GF.q ? fold(GF.q).split(/\s+/).filter(Boolean) : [];
-  const recorte = !!(GF.tipo || GF.area || conj || words.length);
-  const base = N.map(n => (!GF.tipo || n.tk === GF.tipo) && (!GF.area || n.area === GF.area) &&
-    (!conj || conj.has(n.id)) && (!words.length || words.every(w => n._hay.includes(w))));
-  const vis = base.slice();
-  if (recorte && GF.viz) N.forEach((n, i) => { if (base[i]) G.adj[i].forEach(j => { vis[j] = true; }); });
-  /* ADR órfão (ninguém cita) só aparece com "Incluir ADRs órfãos" — ou quando é o próprio conjunto escolhido */
-  if (!GF.orfaos) N.forEach((n, i) => { if (vis[i] && gIsOrphanAdr(n) && !(conj && conj.has(n.id))) vis[i] = false; });
-  if (!GF.anexos) N.forEach((n, i) => { if (n.tipo === 'anexo'){ vis[i] = false; base[i] = false; } });
-  /* projetos desligados na legenda do universo: filtro duro (nem como vizinho do recorte) */
-  if (PJ_OFF.size) N.forEach((n, i) => { if (PJ_OFF.has(n.projeto)){ vis[i] = false; base[i] = false; } });
-  return {vis, base, recorte};
+  if (gSel && !G.byId.has(gSel)) gSel = null;
+  pinAplicar(G);
 }
 /* fit = o recorte mudou (filtro, busca, métrica): enquadra de novo e a seleção deixa de apagar o resto do mapa
    (fica só o anel) — senão o resultado do filtro some sob o foco antigo */
 function gApply(alpha, fit){
   if (!G) return;
-  const r = gCompute(); gVis = r.vis; gBase = r.base; gRec = r.recorte && GF.viz;
+  const r = gCompute(G, GR.metricas, ISO, PJ_OFF); gVis = r.vis; gBase = r.base; gRec = r.recorte && GF.viz;
   gVN = G.nodes.filter(n => gVis[n.i]);
   gVL = G.links.filter(l => gVis[l.source.i] && gVis[l.target.i] && (GF.cit || l.ex));   // citação só com o interruptor
   if (FOCO){   /* universo: sem ligação VISÍVEL = órfão → anel em volta do núcleo (como no Obsidian), fora da física;
@@ -1516,8 +1167,8 @@ function gApply(alpha, fit){
     const lk = new Uint8Array(G.nodes.length), plano = gPlano();
     for (const l of gVL){ lk[l.source.i] = 1; lk[l.target.i] = 1; }
     G.nodes.forEach(n => { n.orf = !plano && !!gVis[n.i] && !lk[n.i]; });   // projetos: o órfão fica no círculo do projeto
-    if (gEmCamadas()) gCamadasCalc();
-    if (gEmProjetos()) gCirculosCalc();
+    if (gEmCamadas()) CAM = gCamadasCalc(gVN);
+    if (gEmProjetos()) PJC = gCirculosCalc(gVN, PJC);
     cirCoresRender();
   }
   for (const n of G.nodes) n.vd = 0;                  // ligações visíveis por nó (força de cada ligação: linkStr)
@@ -1530,12 +1181,6 @@ function gApply(alpha, fit){
   }
   gCountRender(); gLegendRender(); gTableRender(); gIsoRender(); gPinRender(); gDraw();
 }
-function pinSave(){ try { localStorage.setItem(PIN_KEY, JSON.stringify(Object.fromEntries(PIN))); } catch (e) {} }
-function pinAplicar(){
-  if (!G) return;
-  for (const n of G.nodes){ const q = PIN.get(n.id); if (q){ n.fx = n.x = q[0]; n.fy = n.y = q[1]; } }
-}
-function pinConta(){ let c = 0; if (G) for (const id of PIN.keys()) if (G.byId.has(id)) c++; return c; }
 /* fixar/soltar: o anel dos órfãos fica fora da física, então órfão não fixa */
 function pinToggle(n){
   if (!n || n.orf) return;
@@ -1549,7 +1194,7 @@ function pinTodos(){
 }
 function gPinRender(){
   if (!gUI || !gUI.pinAll) return;
-  const c = pinConta();
+  const c = pinConta(G);
   gUI.pinAll.hidden = !c;
   gUI.pinAll.lastChild.textContent = 'Soltar ' + plural(c, 'nó fixado', 'nós fixados');
 }
@@ -1574,7 +1219,7 @@ function gIsoRender(){
   const id = ISO[ISO.length - 1], n = id && G ? G.byId.get(id) : null;
   gUI.iso.hidden = !n;
   if (!n) return;
-  const q = gIsoSet(n, GF.isoProf).size - 1, sx = GF.isoProf > 1 ? ' (até ' + GF.isoProf + ' saltos)' : '';
+  const q = gIsoSet(G, n, GF.isoProf).size - 1, sx = GF.isoProf > 1 ? ' (até ' + GF.isoProf + ' saltos)' : '';
   gUI.isoBack.title = ISO.length > 1 ? 'Volta ao isolamento anterior' : 'Volta ao mapa inteiro';
   gUI.isoTxt.replaceChildren('Só ', h('strong', null, n.lab), ' e ' + nfmt(q) + (q === 1 ? ' relacionado' : ' relacionados') + sx);
 }
@@ -2045,7 +1690,7 @@ function gConjRender(){
   if (!GF.conj){ c.hidden = true; return; }
   c.hidden = false;
   const t = gTiles().find(x => x.k === GF.conj);
-  const ids = gConjIds(GF.conj);
+  const ids = gConjIds(GF.conj, G, GR.metricas);
   c.appendChild(h('div', {class:'chart-head'}, h('div', null, h('h2', null, t.lt || t.l), h('div', {class:'sub'}, t.t + ' · ' + plural(ids.length, 'doc', 'docs') + ' no recorte do mapa')),
     h('button', {type:'button', class:'btn', onclick: () => gSetConj('')}, 'Limpar recorte')));
   const body = h('div');
@@ -2305,7 +1950,7 @@ function renderGrafo(){
     const chk = (label, key, fn) => { const i = h('input', {type:'checkbox', onchange: e => { GF[key] = e.target.checked; fn(); }}); i.checked = GF[key]; return [h('label', {class:'chk'}, i, label), i]; };
     const [l1] = chk('Incluir vizinhos do recorte', 'viz', () => gApply(0.3, true));
     const [l2, i2] = chk('Incluir ADRs órfãos', 'orfaos', () => gApply(0.3, true));
-    const [l3] = chk('Tamanho por PageRank', 'pr', () => { G.nodes.forEach(n => { n.r = gRadius(n); }); gTitleRender(); gKick(0.15); gDraw(); });
+    const [l3] = chk('Tamanho por PageRank', 'pr', () => { G.nodes.forEach(n => { n.r = gRadius(n, G); }); gTitleRender(); gKick(0.15); gDraw(); });
     gUI.orfBox = i2;
     filt.append(l1, l2, l3);
     gUI.count = h('span', {class:'count', 'aria-live':'polite'});
@@ -2550,12 +2195,6 @@ function cosSprite(hex){
 }
 const COS = {spr: new Map(), tv: 0, lastNow: 0, t0: performance.now(), last: 0, dirty: true, raf: 0, n: 0, R: 300, cx: 0, cy: 0, ms: 12,
              sky: null, skyKey: '', pal: null, order: [], orderSrc: null, th: 0};
-function cosHash(str, salt){
-  let h = 2166136261 ^ (salt || 0);
-  for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-  h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15;
-  return (h >>> 0) / 4294967296;
-}
 function cosDepth(){
   const N = G.nodes.length, z = new Float64Array(N), nz = new Float64Array(N);
   G.nodes.forEach(n => { z[n.i] = cosHash(n.id, 7) * 2 - 1; });

@@ -23,7 +23,9 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
   (entrada), `web/src/styles/`, `web/src/vendor/d3.ts` (só os submódulos usados, expostos em `window.d3` para o
   legado), `web/src/lib/` (datas, texto e números, sem DOM), `web/src/ui/` (DOM `h`/`sv`, ícones Lucide, status,
   tooltip, controles), `web/src/data/` (carga embutida, status e índices, grafo da tela, projeto aberto e o
-  protocolo do modo ao vivo: SSE, versões, buscas sem sobreposição; a tela entra por ganchos), `web/src/contract/` e
+  protocolo do modo ao vivo: SSE, versões, buscas sem sobreposição; a tela entra por ganchos), `web/src/graph/`
+  (config e preferências do mapa, modelo e recorte, forças próprias, nós fixados; funções puras que recebem o
+  modelo — quem o guarda ainda é o legado até a 4d.3), `web/src/contract/` e
   `web/src/legacy/panel.js` (o JS antigo, que importa os módulos já
   tipados e encolhe a cada etapa). O motor do grafo (simulação, layouts, canvas, interação) fica em TS puro, fora do React.
 - **O build gera UM HTML** (`server/secondbrain/static/panel.html`, com JS, CSS, fonte e ícone embutidos) e **ele fica no git**: quem
@@ -34,7 +36,7 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
 | 1 | HTML/CSS/JS saem do `.py` para `web/`, sem mudar comportamento | feita (04/12/2026) |
 | 2 | back quebrado no pacote `server/secondbrain/` | feita (04/12/2026) |
 | 3 | tipos do contrato (zod) + fixture gerada pelo Python a partir de um vault sintético | feita (04/12/2026) |
-| 4 | JS → TS/TSX por área: 4a d3 por import (sem CDN) · 4b utilitários (`lib/`, `ui/`) · 4c dados e modo ao vivo · 4d motor do grafo · 4e painéis em TSX | 4a, 4b e 4c feitas (04/12/2026) |
+| 4 | JS → TS/TSX por área: 4a d3 por import (sem CDN) · 4b utilitários (`lib/`, `ui/`) · 4c dados e modo ao vivo · 4d motor do grafo · 4e painéis em TSX | 4a, 4b, 4c e 4d.1–2 feitas (04/12/2026); 4d.3 simulação/canvas/zoom e 4d.4 universo 3D a seguir |
 | 5 | tokens do design system bi19 | — |
 
 ## Comandos
@@ -42,7 +44,9 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
 - Testes Python: `cd server && python3 -m unittest discover -s tests -v`. No Windows: `cd server; ..\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
 - Build do front: `cd web && npm install && npm run build` → grava `server/secondbrain/static/panel.html` (sem esvaziar a
   pasta: o `graph_report.html` mora lá). **Mudou algo em `web/`, rode o build e commite o `panel.html` junto**: `server/tests/test_panel_html.py` barra HTML desatualizado.
-- Testes do front: `cd web && npm test` (vitest) e `npm run typecheck`.
+- Testes do front: `cd web && npm test` (vitest) e `npm run typecheck`. O `typecheck` e o `build` rodam também o
+  `npm run check:legado` (`web/scripts/checar-legado.mjs`): o tsc com checkJs no `legacy/panel.js`, barrando só nome
+  não definido e atribuição a import/const — no JS isso passa no build e quebra em tempo de execução.
 - **Contrato back ↔ front** (a carga `#dados`, `/data.json`, `/graph.json`): schemas zod estritos em
   `web/src/contract/schema.ts` (o app importa só os tipos); fixture `web/test/fixtures/contrato.json`, gerada de um
   vault SINTÉTICO por `server/tests/contrato.py` (git de datas fixas, relógio congelado; nada de vault real, o repo é

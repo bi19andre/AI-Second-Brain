@@ -9,13 +9,17 @@ import { area, curveMonotoneX, curveStepAfter, line } from 'd3-shape'
 import { utcMonday, utcMonth } from 'd3-time'
 import { zoom, zoomIdentity } from 'd3-zoom'
 
-export const d3 = {
+const biblioteca = {
   max, drag, forceLink, forceManyBody, forceRadial, forceSimulation, forceX, forceY,
   scaleBand, scaleLinear, scalePoint, scaleUtc, pointer, select, area, curveMonotoneX, curveStepAfter, line,
   utcMonday, utcMonth, zoom, zoomIdentity,
 }
 
+export const d3 = biblioteca
+
 declare global {
-  interface Window { d3: typeof d3 }
+  interface Window { d3: typeof biblioteca }
+  // o legado usa o nome solto (d3.select…): é a mesma window.d3
+  var d3: typeof biblioteca
 }
 window.d3 = d3
