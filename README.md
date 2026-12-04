@@ -16,9 +16,13 @@ memory.
   One color per project (click the dot to change it); show/hide projects, attachments, uncited ADRs and
   number-only citations; orphans orbit in a ring around the core; center, link and repel forces like Obsidian's.
   - **Layers view** — *Vista* → *Camadas* (in *Tela*, remembered) swaps the free layout for concentric rings, from the
-    inside out: specs (`01_Specs`), context (`00_Context` and glossary), memory (ADRs, the rest of `02_Memory` and the
-    agent memory), QA (`03_QA`) and others. Each ring's area follows its number of docs; dashed borders with the
-    layer's name and count; the disc stays flat (no 3D depth) so the rings read; no orphan ring.
+    inside out: specs (`01_Specs`), context (`00_Context`, glossary and each `CLAUDE.md`), memory (`02_Memory`, the
+    agent memory and each `MEMORY.md`), QA (`03_QA`) and others. The folders count at any depth (a section with its
+    own structure, like `Project_dev/section/00_Context`, lands in the right ring); attachments follow their folder. Each ring's area follows its number of docs; dashed borders with the
+    layer's name and count; the disc stays flat (no 3D depth) so the rings read; no orphan ring. A *Camadas* section in
+    the settings sets the ring line (dashes, dots, solid or none), its width and opacity, a background opacity for the
+    rings (0 = none) and, per layer, the ring color, the background color (defaults from the bi19 data palette) and
+    whether its background shows.
   - **Search** — type in the side column to list the most central matching docs; hover lights one up on the map,
     Enter or click centers it (revealing it if a filter, hidden project or isolation was hiding it).
   - **Labels** — *Sem* (none), *No foco* (the hovered/selected doc and its most central neighbors, the default) or
@@ -142,7 +146,10 @@ This starts the live panel in the background and opens `http://localhost:8765` (
 
 Run the panel inside WSL and point `VAULT_PANEL_VAULT` to the vault through `/mnt/c/...`
 (for example `/mnt/c/Users/you/Documents/ObsidianVault/MyProject_dev`). WSL does not get file-change events for
-files written by Windows, so the server **polls**: hot files every 2 s, a full scan every 60 s. "Open in Obsidian"
+files written by Windows, so the server **polls**: hot files every 2 s, a full scan every 60 s. Reading each file
+through `/mnt/c` is slow (about 2 ms a file), so the graph keeps every note's text in memory with its modification
+time and size, and a rebuild only rereads what the scans saw change: the first build reads everything, later ones
+take a few seconds on a vault of ~4,500 notes. "Open in Obsidian"
 links are converted to Windows paths automatically, and `./vault-panel.sh open` opens the Windows browser.
 
 ### Start it automatically (optional)

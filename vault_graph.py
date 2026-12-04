@@ -68,6 +68,60 @@ def rel(path, vault=None):
     return "memoria/" + os.path.basename(path)
 
 
+# ── cache de leitura ──
+# Vault no Windows lido do WSL (/mnt/c): abrir e ler cada arquivo pela ponte custa ~2 ms e era quase todo o tempo
+# da reconstrução (medido: 12 de 13 s, 4.376 arquivos). O texto fica em memória com a assinatura (mtime_ns, tamanho)
+# de quando foi lido e só é relido quando ela muda. A assinatura vem de quem já a tem (as varreduras do servidor ao
+# vivo registram uma fonte); sem fonte, um stat (~1 ms, metade do custo de ler). Varredura atrasada não erra para
+# sempre: quando ela vê a mudança, dispara outra reconstrução com a assinatura nova.
+_TEXTOS = {}                 # caminho -> ((mtime_ns, tamanho), texto)
+_FONTES_DE_ASSINATURA = []   # funções caminho -> (mtime_ns, tamanho) | None
+
+
+def registrar_fonte_de_assinaturas(fonte):
+    """fonte(caminho) -> (mtime_ns, tamanho) ou None (não sabe). Consultadas na ordem, antes do stat."""
+    _FONTES_DE_ASSINATURA.append(fonte)
+
+
+def _assinatura(path):
+    for fonte in _FONTES_DE_ASSINATURA:
+        try:
+            sg = fonte(path)
+        except Exception:  # noqa: BLE001 — fonte com defeito não derruba a leitura: cai no stat
+            sg = None
+        if sg is not None:
+            return sg
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return (st.st_mtime_ns, st.st_size)
+
+
+def ler_texto(path):
+    """Texto do arquivo, do cache se a assinatura não mudou."""
+    sg = _assinatura(path)
+    c = _TEXTOS.get(path)
+    if c is not None and sg is not None and c[0] == sg:
+        return c[1]
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            txt = fh.read()
+    except OSError:
+        _TEXTOS.pop(path, None)
+        return ""
+    if sg is not None:
+        _TEXTOS[path] = (sg, txt)
+    return txt
+
+
+def esquecer_textos_fora(paths):
+    """Tira do cache o que não está mais no vault (apagado, renomeado, excluído)."""
+    vivos = set(paths)
+    for p in [p for p in _TEXTOS if p not in vivos]:
+        _TEXTOS.pop(p, None)
+
+
 def collect_files(vault=None, memory_dir=None, excl_sub=None):
     """vault/memory_dir = None → os padrões (VAULT, MEMORY_DIR). O vault_status passa outro vault no --vault.
     excl_sub: subcaminhos (relativos ao vault) dos quais só o índice curado entra — padrão EXCLUDE_SUBPATHS."""
@@ -187,11 +241,9 @@ def build(vault=None, memory_dir=None, universe=False, attachments=False, main=N
         m = re.match(r"ADR-0*(\d+)", os.path.basename(f))
         if m and loc(rp).startswith("02_Memory/"):
             adr_by_num[(proj(rp), int(m.group(1))) if universe else int(m.group(1))] = rp
-        try:
-            with open(f, encoding="utf-8", errors="replace") as fh:
-                contents[rp] = fh.read()
-        except OSError:
-            contents[rp] = ""
+        contents[rp] = ler_texto(f)
+    if universe:   # o universo cobre o vault inteiro (o projeto principal e a memória do agente inclusive)
+        esquecer_textos_fora(files)
 
     G = nx.DiGraph()
     for rp in contents:

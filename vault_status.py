@@ -1728,6 +1728,7 @@ a.obs.txt:hover{background:var(--btn-hover)}
 .gfhead h2{margin:0;font-size:var(--fs-p);font-weight:650;color:var(--ink)}
 .gfsec{display:flex;flex-direction:column;gap:var(--spacing-sm);padding:var(--spacing-md)}
 .gfsec+.gfsec,.gforce>div+.gfsec{padding-top:var(--spacing-xs)}
+.gfsec[hidden]{display:none}
 .gfsec h3{margin:0;font-size:var(--fs-caption);font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:var(--ink-2)}
 /* Tela e Forças na mesma grade: rótulo (coluna fixa) · controle · valor; as alternâncias ocupam controle + valor */
 .gfgrid,.tlgrid{display:grid;grid-template-columns:var(--lbl-w) minmax(0,1fr) 3rem;align-items:center;gap:var(--spacing-sm);font-size:var(--fs-caption);color:var(--ink-2)}
@@ -1962,7 +1963,11 @@ code.alvo{font-family:var(--mono);font-size:var(--fs-caption);color:var(--ink-2)
   --c1:var(--star-ctx);--c2:var(--star-spec);--c3:var(--star-adr);--c-outros:var(--star-mem);
   --surface:var(--bi19-noir);--surface-2:var(--bi19-surface);   /* caixas sobre o mapa: fundo sólido */
   --hover:rgba(236,240,241,0.07);
+  /* fundo das camadas (vista Camadas), padrão: data-1 a data-4 e data-other do design system bi19 (classificação sem
+     cor própria, "Outros" por último), valores do tema escuro; os temas claros trocam abaixo */
+  --cam-1:#a9bed3;--cam-2:#e67e22;--cam-3:#33ac87;--cam-4:#9b59b6;--cam-5:#5d6d7e;
   color:var(--ink)}
+html:is([data-tema="claro"],[data-tema="nevoa"]) #foco .fmap{--cam-1:#2c3e50;--cam-3:#16a085;--cam-4:#8e44ad}
 #foco .gwrap{height:100%;border:0;border-radius:0;background:var(--space-0)}
 #foco .gtools{top:var(--spacing-md);right:var(--spacing-md)}
 #foco .gforce{right:var(--spacing-md);top:var(--spacing-md);bottom:var(--spacing-md)}
@@ -2005,6 +2010,13 @@ input[type="color"].lgcor:hover{box-shadow:0 0 0 2px var(--border-strong)}
 input[type="color"].lgcor.auto{opacity:.55;outline:1.5px dashed var(--ink-2);outline-offset:1px}
 /* seção Tela: sliders em grade (rótulo · trilho · valor) */
 .tlrow{display:contents}
+/* cores por camada (seção Camadas): nome · anel · fundo · olho do fundo */
+.camcores{display:grid;grid-template-columns:minmax(0,1fr) 2.75rem 2.75rem 2rem;align-items:center;gap:var(--spacing-xs) var(--spacing-sm);font-size:var(--fs-caption);color:var(--ink-2)}
+.camcores .cab{font-weight:600;text-align:center}
+.camcores .nm{color:var(--ink)}
+.camcores input[type="color"].lgcor{justify-self:center}
+.camcores .lgeye{justify-self:center}
+.camcores .off{opacity:.35}
 .tlgrid input[type="range"]{width:100%;margin:0;accent-color:var(--bi19-saffron);cursor:pointer}
 .tlgrid output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
 .lgnota{margin:0 0 var(--spacing-xs);font-size:var(--fs-caption);color:var(--ink-2)}
@@ -3433,15 +3445,18 @@ function gTk(n){
   return /^01_Specs\/[^/]+\.md$/.test(n.id) && n.id !== '01_Specs/_template.md' ? 'spec' : 'spec_aux';
 }
 function kindL(n){ return KIND_L[n.tk] || n.tk; }
-/* vista Camadas: anéis concêntricos, de dentro para fora. Contexto = o grupo de cor "Contexto" (00_Context e
-   glossário); Memória = ADRs, o resto de 02_Memory e a memória do agente; QA = 03_QA; Outros = o que sobra (anexos
-   inclusive) */
+/* vista Camadas: anéis concêntricos, de dentro para fora. A pasta da convenção vale em QUALQUER nível do caminho
+   (seção com estrutura própria, como BI19_dev/geo/00_Context, cai na camada certa, não em Outros). Specs = 01_Specs;
+   Contexto = 00_Context, glossário e o CLAUDE.md (porta de entrada) de cada projeto ou seção; Memória = 02_Memory, a
+   memória do agente e os MEMORY.md (índices de memória); QA = 03_QA; Outros = o que sobra. Anexo segue a pasta onde
+   está (os prints de 03_QA são QA) */
 const CAMADAS = [{l:'Specs'}, {l:'Contexto'}, {l:'Memória'}, {l:'QA'}, {l:'Outros'}];
 function gCamada(n){
-  if (n.tipo === 'spec') return 0;
-  if (GKIND[n.tipo] === 'ctx') return 1;
-  if (n.tipo === 'adr' || n.tipo === 'memoria') return 2;
-  if (/(^|\/)03_QA\//.test(n.id)) return 3;
+  const id = n.id, nome = id.slice(id.lastIndexOf('/') + 1), pasta = p => new RegExp('(^|/)' + p + '/').test(id);
+  if (n.tipo === 'spec' || pasta('01_Specs')) return 0;
+  if (GKIND[n.tipo] === 'ctx' || pasta('00_Context') || pasta('03_Glossary') || nome === 'CLAUDE.md') return 1;
+  if (n.tipo === 'adr' || n.tipo === 'memoria' || pasta('02_Memory') || nome === 'MEMORY.md') return 2;
+  if (pasta('03_QA')) return 3;
   return 4;
 }
 function gEmCamadas(){ return FOCO && GF.vista === 'camadas'; }
@@ -3449,6 +3464,24 @@ function gEmCamadas(){ return FOCO && GF.vista === 'camadas'; }
    folga CAM_GAP entre anéis; camada vazia não ocupa lugar. Cada doc ganha um raio-alvo estável dentro do seu anel
    (sorteio uniforme em área), que a força radial persegue: o anel enche por inteiro em vez de virar um círculo fino */
 const CAM_K = 28, CAM_GAP = 36;
+/* aparência dos anéis e do fundo de cada camada (seção Camadas das configurações), salva neste navegador:
+   traço (tracejado · pontilhado · contínuo · sem), espessura e opacidade do anel; opacidade do fundo (0 = sem fundo);
+   por camada, cor do anel (null = a cor das ligações do tema), cor do fundo (null = data-N do design system) e fundo
+   ligado/desligado */
+const ANEL_PADRAO = {traco:'tracejado', esp:1, op:0.8, fundo:0};
+const ANEL = {
+  traco: (() => { try { const v = localStorage.getItem('vault-panel:anel-traco'); return ['tracejado', 'pontilhado', 'continuo', 'nenhum'].includes(v) ? v : ANEL_PADRAO.traco; } catch (e) { return ANEL_PADRAO.traco; } })(),
+  esp: prefGetF('vault-panel:anel-esp', ANEL_PADRAO.esp, 0.5, 4), op: prefGetF('vault-panel:anel-op', ANEL_PADRAO.op, 0.1, 1),
+  fundo: prefGetF('vault-panel:camadas-fundo', ANEL_PADRAO.fundo, 0, 0.6)};
+const CAM_COR = (() => {
+  const vazio = () => ({anel:[null, null, null, null, null], fundo:[null, null, null, null, null], off:[false, false, false, false, false]});
+  try {
+    const o = JSON.parse(localStorage.getItem('vault-panel:camadas-cores') || 'null'), v = vazio();
+    if (o) for (const k of ['anel', 'fundo', 'off']) if (Array.isArray(o[k])) o[k].slice(0, 5).forEach((x, i) => { v[k][i] = x; });
+    return v;
+  } catch (e) { return vazio(); }
+})();
+function camCorSave(){ try { localStorage.setItem('vault-panel:camadas-cores', JSON.stringify(CAM_COR)); } catch (e) {} }
 let CAM = [];
 function gCamadasCalc(){
   const cnt = CAMADAS.map(() => 0);
@@ -4512,7 +4545,7 @@ function renderGrafo(){
     gUI.force = h('div', {class:'gforce', id:'g-config', role:'region', 'aria-label':'Configurações do grafo', hidden: !cfgAberto || null},
       h('div', {class:'gfhead'}, h('h2', null, 'Configurações'),
         h('button', {type:'button', class:'btn ic', title:'Minimizar', 'aria-label':'Minimizar as configurações', onclick: () => cfgSet(false)}, ico('minus'))),
-      gUI.filt, telaSec(),
+      gUI.filt, telaSec(), gUI.camSec = camSec(),
       h('section', {class:'gfsec', 'aria-label':'Forças'}, h('h3', null, 'Forças'), h('div', {class:'gfgrid'}, rCen, rLf, rLd, rRep),
       h('button', {type:'button', class:'btn gfreset', title:'Volta as quatro forças aos valores do grafo do Obsidian',
         onclick: () => {
@@ -4712,7 +4745,8 @@ function cosPalette(){
   const P = {grp: {ctx: v('--star-ctx'), spec: v('--star-spec'), adr: v('--star-adr'), mem: v('--star-mem')},
              fil: v('--filament') || '#8fa8ff', warn: v('--warn') || '#ffb65c', core: v('--star-core') || '#ffffff',
              sp0: v('--space-0') || '#010205', sp1: v('--space-1') || '#070b17',
-             flat: v('--pontos-bg') || '#1c232c', edgeFlat: v('--pontos-edge') || '#8a96a3', ink: v('--ink') || '#ecf0f1'};
+             flat: v('--pontos-bg') || '#1c232c', edgeFlat: v('--pontos-edge') || '#8a96a3', ink: v('--ink') || '#ecf0f1',
+             cam: [1, 2, 3, 4, 5].map(i => v('--cam-' + i) || '#5d6d7e')};
   P.rgb = {}; for (const k in P.grp) P.rgb[k] = cosRgb(P.grp[k]);
   COS.pal = P;   /* o brilho de cada estrela vem de cosSprite(cor), criado sob demanda */
   return P;
@@ -4950,18 +4984,37 @@ function cosAneis(ctx, P, T){
     return [gTf.x + (T.cx + x2 * f) * T.k, gTf.y + (T.cy + y3 * f) * T.k];
   };
   const fs = GF.rotTam + 1;
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.lineWidth = 1; ctx.setLineDash([3, 5]); ctx.strokeStyle = P.edgeFlat;
-  for (const c of CAM){
-    if (!c.n) continue;
-    ctx.globalAlpha = Math.min(1, 0.8 * Math.max(0.6, LUZ));
-    for (const r of c.rin ? [c.rin, c.rout] : [c.rout]){
-      ctx.beginPath();
-      for (let i = 0; i <= 120; i++){ const a = i / 120 * TAU, q = proj(Math.cos(a) * r, Math.sin(a) * r); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }
-      ctx.stroke();
+  const volta = (path, r, rev) => {   // círculo do plano da física projetado (polilinha de 120 lados)
+    for (let i = 0; i <= 120; i++){
+      const a = (rev ? 120 - i : i) / 120 * TAU, q = proj(Math.cos(a) * r, Math.sin(a) * r);
+      i ? path.lineTo(q[0], q[1]) : path.moveTo(q[0], q[1]);
     }
+    path.closePath();
+  };
+  ctx.globalCompositeOperation = 'source-over';
+  /* fundo de cada camada: a coroa entre a borda de dentro e a de fora (no miolo, o disco inteiro) */
+  if (ANEL.fundo > 0) CAM.forEach((c, k) => {
+    if (!c.n || CAM_COR.off[k]) return;
+    const pth = new Path2D();
+    volta(pth, c.rout, false);
+    if (c.rin) volta(pth, c.rin, true);
+    ctx.globalAlpha = ANEL.fundo; ctx.fillStyle = CAM_COR.fundo[k] || P.cam[k];
+    ctx.fill(pth, 'evenodd');
+  });
+  /* bordas: traço, espessura, opacidade e cor da camada */
+  if (ANEL.traco !== 'nenhum'){
+    const e = ANEL.esp;
+    ctx.lineWidth = e;
+    ctx.lineCap = ANEL.traco === 'pontilhado' ? 'round' : 'butt';
+    ctx.setLineDash(ANEL.traco === 'tracejado' ? [3 + 3 * e, 3 + 2 * e] : ANEL.traco === 'pontilhado' ? [0.01, 2 + 3 * e] : []);
+    ctx.globalAlpha = Math.min(1, ANEL.op * Math.max(0.6, LUZ));
+    CAM.forEach((c, k) => {
+      if (!c.n) return;
+      ctx.strokeStyle = CAM_COR.anel[k] || P.edgeFlat;
+      for (const r of c.rin ? [c.rin, c.rout] : [c.rout]){ const pth = new Path2D(); volta(pth, r, false); ctx.stroke(pth); }
+    });
+    ctx.setLineDash([]); ctx.lineCap = 'butt';
   }
-  ctx.setLineDash([]);
   ctx.font = '600 ' + fs + 'px "Google Sans Variable", "Google Sans", system-ui, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
   /* de dentro para fora; anel fino demais para o rótulo caber: ele sobe o necessário para não encostar no de baixo */
@@ -5070,6 +5123,61 @@ const F_GROUPS = [
   {k:'dev', st:'em-desenvolvimento', l:'Em desenvolvimento', um:'em desenvolvimento', varios:'em desenvolvimento', f:s => !s.arquivada && s.status === 'em-desenvolvimento'},
   {k:'fim', st:'implementada', l:'Finalizadas', um:'finalizada', varios:'finalizadas', f:s => s.arquivada ? SA.arq : s.status === 'implementada'}];
 let fUI = null;
+/* seção "Camadas" das configurações (só na vista Camadas): traço, espessura e opacidade do anel, opacidade do fundo e,
+   por camada, cor do anel, cor do fundo e fundo ligado/desligado */
+function camSec(){
+  const row = (label, title, min, max, val, step, fmt, on) => {
+    const out = h('output', {class:'gfval'}, fmt(val));
+    const inp = h('input', {type:'range', min:String(min), max:String(max), step:String(step), value:String(val), 'aria-label':label, 'aria-valuetext':fmt(val)});
+    inp.addEventListener('input', () => { const v = +inp.value; out.textContent = fmt(v); inp.setAttribute('aria-valuetext', fmt(v)); on(v); });
+    const r = h('label', {class:'tlrow', title:title}, h('span', null, label), inp, out);
+    r._set = v => { inp.value = String(v); out.textContent = fmt(v); inp.setAttribute('aria-valuetext', fmt(v)); };
+    return r;
+  };
+  const pct = v => Math.round(v * 100) + '%', x2 = v => v.toFixed(2).replace('.', ',');
+  const traco = () => seg('Traço', [{v:'tracejado', l:'Traços'}, {v:'pontilhado', l:'Pontos'}, {v:'continuo', l:'Linha'}, {v:'nenhum', l:'Sem'}], ANEL.traco,
+    v => { ANEL.traco = v; prefSet('vault-panel:anel-traco', v); cosRequest(); });
+  const rEsp = row('Espessura do anel', 'Grossura da borda de cada camada', 0.5, 4, ANEL.esp, 0.25, x2,
+    v => { ANEL.esp = v; prefSet('vault-panel:anel-esp', v); cosRequest(); });
+  const rOp = row('Opacidade do anel', 'Quanto a borda aparece sobre o mapa', 0.1, 1, ANEL.op, 0.05, pct,
+    v => { ANEL.op = v; prefSet('vault-panel:anel-op', v); cosRequest(); });
+  const rFundo = row('Fundo das camadas', 'Opacidade do fundo de cada camada (0 % = sem fundo)', 0, 0.6, ANEL.fundo, 0.01, pct,
+    v => { ANEL.fundo = v; prefSet('vault-panel:camadas-fundo', v); cosRequest(); });
+  const grade = h('div', {class:'tlgrid'}, rEsp, rOp, rFundo);
+  const segBox = h('div', {class:'tlgrid'});
+  segBox.appendChild(traco());
+  gUI.camCores = h('div', {class:'camcores', role:'group', 'aria-label':'Cores de cada camada'});
+  const sec = h('section', {class:'gfsec', 'aria-label':'Camadas', hidden: GF.vista !== 'camadas' || null}, h('h3', null, 'Camadas'),
+    segBox, grade, gUI.camCores,
+    h('button', {type:'button', class:'btn gfreset', title:'Volta traço, espessura, opacidades e cores das camadas ao padrão',
+      onclick: () => {
+        Object.assign(ANEL, ANEL_PADRAO);
+        ['anel-traco', 'anel-esp', 'anel-op', 'camadas-fundo', 'camadas-cores'].forEach(k => { try { localStorage.removeItem('vault-panel:' + k); } catch (e) {} });
+        for (let i = 0; i < 5; i++){ CAM_COR.anel[i] = null; CAM_COR.fundo[i] = null; CAM_COR.off[i] = false; }
+        segBox.replaceChildren(traco()); rEsp._set(ANEL.esp); rOp._set(ANEL.op); rFundo._set(ANEL.fundo);
+        camCoresRender(); cosRequest();
+      }}, ico('rotate-ccw'), 'Padrão'));
+  camCoresRender();
+  return sec;
+}
+/* grade de cores por camada; sem escolha, a amostra mostra o padrão do tema (contorno tracejado = automático) */
+function camCoresRender(){
+  if (!gUI || !gUI.camCores) return;
+  COS.pal = null;
+  const P = cosPalette(), box = gUI.camCores;
+  box.replaceChildren(h('span'), h('span', {class:'cab'}, 'Anel'), h('span', {class:'cab'}, 'Fundo'), h('span'));
+  CAMADAS.forEach((c, k) => {
+    const cor = (tipo, auto, nome) => h('input', {type:'color', class:'lgcor' + (CAM_COR[tipo][k] ? '' : ' auto') + (tipo === 'fundo' && CAM_COR.off[k] ? ' off' : ''),
+      value: CAM_COR[tipo][k] || auto, title: CAM_COR[tipo][k] ? 'Trocar a cor ' + nome + ' de ' + c.l : 'Cor ' + nome + ' de ' + c.l + ' (padrão) — clique para escolher outra',
+      'aria-label':'Cor ' + nome + ' de ' + c.l,
+      oninput: e => { CAM_COR[tipo][k] = e.target.value; e.target.classList.remove('auto'); camCorSave(); cosRequest(); }});
+    const on = !CAM_COR.off[k];
+    box.append(h('span', {class:'nm'}, c.l), cor('anel', P.edgeFlat, 'do anel'), cor('fundo', P.cam[k], 'do fundo'),
+      h('button', {type:'button', class:'lgeye', 'aria-pressed':String(on), 'aria-label':'Fundo de ' + c.l,
+        title: on ? 'Esconder o fundo desta camada' : 'Mostrar o fundo desta camada',
+        onclick: () => { CAM_COR.off[k] = on; camCorSave(); camCoresRender(); cosRequest(); }}, ico(on ? 'eye' : 'eye-off')));
+  });
+}
 /* seção "Tela" do painel lateral (como a do Obsidian): aparência e desenho; as forças ficam na caixa do mapa */
 function telaSec(){
   const row = (label, title, min, max, val, step, fmt, on) => {
@@ -5083,7 +5191,7 @@ function telaSec(){
   return h('section', {class:'gfsec', 'aria-label':'Tela'}, h('h3', null, 'Tela'),
     h('div', {class:'tlgrid'},
     seg('Vista', [{v:'livre', l:'Livre'}, {v:'camadas', l:'Camadas'}], GF.vista,
-      v => { GF.vista = v; guarda('vault-panel:vista', v); gVistaForcas(); COS.n = 0; gApply(0.9, true); }),
+      v => { GF.vista = v; guarda('vault-panel:vista', v); if (gUI.camSec) gUI.camSec.hidden = v !== 'camadas'; gVistaForcas(); COS.n = 0; gApply(0.9, true); }),
     seg('Aparência', [{v:'estrelas', l:'Estrelas'}, {v:'pontos', l:'Pontos'}], GF.apar,
       v => { GF.apar = v; guarda('vault-panel:aparencia', v); cosRequest(); }),
     seg('Rótulos', [{v:'nenhum', l:'Sem'}, {v:'foco', l:'No foco'}, {v:'principais', l:'Principais'}], GF.rot,
@@ -5188,7 +5296,7 @@ function temaAplicar(id){
   try { localStorage.setItem('vault-panel:tema', id); } catch (e) {}
   COS.pal = null; COS.sky = null; COS.spr.clear(); VIS_CACHE.clear();
   if (G) G.nodes.forEach(n => { n._c = null; });
-  temaBotao(); cosRequest();
+  temaBotao(); camCoresRender(); cosRequest();
 }
 function texturaAplicar(x){
   document.documentElement.dataset.textura = x;
@@ -6378,6 +6486,8 @@ def serve(a):
     global _CACHE
     _CACHE = _LiveCache()
     watcher = VaultWatcher(VAULT, agent_mem, (REPO, VAULT_ROOT), on_change=lambda ch: on_change(ch), stop=stop)
+    # o cache de leitura do grafo usa as assinaturas que a varredura já tem (sem stat de novo pela ponte /mnt/c)
+    vault_graph.registrar_fonte_de_assinaturas(lambda p: watcher.sigs.get(p))
     try:
         httpd = ThreadingHTTPServer(("127.0.0.1", a.port), _make_handler(state, watcher, a.port))
     except OSError as e:
@@ -6435,9 +6545,11 @@ def serve(a):
         mudou → reconstrói o grafo (o universo vai junto). O projeto principal fica com o VaultWatcher."""
         raiz, principal = os.path.dirname(VAULT), os.path.basename(VAULT)
         excl = {"raw", "_inbox", "assets", ".obsidian", ".trash", ".git"}
+        sigs_uni = [{}]   # assinatura de cada .md dos outros projetos na última passada: fonte do cache de leitura
+        vault_graph.registrar_fonte_de_assinaturas(lambda p: sigs_uni[0].get(p))
 
         def assinatura():
-            h = 0
+            h, sigs = 0, {}
             for root, dirs, names in os.walk(raiz):
                 if root == raiz:
                     dirs[:] = [d for d in dirs if d != principal and d not in excl]
@@ -6445,11 +6557,14 @@ def serve(a):
                     dirs[:] = [d for d in dirs if d not in excl]
                 for n in names:
                     if n.endswith(".md"):
+                        f = os.path.join(root, n)
                         try:
-                            st = os.stat(os.path.join(root, n))
+                            st = os.stat(f)
                         except OSError:
                             continue
+                        sigs[f] = (st.st_mtime_ns, st.st_size)
                         h = hash((h, root, n, st.st_mtime_ns, st.st_size))
+            sigs_uni[0] = sigs
             return h
 
         ultima = None
