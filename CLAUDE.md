@@ -43,7 +43,7 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
 | 1 | HTML/CSS/JS saem do `.py` para `web/`, sem mudar comportamento | feita (04/12/2026) |
 | 2 | back quebrado no pacote `server/secondbrain/` | feita (04/12/2026) |
 | 3 | tipos do contrato (zod) + fixture gerada pelo Python a partir de um vault sintético | feita (04/12/2026) |
-| 4 | JS → TS/TSX por área: 4a d3 por import (sem CDN) · 4b utilitários (`lib/`, `ui/`) · 4c dados e modo ao vivo · 4d motor do grafo · 4e painéis em TSX | 4a–4d e 4e.1–4e.9 (Anotações, ADRs, Linha do tempo, página Specs, gavetas, menu de tema, painel do nó, legenda e filtros, caixa Configurações, ferramentas e isolamento, busca do mapa) feitas (04/12/2026); tabelas, estado do mapa e cabeçalho a seguir |
+| 4 | JS → TS/TSX por área: 4a d3 por import (sem CDN) · 4b utilitários (`lib/`, `ui/`) · 4c dados e modo ao vivo · 4d motor do grafo · 4e painéis em TSX | 4a–4d e 4e.1–4e.9 (Anotações, ADRs, Linha do tempo, página Specs, gavetas, menu de tema, painel do nó, legenda e filtros, caixa Configurações, ferramentas e isolamento, busca do mapa; o painel 2D oculto saiu) feitas (04/12/2026); cabeçalho, abas e ao vivo a seguir |
 | 5 | tokens do design system bi19 | — |
 
 ## Comandos

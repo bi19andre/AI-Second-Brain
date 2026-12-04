@@ -3,9 +3,9 @@ import { h, add, sv } from '../ui/dom';
 import { ico } from '../ui/icons';
 import { warnIcon } from '../ui/status';
 import { hideTip } from '../ui/tooltip';
-import { selectEl, searchEl } from '../ui/controls';
+import '../ui/controls';
 import { br } from '../lib/datas';
-import { nfmt, plural, fold, debounce, fmtPr } from '../lib/texto';
+import { nfmt, plural, debounce } from '../lib/texto';
 // Dados e modo ao vivo (etapa 4c): bindings vivos, trocados só pelos setters dos módulos.
 import { SERVIDO, LIVE } from '../data/boot';
 import { D, ADR, setStatus } from '../data/status';
@@ -15,12 +15,12 @@ import { conexao as liveConn, ultimoAviso as lastV, ultimoContato as lastMsg, re
   iniciar as liveIniciar, buscar as liveFetch, ocupado as liveOcupado } from '../data/aoVivo';
 // Grafo (etapa 4d.1–2): configuração, modelo e recorte, forças, fixados.
 import { prefSet } from '../lib/prefs';
-import { GF, GGROUPS, KIND_L } from '../graph/config';
-import { kindL, gRadius, gIsOrphanAdr, gConjIds } from '../graph/modelo';
+import { GF } from '../graph/config';
+import { gIsOrphanAdr } from '../graph/modelo';
 import '../graph/forcas';
 import { PIN, pinSave } from '../graph/fixados';
 // Painéis em React (etapa 4e): ilhas montadas nos contêineres das abas.
-import { obsHref } from '../lib/obsidian';
+import '../lib/obsidian';
 import { ilhaDeNotas, ilhaDeAdrs, ilhaDeLinha, ilhaDeSpecs, ilhaDoNo, ilhaDaLegenda, ilhaDasConfiguracoes, ilhaDasFerramentas, ilhaDoIsolamento, ilhaDaBusca } from '../panels/ilhas';
 import { criarDica, criarAlvo } from '../panels/sobreOMapa';
 import { TELA } from '../ui/tela';
@@ -29,23 +29,13 @@ import { comNome } from '../graph/comunidades';
 import { montarMenuDeTema } from '../panels/Tema';
 import { abrirSpec as abrirSpecNaGaveta, abrirMetodo as abrirMetodoNaGaveta, fecharGaveta, specDaGaveta, liveDaGaveta } from '../panels/Gaveta';
 // Motor do mapa (etapa 4d.3): estado, recorte aplicado, simulação, zoom, arraste e ponteiro.
-import { GTOUCH, RM, G, gSim, gSel, gVis, gBase, gVN, gVL, gRec, ISO, setAutoFit, selecionarNo, tamanhoInicial, gBuild, gApply, forcasDaVista, gKick, gPause, gResume, gSize, iniciarCanvas, registrarMotor } from '../graph/motor';
+import { GTOUCH, RM, G, gSim, gSel, gVis, gVN, gVL, ISO, setAutoFit, selecionarNo, tamanhoInicial, gBuild, gApply, forcasDaVista, gKick, gPause, gResume, gSize, iniciarCanvas, registrarMotor } from '../graph/motor';
 // Universo 3D e cores dos projetos (etapa 4d.4): o desenho, o laço de quadros, o ponteiro na tela girada e o enquadramento.
 import { PC, PJ_OFF, pcCor, pcSaveSoon, pjSave, pcLimpar, pcPadrao } from '../graph/cores';
-import { definirHostDaPaleta, temaMudou, recentrar, cosCor, cosRequest, cosCenter, cosFit } from '../graph/universo';
+import { definirHostDaPaleta, temaMudou, recentrar, cosRequest, cosCenter, cosFit } from '../graph/universo';
 (function(){
 'use strict';
 const PANEL = document.getElementById('panel');     // quem rola é o painel (moldura do bi19), não a janela
-
-/* ── "Abrir no Obsidian" (o endereço: lib/obsidian.ts) ── */
-function obsIcon(){ return ico('external-link'); }
-function obsLink(rel, what, withText){
-  const href = obsHref(rel);
-  if (!href) return null;
-  return h('a', {class:'obs' + (withText ? ' txt' : ''), href, title:'Abrir no Obsidian',
-    'aria-label': withText ? null : 'Abrir ' + (what || rel) + ' no Obsidian'}, obsIcon(), withText ? 'Abrir no Obsidian' : null);
-}
-
 
 /* ════════════════ aba 1 — specs: kanban e tabela (panels/Specs.tsx) ════════════════ */
 let specsRender = null;
@@ -81,14 +71,6 @@ function renderLinha(){
 }
 
 /* recarrega as opções de um <select> preservando a escolha (se a opção sumiu, ela fica, marcada) */
-function fillSelect(sel, opts, cur){
-  if (cur && !opts.some(o => o.v === cur)) opts = opts.concat([{v:cur, l:cur + ' (0)'}]);
-  const sig = opts.map(o => o.v + '\u0001' + o.l).join('\u0002');
-  if (sel.dataset.sig === sig){ sel.value = cur; return; }
-  sel.dataset.sig = sig;
-  sel.replaceChildren(...opts.map(o => { const op = h('option', {value:o.v}, o.l); if (o.v === cur) op.selected = true; return op; }));
-}
-
 /* ════════════════ aba 3 — ADRs (panels/Adrs.tsx) ════════════════ */
 let adrsRender = null;
 function renderAdrs(){
@@ -157,27 +139,13 @@ function gSelect(id, opt){
   if (opt && opt.center && gSel){
     const n = G.byId.get(gSel);
     if (gVis[n.i]) cosCenter(n);
-    if (opt.scroll && gUI) gUI.card.scrollIntoView({block:'start', behavior: RM ? 'auto' : 'smooth'});
   }
   cosRequest();
 }
-function gShowNode(id){ gSelect(id, {center:true, scroll:true}); }
 function gClearFilters(){
   GF.q = ''; GF.tipo = ''; GF.area = ''; GF.conj = '';
-  gUI.q.value = ''; gUI.tipo.value = ''; gUI.area.value = '';
-  gKpisRender(); gConjRender(); gApply(0.3, true);
+  gApply(0.3, true);
 }
-function nodeBtn(id, extra){
-  const n = G.byId.get(id);
-  const lab = n ? n.lab : id;
-  return h('button', {type:'button', class:'link', title:id, onclick: () => gShowNode(id)}, lab, extra || null);
-}
-function grpSwatch(n){
-  const c = GR && GR.universo ? cosCor(n) : (GGROUPS.find(x => x.k === n.grp) || GGROUPS[3]).c;   // no universo: a cor da estrela
-  return h('span', {class:'sw round' + (n.arquivado ? ' hollowk' : ''), style: n.arquivado ? 'border-color:' + c : 'background:' + c});
-}
-
-/* ── painel de detalhe do nó (panels/PainelDoNo.tsx) ── */
 const ACOES_DO_NO = {
   selecionar: (id, centralizar) => centralizar ? gSelect(id, {center:true}) : gSelect(id),
   isolarComunidade: c => comIsolar(c), abrirMetodo: (secao, el) => abrirMetodo(secao, el), abrirSpec: (slug, el) => openSpec(slug, el),
@@ -185,7 +153,7 @@ const ACOES_DO_NO = {
   mostrarNoMapa: n => {
     if (n.projeto && PJ_OFF.has(n.projeto)) pjToggle(n.projeto, true);
     gClearFilters();
-    if (gIsOrphanAdr(n) && !GF.orfaos){ GF.orfaos = true; gUI.orfBox.checked = true; gApply(0.3); }
+    if (gIsOrphanAdr(n) && !GF.orfaos){ GF.orfaos = true; gApply(0.3); }
     gSelect(n.id, {center:true});
   },
 };
@@ -198,121 +166,6 @@ function gPanelRender(){
 }
 
 /* ── cartões de métrica (clicáveis: recortam o mapa e listam) ── */
-function gTiles(){
-  const M = GR.metricas, C = M.componentes;
-  const fora = Math.max(0, G.nodes.length - (C.maior || 0));
-  const topHub = M.hubs.length ? G.byId.get(M.hubs[0].id) : null;
-  return [
-    {k:'orfaos', l:'Contexto órfão', v:M.orfaos.length, t:'Docs de contexto que nenhum outro doc aponta (fora o _INDEX)'},
-    {k:'adrs_nunca_citados', l:'ADRs nunca citados', v:M.adrs_nunca_citados.length, t:'Nenhum doc cita o ADR, nem por número'},
-    {k:'nao_resolvidas', l:'Referências não resolvidas', v:M.nao_resolvidas.length, t:'Links e caminhos que não viram doc do vault; o mapa mostra as origens'},
-    {k:'working', l:'Em construção', v:M.working.length, mark:h('span', {class:'sw round ringk'}), t:'status: working ou "EM CONSTRUÇÃO" no começo do doc'},
-    {k:'arquivados', l:'Arquivados', v:M.arquivados.total, mark:h('span', {class:'sw round hollowk'}), t:'status: arquivado — histórico, não contexto'},
-    {k:'ilhas', l:'Componentes', v:C.total, sub:nfmt(fora) + ' fora do principal', lt:'Fora do componente principal', t:'Grupos sem caminho entre si; o mapa mostra quem está fora do componente principal'},
-    {k:'hubs', l:'Maior hub (ligações)', v:topHub ? topHub.deg : 0, sub: topHub ? topHub.lab : '', lt:'Hubs — os ' + M.hubs.length + ' docs de contexto de maior grau', t:'Os 30 docs de contexto de maior grau (candidatos a quebrar se crescerem)'}
-  ];
-}
-function gKpisRender(){
-  const foco = gUI.kpis.contains(document.activeElement) ? document.activeElement.dataset.k : null;
-  gUI.kpis.replaceChildren(...gTiles().map(t => h('button', {type:'button', class:'kpi', 'data-k':t.k,
-      'aria-pressed':String(GF.conj === t.k), title:t.t, onclick: () => gSetConj(GF.conj === t.k ? '' : t.k)},
-    h('span', {class:'lbl'}, t.mark || null, t.l), h('span', {class:'val'}, nfmt(t.v)), t.sub ? h('span', {class:'sub'}, t.sub) : null)));
-  if (foco){ const b = gUI.kpis.querySelector('[data-k="' + foco + '"]'); if (b) b.focus({preventScroll:true}); }
-}
-function gSetConj(k){
-  GF.conj = k; GF.todosC = false;
-  gUI.kpis.querySelectorAll('.kpi').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
-  gConjRender(); gApply(0.3, true);
-}
-function docCell(id){
-  const n = G.byId.get(id);
-  return h('td', {class:'t'}, n ? grpSwatch(n) : null, ' ', nodeBtn(id), ' ', obsLink(id, n ? n.lab : id),
-    h('div', {class:'slug'}, id));
-}
-/* lista longa: 300 linhas e "Mostrar todos" (a escolha fica em GF[flag] e sobrevive a dados novos) */
-function limited(host, rows, LIM, flag, mkTable){
-  const all = GF[flag];
-  host.appendChild(mkTable(all ? rows : rows.slice(0, LIM)));
-  if (rows.length > LIM && !all)
-    host.appendChild(h('button', {type:'button', class:'btn', style:'margin-top:var(--spacing-sm)', onclick: () => { GF[flag] = true; limitedRedraw(flag); }}, 'Mostrar todos (' + nfmt(rows.length) + ')'));
-}
-function limitedRedraw(flag){ if (flag === 'todosT') gTableRender(); else if (flag === 'todosR') gRefsRender(); else gConjRender(); }
-function docTable(ids, cols){
-  const t = h('table', {class:'rows'});
-  t.appendChild(h('thead', null, h('tr', null, h('th', {scope:'col'}, 'Doc'), cols.map(c => h('th', {scope:'col', class: c.txt ? null : 'num'}, c.l)))));
-  const tb = h('tbody');
-  ids.forEach(id => { const n = G.byId.get(id); tb.appendChild(h('tr', null, docCell(id), cols.map(c => h('td', {class: c.txt ? null : 'num'}, n ? c.f(n) : '—')))); });
-  t.appendChild(tb);
-  return h('div', {class:'scroll-x'}, t);
-}
-const COL_IN = {l:'In', f:n => nfmt(n.grau_in)}, COL_OUT = {l:'Out', f:n => nfmt(n.grau_out)};
-const COL_PR = {l:'PageRank', f:n => fmtPr(n.pagerank)}, COL_TIPO = {l:'Tipo', txt:true, f:n => kindL(n)};
-const COL_GRAU = {l:'Grau', f:n => nfmt(n.deg)};
-function gConjRender(){
-  const c = gUI.conjCard;
-  c.replaceChildren();
-  if (!GF.conj){ c.hidden = true; return; }
-  c.hidden = false;
-  const t = gTiles().find(x => x.k === GF.conj);
-  const ids = gConjIds(GF.conj, G, GR.metricas);
-  c.appendChild(h('div', {class:'chart-head'}, h('div', null, h('h2', null, t.lt || t.l), h('div', {class:'sub'}, t.t + ' · ' + plural(ids.length, 'doc', 'docs') + ' no recorte do mapa')),
-    h('button', {type:'button', class:'btn', onclick: () => gSetConj('')}, 'Limpar recorte')));
-  const body = h('div');
-  c.appendChild(body);
-  if (!ids.length){ body.appendChild(h('p', {class:'empty'}, 'Nenhum doc nesta métrica.')); return; }
-  if (GF.conj === 'nao_resolvidas'){
-    body.appendChild(h('p', {class:'caption'}, 'O mapa mostra as ' + plural(ids.length, 'origem', 'origens') + '; a lista origem → alvo está em "Referências não resolvidas", abaixo. ',
-      h('button', {type:'button', class:'btn', onclick: () => gUI.refCard.scrollIntoView({block:'start', behavior: RM ? 'auto' : 'smooth'})}, 'Ir para a lista')));
-    return;
-  }
-  if (GF.conj === 'ilhas'){
-    const M = GR.metricas;
-    M.componentes.ilhas.forEach((isl, i) => { body.appendChild(h('div', {class:'isl'}, 'Ilha ' + (i + 1) + ' · ' + plural(isl.length, 'doc', 'docs'))); body.appendChild(docTable(isl, [COL_TIPO, COL_IN, COL_OUT])); });
-    const iso = G.nodes.filter(n => n.deg === 0).map(n => n.id);
-    if (iso.length){ body.appendChild(h('div', {class:'isl'}, 'Isolados (nenhum link, nem de ida nem de volta) · ' + nfmt(iso.length))); body.appendChild(docTable(iso, [COL_TIPO])); }
-    return;
-  }
-  const cols = GF.conj === 'hubs' ? [COL_GRAU, COL_IN, COL_OUT, COL_PR] : [COL_TIPO, COL_IN, COL_OUT, COL_PR];
-  limited(body, ids, 300, 'todosC', rows => docTable(rows, cols));
-}
-
-/* ── referências não resolvidas (origem → alvo), com filtro próprio ── */
-function gRefsRender(){
-  if (!gUI) return;
-  const all = GR.metricas.nao_resolvidas;
-  const words = GF.rq ? fold(GF.rq).split(/\s+/).filter(Boolean) : [];
-  const rows = words.length ? all.filter(r => { const hay = fold(r.origem + ' ' + r.alvo); return words.every(w => hay.includes(w)); }) : all;
-  gUI.refCount.textContent = nfmt(rows.length) + ' de ' + nfmt(all.length);
-  const host = gUI.refBody;
-  host.replaceChildren();
-  if (!rows.length){ host.appendChild(h('p', {class:'empty'}, all.length ? 'Nenhuma referência com esse filtro.' : 'Nenhuma referência não resolvida.')); return; }
-  limited(host, rows, 100, 'todosR', list => {
-    const t = h('table', {class:'rows'});
-    t.appendChild(h('thead', null, h('tr', null, h('th', {scope:'col'}, 'Origem'), h('th', {scope:'col'}, 'Alvo não resolvido'))));
-    const tb = h('tbody');
-    list.forEach(r => tb.appendChild(h('tr', null, docCell(r.origem), h('td', {class:'t'}, h('code', {class:'alvo'}, r.alvo)))));
-    t.appendChild(tb);
-    return h('div', {class:'scroll-x'}, t);
-  });
-}
-
-/* ── tabela do mapa (gêmea acessível do canvas): nós visíveis por PageRank ── */
-function gTableRender(){
-  if (!gUI || gUI.table.hidden) return;
-  const ids = gVN.slice().sort((a, b) => b.pagerank - a.pagerank).map(n => n.id);
-  gUI.table.replaceChildren();
-  if (!ids.length){ gUI.table.appendChild(h('p', {class:'empty'}, 'Nenhum nó no recorte.')); return; }
-  limited(gUI.table, ids, 100, 'todosT', rows => docTable(rows, [COL_TIPO, {l:'Área', txt:true, f:n => n.area}, COL_IN, COL_OUT, COL_PR]));
-}
-function gCountRender(){
-  if (!gUI) return;
-  const arestas = plural(gVL.length, 'aresta', 'arestas');
-  if (gRec){      // o que casou × vizinhos trazidos por "Incluir vizinhos do recorte"
-    const achados = gVN.reduce((c, n) => c + (gBase[n.i] ? 1 : 0), 0);
-    gUI.count.textContent = nfmt(achados) + (achados === 1 ? ' encontrado' : ' encontrados') + ' + ' + plural(gVN.length - achados, 'vizinho', 'vizinhos') +
-      ' · de ' + plural(G.nodes.length, 'nó', 'nós') + ' · ' + arestas;
-  } else gUI.count.textContent = nfmt(gVN.length) + ' de ' + plural(G.nodes.length, 'nó', 'nós') + ' · ' + arestas;
-}
 /* legenda do universo, no painel lateral: uma linha por projeto — olho (mostra/oculta), bolinha (a cor do projeto,
    clique para trocar), nome e quantas estrelas ele põe no mapa (o ADR que ninguém cita fica fora, como no mapa) */
 /* seções da lateral (Projetos, Comunidades, Pontes): colapsáveis e sempre fechadas quando a página monta; o que a
@@ -323,7 +176,7 @@ const ACOES_DA_LEGENDA = {
   corPor: v => corPor(v), isolarComunidade: c => comIsolar(c), revelar: n => gRevelar(n), abrirMetodo: (secao, el) => abrirMetodo(secao, el),
   filtro: (k, on) => {
     if (k === 'anexos'){ GF.anexos = on; prefSet('vault-panel:anexos', on ? 1 : 0); gApply(0.3, true); }
-    else if (k === 'orfaos'){ GF.orfaos = on; prefSet('vault-panel:adrs-orfaos', on ? 1 : 0); if (gUI && gUI.orfBox) gUI.orfBox.checked = on; gApply(0.3, true); }
+    else if (k === 'orfaos'){ GF.orfaos = on; prefSet('vault-panel:adrs-orfaos', on ? 1 : 0); gApply(0.3, true); }
     else { GF.cit = on; prefSet('vault-panel:citacoes', on ? 1 : 0); gApply(0.8, true); }
   },
 };
@@ -353,13 +206,7 @@ function cosLegend(){
   cfgRedesenha();
 }
 function gLegendRender(){
-  if (!gUI || !gUI.legend) return;
-  if (GR && GR.universo){ cosLegend(); return; }
-  const cnt = {}; G.nodes.forEach(n => { cnt[n.grp] = (cnt[n.grp] || 0) + 1; });
-  gUI.legend.replaceChildren(...GGROUPS.map(g => h('span', {title: g.d || null}, h('span', {class:'sw round', style:'background:' + g.c}), g.l, ' ', h('b', null, nfmt(cnt[g.k] || 0)))),
-    h('span', null, h('span', {class:'sw round ringk'}), 'em construção'),
-    h('span', null, h('span', {class:'sw round hollowk'}), 'arquivado (estrela apagada)'));
-  if (gRec) gUI.legend.appendChild(h('span', null, h('span', {class:'sw round', style:'background:var(--c-outros);opacity:.35'}), 'esmaecido = vizinho do recorte'));
+  if (gUI) cosLegend();
 }
 function gStateRender(){
   if (!gUI){ if (active === 'grafo') renderFoco(); return; }
@@ -370,38 +217,12 @@ function gStateRender(){
   } else if (GR_EST === 'erro' || GR_EST === 'indisponivel'){
     m.hidden = false; m.append(warnIcon(), h('span', null, (GR_MSG || 'falha ao recalcular') + ' — mantendo o grafo de ' + quando));
   } else m.hidden = true;
-  gTitleRender();
 }
 function hhmm(iso){ return iso ? br(iso.slice(0, 10)).slice(0, 5) + ' ' + iso.slice(11, 16) : '—'; }
-function gTitleRender(){
-  const M = GR.metricas;
-  let nSpec = 0, nAux = 0; G.nodes.forEach(n => { if (n.tk === 'spec') nSpec++; else if (n.tk === 'spec_aux') nAux++; });
-  gUI.title.replaceChildren(h('h2', null, 'Mapa do vault'),
-    h('div', {class:'sub'}, 'Cor = grupo do doc; tamanho = ' + (GF.pr ? 'PageRank' : 'grau') + '. Grafo de ' + hhmm(GR.gerado_em) + ' · ' +
-      plural(M.nos, 'nó', 'nós') + ' · ' + plural(M.arestas, 'aresta', 'arestas') + ' · ' + nfmt(M.contexto) + ' de contexto, ' +
-      plural(nSpec, 'spec', 'specs') + (nAux ? ' (+' + nfmt(nAux) + ' templates e auxiliares de 01_Specs)' : '') + ', ' + nfmt(M.adrs) + ' ADRs.'));
-}
-function tipoOpts(){
-  const c = {}; G.nodes.forEach(n => { c[n.tk] = (c[n.tk] || 0) + 1; });
-  return [{v:'', l:'Todos os tipos'}].concat(Object.keys(c).sort((a, b) => c[b] - c[a]).map(k => ({v:k, l:(KIND_L[k] || k) + ' (' + nfmt(c[k]) + ')'})));
-}
-function areaOpts(){
-  const c = {}; G.nodes.forEach(n => { c[n.area] = (c[n.area] || 0) + 1; });
-  return [{v:'', l:'Todas as áreas'}].concat(Object.keys(c).sort().map(k => ({v:k, l:k + ' (' + nfmt(c[k]) + ')'})));
-}
 /* tudo que depende do modelo do grafo (chamado ao montar e a cada versão nova) */
 function gFill(alpha){
-  fillSelect(gUI.tipo, tipoOpts(), GF.tipo);
-  fillSelect(gUI.area, areaOpts(), GF.area);
-  gKpisRender(); gLegendRender(); gStateRender();
-  gConjRender(); gRefsRender(); gPanelRender();
+  gLegendRender(); gStateRender(); gPanelRender();
   gApply(alpha, false);
-}
-function gSearchPick(){
-  if (!G) return;
-  let best = null;
-  G.nodes.forEach(n => { if (gBase[n.i] && gVis[n.i] && (!best || n.pagerank > best.pagerank)) best = n; });
-  if (best) gSelect(best.id, {center:true});
 }
 function gEmptyRender(host){
   const msg = GR_EST === 'indisponivel' || GR_EST === 'erro' ? (GR_MSG || 'Grafo indisponível.')
@@ -409,62 +230,13 @@ function gEmptyRender(host){
     : 'Recalculando o grafo… (a primeira montagem leva alguns segundos)';
   host.replaceChildren(h('div', {class:'card'}, h('h2', null, 'AI Second Brain'), h('p', {class:'empty'}, msg)));
 }
-/* o motor (renderGrafo) monta num contêiner oculto fora das abas: a aba Grafo adota só o mapa, os controles e o
-   painel do nó (renderFoco); métricas, tabela e referências do grafo 2D ficam montadas ali, sem aparecer */
-function gLegacyHost(){
-  let el = document.getElementById('g-motor');
-  if (!el){ el = h('div', {id:'g-motor', hidden:true}); document.body.appendChild(el); }
-  return el;
-}
 function renderGrafo(){
-  const host = gLegacyHost();
-  if (!GR){ gEmptyRender(host); return; }
+  if (!GR) return;
   if (!G) gBuild();
   if (!gUI){
-    host.replaceChildren();
     gUI = {};
-    gUI.kpis = h('div', {class:'kpis', role:'group', 'aria-label':'Métricas do grafo (clique para recortar o mapa e listar)'});
-    host.appendChild(gUI.kpis);
-    host.appendChild(h('details', {class:'method'},
-      h('summary', null, 'O que entra no grafo e como ler'),
-      h('ul', null,
-        h('li', null, 'Nós: todos os .md do vault, fora raw/, _inbox/, assets/, .obsidian/ e .trash/ (e das subpastas em VAULT_PANEL_EXCLUDE) — ',
-          'inclui 04_Anotações/, os .md soltos na raiz (CLAUDE.md, desenhos do Excalidraw) e os templates e subpastas de 01_Specs (em cinza, fora da contagem de specs) — ',
-          'mais a memória do agente (~/.claude/…/memory, fora do vault).'),
-        h('li', null, 'Arestas: [[wikilink]], [texto](caminho.md), `caminho.md` entre crases, "ADR-NNN" citado no texto e "- NNN" nos índices de memória.'),
-        h('li', null, 'PageRank: o quanto o doc é apontado por docs que também são apontados — centralidade. Grau = citações recebidas (in) + links para outros (out).'),
-        h('li', null, 'Mesmas regras de "python3 vault_graph.py" (relatório no terminal).'))));
-    const filt = h('div', {class:'filters'});
-    gUI.q = searchEl('Buscar doc (nome ou caminho)…', GF.q, v => { GF.q = v; gApply(0.3, true); });
-    gUI.q.addEventListener('keydown', e => {       // Enter: aplica o texto já (sem esperar o debounce) e seleciona
-      if (e.key !== 'Enter') return;
-      e.preventDefault();
-      if (GF.q !== gUI.q.value){ GF.q = gUI.q.value; gApply(0.3, true); }
-      gSearchPick();
-    });
-    filt.appendChild(gUI.q);
-    gUI.tipo = selectEl('Tipo de doc', [], GF.tipo, v => { GF.tipo = v; gApply(0.3, true); });
-    gUI.area = selectEl('Área', [], GF.area, v => { GF.area = v; gApply(0.3, true); });
-    filt.appendChild(gUI.tipo); filt.appendChild(gUI.area);
-    const chk = (label, key, fn) => { const i = h('input', {type:'checkbox', onchange: e => { GF[key] = e.target.checked; fn(); }}); i.checked = GF[key]; return [h('label', {class:'chk'}, i, label), i]; };
-    const [l1] = chk('Incluir vizinhos do recorte', 'viz', () => gApply(0.3, true));
-    const [l2, i2] = chk('Incluir ADRs órfãos', 'orfaos', () => gApply(0.3, true));
-    const [l3] = chk('Tamanho por PageRank', 'pr', () => { G.nodes.forEach(n => { n.r = gRadius(n, G); }); gTitleRender(); gKick(0.15); cosRequest(); });
-    gUI.orfBox = i2;
-    filt.append(l1, l2, l3);
-    gUI.count = h('span', {class:'count', 'aria-live':'polite'});
-    filt.appendChild(gUI.count);
-    host.appendChild(filt);
-    const card = h('div', {class:'card'});
-    gUI.card = card;
-    gUI.title = h('div');
-    gUI.tbtn = h('button', {type:'button', class:'btn', 'aria-expanded':'false'}, 'Ver como tabela');
-    card.appendChild(h('div', {class:'chart-head'}, gUI.title, gUI.tbtn));
-    gUI.legend = h('div', {class:'legend'});
-    card.appendChild(gUI.legend);
-    const lay = h('div', {class:'glayout'});
     gUI.wrap = h('div', {class:'gwrap'});
-    gUI.canvas = h('canvas', {role:'img', 'aria-label':'Mapa de força do vault: cada nó é um doc e cada aresta um link. "Ver como tabela" e as listas abaixo trazem os mesmos dados.'});
+    gUI.canvas = h('canvas', {role:'img', 'aria-label':'Mapa de força do vault: cada nó é um doc e cada aresta um link. A busca da lateral encontra qualquer doc do mapa e o painel de detalhe lista as ligações dele.'});
     gUI.msg = h('div', {class:'gmsg', hidden:true, role:'status'});
     gUI.dica = criarDica(GTOUCH);
     gUI.alvo = criarAlvo();
@@ -496,26 +268,6 @@ function renderGrafo(){
     gUI.wrap.append(gUI.canvas, gUI.msg, gUI.dica.el, gUI.tools, gUI.force, gUI.alvo.el, gUI.iso);
     gUI.wrap.classList.toggle('cfg-aberta', cfgAberto);
     gUI.panel = h('aside', {class:'gpanel', 'aria-label':'Detalhe do nó selecionado'});
-    lay.append(gUI.wrap, gUI.panel);
-    card.appendChild(lay);
-    gUI.table = h('div', {hidden:true, style:'margin-top:var(--spacing-md)'});
-    gUI.tbtn.addEventListener('click', () => { const open = gUI.table.hidden; gUI.table.hidden = !open; gUI.tbtn.setAttribute('aria-expanded', String(open)); gUI.tbtn.textContent = open ? 'Ocultar tabela' : 'Ver como tabela'; gTableRender(); });
-    card.appendChild(gUI.table);
-    host.appendChild(card);
-    gUI.conjCard = h('div', {class:'card', hidden:true});
-    host.appendChild(gUI.conjCard);
-    const rc = h('div', {class:'card'});
-    gUI.refCard = rc;
-    rc.appendChild(h('div', {class:'chart-head'}, h('div', null, h('h2', null, 'Referências não resolvidas'),
-      h('div', {class:'sub'}, 'Links e caminhos que não viram doc do vault: mistura link quebrado real com referência a arquivo do repo ou de outro vault — confira os que deviam ser docs daqui.'))));
-    const rf = h('div', {class:'filters', style:'margin:var(--spacing-sm) 0'});
-    rf.appendChild(searchEl('Filtrar por origem ou alvo…', GF.rq, v => { GF.rq = v; GF.todosR = false; gRefsRender(); }));
-    gUI.refCount = h('span', {class:'count'});
-    rf.appendChild(gUI.refCount);
-    rc.appendChild(rf);
-    gUI.refBody = h('div');
-    rc.appendChild(gUI.refBody);
-    host.appendChild(rc);
     iniciarCanvas(gUI.canvas, gUI.wrap);
     gFill(1);
   } else gPanelRender();     // o botão "Ver andamento da spec" depende do status, que pode ter mudado com a aba oculta
@@ -567,7 +319,7 @@ function gRevelar(n){
   if (!gVis[n.i]){
     if (ISO.length) ISO.length = 0;
     if (n.projeto && PJ_OFF.has(n.projeto)){ PJ_OFF.delete(n.projeto); pjSave(); }
-    if (gIsOrphanAdr(n) && !GF.orfaos){ GF.orfaos = true; prefSet('vault-panel:adrs-orfaos', 1); if (gUI.orfBox) gUI.orfBox.checked = true; }
+    if (gIsOrphanAdr(n) && !GF.orfaos){ GF.orfaos = true; prefSet('vault-panel:adrs-orfaos', 1); }
     if (n.tipo === 'anexo' && !GF.anexos){ GF.anexos = true; prefSet('vault-panel:anexos', 1); }
     if (GF.q || GF.tipo || GF.area || GF.conj) gClearFilters(); else gApply(0.3, true);
     setAutoFit(false);
@@ -807,7 +559,7 @@ liveRegistrar({
 });
 registrarMotor({
   abaAberta: () => active === 'grafo',
-  aoRecortar: () => { cfgRedesenha(); gCountRender(); gLegendRender(); gTableRender(); gIsoRender(); },
+  aoRecortar: () => { cfgRedesenha(); gLegendRender(); gIsoRender(); },
   selecionar: id => gSelect(id), fixar: pinToggle, dica: () => { if (gUI) gUI.dica.mostrar(); }, alvoDeSoltar: st => { if (gUI) gUI.alvo.estado(st); }, sobreOAlvo: src => !!(gUI && gUI.alvo.sobre(src)), isolar: gIsoPush,
 });
 if (GR) gBuild();
