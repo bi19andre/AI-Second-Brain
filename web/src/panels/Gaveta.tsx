@@ -12,6 +12,7 @@ import { ADR, D, HOJE, NOTA, SPEC } from '../data/status'
 import { addD, br, brc, ds, pd } from '../lib/datas'
 import { obsHref, notaRel } from '../lib/obsidian'
 import { cleanMd, nfmt, plural, shortTitle } from '../lib/texto'
+import { IndicadorAoVivo } from './AoVivo'
 import { ST_LEGEND, stm } from '../ui/status'
 import { hideTip, leaveTip, showTip } from '../ui/tooltip'
 import { Amostra, Icone, LinkObsidian, montarIlha, Seg, Selo, type Ilha } from './comum'
@@ -76,15 +77,13 @@ export function fecharGaveta(silent = false): void {
 }
 /** slug da spec na gaveta aberta (null: fechada ou no Método) */
 export function specDaGaveta(): string | null { return aberta ? aberta.spec : null }
-/** o indicador ao vivo no topo da gaveta (o cabeçalho da página fica sob o scrim); quem o preenche é o modo ao vivo */
-export function liveDaGaveta(): HTMLElement | null { return host ? host.querySelector<HTMLElement>('.drawer .drhead .live') : null }
 
 function Moldura({ classe, rotulo, aoVivo, children }: { classe?: string; rotulo: string; aoVivo?: boolean; children: ReactNode }) {
   return <>
     <div className="scrim" onClick={() => fecharGaveta()} />
     <aside className={'drawer' + (classe ? ' ' + classe : '')} role="dialog" aria-modal="true" aria-labelledby={rotulo}>
       <div className="drhead">
-        {aoVivo ? <span className="live" aria-live="off" /> : null}
+        {aoVivo ? <IndicadorAoVivo /> : null}
         <button type="button" className="btn close" onClick={() => fecharGaveta()}><Icone nome="x" />Fechar</button>
       </div>
       {children}

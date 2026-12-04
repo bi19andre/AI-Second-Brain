@@ -7,12 +7,11 @@ import '../ui/controls';
 import { br } from '../lib/datas';
 import { nfmt, plural, debounce } from '../lib/texto';
 // Dados e modo ao vivo (etapa 4c): bindings vivos, trocados só pelos setters dos módulos.
-import { SERVIDO, LIVE } from '../data/boot';
+import { LIVE } from '../data/boot';
 import { D, ADR, setStatus } from '../data/status';
 import { GR, GR_EST, GR_MSG, setGrafo, specGid } from '../data/grafo';
 import { PROJ, BASE_PROJ, setProj } from '../data/projeto';
-import { conexao as liveConn, ultimoAviso as lastV, ultimoContato as lastMsg, registrar as liveRegistrar,
-  iniciar as liveIniciar, buscar as liveFetch, ocupado as liveOcupado } from '../data/aoVivo';
+import { registrar as liveRegistrar, iniciar as liveIniciar, buscar as liveFetch } from '../data/aoVivo';
 // Grafo (etapa 4d.1–2): configuração, modelo e recorte, forças, fixados.
 import { prefSet } from '../lib/prefs';
 import { GF } from '../graph/config';
@@ -23,11 +22,14 @@ import { PIN, pinSave } from '../graph/fixados';
 import '../lib/obsidian';
 import { ilhaDeNotas, ilhaDeAdrs, ilhaDeLinha, ilhaDeSpecs, ilhaDoNo, ilhaDaLegenda, ilhaDasConfiguracoes, ilhaDasFerramentas, ilhaDoIsolamento, ilhaDaBusca } from '../panels/ilhas';
 import { criarDica, criarAlvo } from '../panels/sobreOMapa';
+import { montarCabecalho, medirCabecalho } from '../panels/Cabecalho';
+import { montarIndicadorAoVivo, avisarAoVivo, piscarAoVivo } from '../panels/AoVivo';
+import { definirEngrenagem, engSync } from '../panels/engrenagem';
 import { TELA } from '../ui/tela';
 import '../lib/pacote';
 import { comNome } from '../graph/comunidades';
 import { montarMenuDeTema } from '../panels/Tema';
-import { abrirSpec as abrirSpecNaGaveta, abrirMetodo as abrirMetodoNaGaveta, fecharGaveta, specDaGaveta, liveDaGaveta } from '../panels/Gaveta';
+import { abrirSpec as abrirSpecNaGaveta, abrirMetodo as abrirMetodoNaGaveta, fecharGaveta, specDaGaveta } from '../panels/Gaveta';
 // Motor do mapa (etapa 4d.3): estado, recorte aplicado, simulação, zoom, arraste e ponteiro.
 import { GTOUCH, RM, G, gSim, gSel, gVis, gVN, gVL, ISO, setAutoFit, selecionarNo, tamanhoInicial, gBuild, gApply, forcasDaVista, gKick, gPause, gResume, gSize, iniciarCanvas, registrarMotor } from '../graph/motor';
 // Universo 3D e cores dos projetos (etapa 4d.4): o desenho, o laço de quadros, o ponteiro na tela girada e o enquadramento.
@@ -51,7 +53,6 @@ function openSpec(slug, opener, keep){
   const gid = specGid(slug);
   abrirSpecNaGaveta(slug, opener || null, {aoVivo: LIVE,
     verNoGrafo: G && G.byId.has(gid) ? () => { fecharGaveta(true); show('grafo'); gSelect(gid, {center:true}); } : null}, !!keep);
-  if (LIVE && specDaGaveta()) liveRender();
 }
 function abrirMetodo(secao, opener){
   const M = (GR && GR.metricas) || {}, C = M.comunidades || [], PT = M.pontes || [];
@@ -340,8 +341,9 @@ function renderFoco(){
     const gear = h('button', {type:'button', class:'marca__botao', 'aria-label':'Configurações', title:'Configurações do grafo: filtros, tela e forças',
       'aria-controls':'g-config', 'aria-expanded':'false', onclick: () => { if (gUI && gUI.cfgSet) gUI.cfgSet(gUI.force.hidden); }}, gsvg);
     const head = h('div', {class:'fhead marca'}, h1, gear);
-    fUI = {col:col, head:head, h1:h1, htxt:htxt, gear:gear, gsvg:gsvg, sub:h('p', {class:'fsub'}), busca:h('div', {class:'fbusca', role:'search'}), leg:h('div', {class:'lg'}), map:h('div', {class:'fmap'})};
+    fUI = {col:col, head:head, gear:gear, sub:h('p', {class:'fsub'}), busca:h('div', {class:'fbusca', role:'search'}), leg:h('div', {class:'lg'}), map:h('div', {class:'fmap'})};
     ilhaDaBusca(fUI.busca)(n => gRevelar(n));
+    definirEngrenagem({h1, texto: htxt, icone: gsvg});
     definirHostDaPaleta(fUI.map);   // o tema pode mudar os tokens de cor no contêiner do mapa
     col.append(head, fUI.sub, fUI.busca, fUI.leg);
     document.getElementById('p-grafo').replaceChildren(h('div', {id:'foco', class: TELA.recolhida ? 'recolhida' : null}, col, fUI.map));
@@ -398,140 +400,20 @@ function show(id){
   try { history.replaceState(null, '', '#' + id); } catch (e) {}
 }
 addEventListener('hashchange', () => { const id = (location.hash || '').slice(1); if (id && id !== active) show(id); });
-const foot = document.getElementById('foot');
-/* título = seletor de projeto (ao vivo): specs, ADRs e anotações do projeto escolhido; o grafo segue o vault inteiro */
-const projSel = document.getElementById('proj');
-function projFill(){
-  const lista = D.projetos && D.projetos.length ? D.projetos : [D.projeto || ''], cur = D.projeto || BASE_PROJ;
-  projSel.replaceChildren(...lista.map(p => h('option', {value:p, selected: p === cur || null}, p)));
-  projSel.value = cur;
-  projSel.disabled = !SERVIDO || lista.length < 2;
-  document.title = 'Andamento do ' + cur;
-}
-projSel.addEventListener('change', () => {
-  setProj(projSel.value);
-  liveFetch('s', true);
-});
-function drawChrome(){
-  projFill();
-  const R = D.resumo, gen = D.gerado_em || '';
-  document.getElementById('lead').textContent =
-    nfmt(R.specs_abertas) + ' specs abertas · ' + nfmt(R.specs_arquivadas) + ' arquivadas · ' + nfmt(R.adrs_total) + ' ADRs · ' +
-    plural(R.notas_total, 'anotação', 'anotações') + (R.notas_pendencias ? ' (+' + plural(R.notas_pendencias, 'marcador', 'marcadores') + ' de pendências)' : '') +
-    ' — gerado em ' + br(gen.slice(0, 10)) + ' às ' + gen.slice(11, 16);
-  foot.replaceChildren();
-  foot.appendChild(h('p', null, 'Gerado em ' + br(gen.slice(0, 10)) + ' às ' + gen.slice(11, 16) + ' (' + D.fuso + ') em ' +
-    String(D.tempo_s).replace('.', ',') + ' s' + (D.com_historico ? '' : ' · sem histórico git (modo --no-history)') + '.'));
-  if (R.git_erros && R.git_erros.length)
-    foot.appendChild(h('p', null, h('b', null, 'Atenção: '), R.git_erros.length + ' chamada(s) ao git falharam e o histórico está incompleto (' +
-      R.git_erros.slice(0, 3).join(' · ') + ').'));
-  foot.appendChild(h('p', null, 'Fontes: ', h('code', null, D.fontes.vault), ' (01_Specs, 00_Context/_INDEX.md, 02_Memory/ADR-*, 02_Memory/_inbox, 04_Anotações)',
-    D.com_historico ? [' · histórico das specs: ', h('code', null, D.fontes.historico_specs), ' e ', h('code', null, D.fontes.historico_vault),
-      ' · notas já consolidadas: ', h('code', null, D.fontes.inbox_git)]
-      : ' · sem histórico git (só o projeto principal tem a cópia do vault no repo)',
-    ' · grafo: ', h('code', null, 'vault_graph.py'), '.'));
-  foot.appendChild(h('p', null, 'Ao vivo: ', h('code', null, './vault-panel.sh open'), ' (servidor local em 127.0.0.1, atualiza sozinho). Retrato: ',
-    h('code', null, 'python3 vault_status.py'), ' na raiz de ', h('code', null, D.fontes.repo),
-    ' (', h('code', null, '--no-history'), ' e ', h('code', null, '--no-graph'), ' = modos rápidos; ', h('code', null, '--json CAMINHO'), ' exporta o modelo de dados).'));
-}
+/* cabeçalho (seletor de projeto e resumo) e rodapé: panels/Cabecalho.tsx */
+const cabecalho = montarCabecalho(p => { setProj(p); liveFetch('s', true); });
+function drawChrome(){ cabecalho(); }
 
 /* ════════════════ ao vivo (servidor local, SSE) × retrato (arquivo) ════════════════ */
 const liveEl = document.getElementById('live');
 const liveHome = liveEl.parentNode;
+montarIndicadorAoVivo(liveEl);   // panels/AoVivo.tsx: o mesmo indicador vai no topo da gaveta da spec
 /* o indicador ao vivo fica no cabeçalho; na aba Grafo (sem cabeçalho), no topo da coluna das specs */
 function placeLive(){
   const dest = active === 'grafo' && fUI ? fUI.map : liveHome;   // aba Grafo: sobre o mapa, canto inferior direito
   if (liveEl.parentNode !== dest) dest.appendChild(liveEl);
 }
-/* engrenagem do cabeçalho = indicador de ocupado, cópia do TituloDaEngrenagem do geomarketing do bi19
-   (app/geo/web/src/painel/TituloDaEngrenagem.tsx + puxarTitulo.ts): gira no sentido horário e enrola uma linha
-   invisível que puxa o título até ele sumir atrás dela, letra por letra; sumida a última, inverte e devolve. Ocupado
-   acabou no meio: inverte de onde está (nunca salta). Movimento reduzido: parada. Ocupado = buscando dados, grafo
-   montando ou recalculando, ou sem contato com o servidor */
-const ENG = {p:{avanco:0, sentido:0}, raf:null, oc:false, perc:0};
-const ENG_PERNA_MS = 1200, ENG_CARRETEL_PX = 8, ENG_SUMICO = 0.3;   // perna = puxar ou devolver; sumiço = fração do ícone
-function engOcupado(){
-  return !!(liveOcupado() || GR_EST === 'pendente' || GR_EST === 'recalculando' || (LIVE && liveConn !== 'ao-vivo'));
-}
-function engProximo(a, dt, oc){
-  let avanco = a.avanco, sentido = a.sentido;
-  if (sentido === 0){ if (!oc) return a; sentido = 1; }
-  if (sentido === 1 && !oc) sentido = -1;          // interrompido: devolve de onde está
-  avanco += sentido * dt / ENG_PERNA_MS;
-  if (avanco >= 1) return {avanco:1, sentido:-1};  // sumiu a última letra: inverte
-  if (avanco <= 0) return {avanco:0, sentido: oc ? 1 : 0};
-  return {avanco, sentido};
-}
-function engSync(){
-  ENG.oc = engOcupado();
-  if (!fUI || !fUI.h1) return;
-  const h1 = fUI.h1, span = fUI.htxt, svg = fUI.gsvg;
-  h1.setAttribute('aria-busy', String(ENG.oc));
-  if (!ENG.oc || ENG.raf !== null || RM || !h1.getClientRects().length) return;   // lateral oculta: liga quando voltar
-  const ic = svg.getBoundingClientRect(), sumico = ic.left + ic.width * ENG_SUMICO;
-  ENG.perc = Math.max(0, sumico - span.getBoundingClientRect().left);
-  h1.style.clipPath = 'inset(-4px ' + (-(sumico - h1.getBoundingClientRect().right)) + 'px -4px 0)';
-  let antes = performance.now();
-  const passo = agora => {
-    const dt = Math.min(agora - antes, 50);   // aba em segundo plano não dá salto
-    antes = agora;
-    ENG.p = engProximo(ENG.p, dt, ENG.oc);
-    const a = ENG.p.avanco, d = a * a * (3 - 2 * a) * ENG.perc;   // partida e chegada suaves
-    span.style.transform = 'translateX(' + d + 'px)';
-    svg.style.transform = 'rotate(' + (d / ENG_CARRETEL_PX * 180 / Math.PI) + 'deg)';
-    if (ENG.p.sentido === 0){ ENG.raf = null; span.style.transform = svg.style.transform = h1.style.clipPath = ''; return; }
-    ENG.raf = requestAnimationFrame(passo);
-  };
-  ENG.raf = requestAnimationFrame(passo);
-}
-let flashT = null;
-function agoTxt(iso){
-  const sec = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
-  if (!isFinite(sec)) return '';
-  if (sec < 60) return 'há ' + sec + ' s';
-  const m = Math.floor(sec / 60);
-  if (m < 60) return 'há ' + m + ' min';
-  const hh = Math.floor(m / 60);
-  return 'há ' + hh + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
-}
-/* estado do indicador (cabeçalho e topo da gaveta): "atualizado há Xs" enquanto a mudança é recente;
-   depois "sem mudanças há X" — reconstrução que não mudou nada não gera versão, e o servidor segue conferindo */
-function liveState(){
-  const gen = D.gerado_em || '';
-  const quando = br(gen.slice(0, 10)) + ' ' + gen.slice(11, 19);
-  if (!LIVE)
-    return {cls:'off', title:'Retrato (arquivo estático): os dados são de ' + br(gen.slice(0, 10)) + ' ' + gen.slice(11, 16) +
-      '. Para o painel ao vivo, rode na raiz do repo: ./vault-panel.sh open',
-      kids: () => [h('span', null, 'retrato de ' + br(gen.slice(0, 10)) + ' ' + gen.slice(11, 16) + ' — para ao vivo: ', h('code', null, './vault-panel.sh open'))]};
-  if (liveConn === 'ao-vivo'){
-    const erro = lastV && lastV.status_erro;
-    const idade = (Date.now() - Date.parse(gen)) / 1000;
-    const contato = lastMsg ? Math.max(0, Math.round((Date.now() - lastMsg) / 1000)) : null;
-    const txt = erro ? 'ao vivo · falha ao atualizar' : 'ao vivo · ' + (idade < 60 ? 'atualizado ' : 'sem mudanças ') + agoTxt(gen);
-    return {cls: erro ? 'wait' : 'on',
-      title: (erro ? 'A última reconstrução falhou (' + erro + ') — o painel mostra os dados anteriores; veja ./vault-panel.sh status. ' : '') +
-        'Última mudança nos dados: ' + quando + '. O servidor local confere o vault a cada 2 s (varredura completa a cada 60 s)' +
-        (contato != null ? '; último contato há ' + contato + ' s.' : '.'),
-      kids: () => [h('span', null, txt)]};
-  }
-  return {cls:'wait', title:'Sem contato com o servidor local; tentando de novo. Para subir: ./vault-panel.sh start',
-    kids: () => [h('span', null, liveConn === 'conectando' ? 'conectando…' : 'reconectando…')]};
-}
-function liveRender(){
-  const st = liveState();
-  for (const el of [liveEl, liveDaGaveta()]){
-    if (!el) continue;
-    el.className = 'live ' + st.cls + (flashT ? ' flash' : '');
-    el.title = st.title;
-    el.replaceChildren(h('span', {class:'ld', 'aria-hidden':'true'}), ...st.kids());
-  }
-  engSync();
-}
-function liveFlash(){
-  clearTimeout(flashT);
-  flashT = setTimeout(() => { flashT = null; liveEl.classList.remove('flash'); const d = liveDaGaveta(); if (d) d.classList.remove('flash'); }, 1400);
-  liveEl.classList.add('flash'); const d = liveDaGaveta(); if (d) d.classList.add('flash');
-}
+function liveRender(){ avisarAoVivo(); engSync(); }
 /* dados novos: troca D e redesenha preservando aba, filtros, busca, ordenação, gaveta aberta e rolagem */
 function applyStatus(nd){
   const sy = PANEL.scrollTop;
@@ -542,18 +424,11 @@ function applyStatus(nd){
   if (dsl) openSpec(dsl, null, true);
   PANEL.scrollTop = sy;
 }
-/* altura do cabeçalho sticky → --hdr-h (scroll-margin dos saltos por scrollIntoView); 0 quando ele é estático (celular) */
-const hdrEl = document.querySelector('header.top');
-function hdrMeasure(){
-  const sticky = getComputedStyle(hdrEl).position === 'sticky';
-  document.documentElement.style.setProperty('--hdr-h', (sticky ? Math.ceil(hdrEl.getBoundingClientRect().height) : 0) + 'px');
-}
-if (typeof ResizeObserver === 'function') new ResizeObserver(hdrMeasure).observe(hdrEl);
 liveRegistrar({
   aplicarStatus: applyStatus,
   aplicarGrafo: applyGraph,
   estadoDoGrafoMudou: () => { if (GR) gStateRender(); else if (active === 'grafo') renderFoco(); },
-  piscar: k => { if (k === 's' || active === 'grafo') liveFlash(); },
+  piscar: k => { if (k === 's' || active === 'grafo') piscarAoVivo(); },
   mudou: liveRender,
   ocupacaoMudou: engSync,
 });
@@ -565,10 +440,10 @@ registrarMotor({
 if (GR) gBuild();
 drawChrome();
 liveRender();
-hdrMeasure();
+medirCabecalho();
 if (LIVE) liveIniciar();
 addEventListener('resize', debounce(() => {
-  hdrMeasure();
+  medirCabecalho();
   if (active === 'grafo'){ gSize(); cosRequest(); }
 }, 160));
 show((location.hash || '').slice(1) || 'grafo');
