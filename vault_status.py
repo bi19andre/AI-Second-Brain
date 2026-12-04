@@ -1418,7 +1418,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Second Brain</title>
-<script>(function(){var d=document.documentElement,t='escuro',x;try{t=localStorage.getItem('vault-panel:tema')||'escuro';x=localStorage.getItem('vault-panel:textura:'+t)}catch(e){}if(/^(claro|planta|nevoa)$/.test(t))d.dataset.tema=t;else t='escuro';if(!/^(quadriculado|grade|pontos|diagonais|linho|granulado|liso)$/.test(x||''))x={escuro:'liso',claro:'quadriculado',planta:'quadriculado',nevoa:'pontos'}[t];d.dataset.textura=x})()</script>
+<script>(function(){var d=document.documentElement,t='escuro',x;try{t=localStorage.getItem('vault-panel:tema')||'escuro';x=localStorage.getItem('vault-panel:textura:'+t)}catch(e){}if(/^(claro|planta|nevoa|grafite)$/.test(t))d.dataset.tema=t;else t='escuro';if(!/^(quadriculado|grade|pontos|diagonais|linho|granulado|liso)$/.test(x||''))x={escuro:'liso',claro:'quadriculado',planta:'quadriculado',nevoa:'pontos',grafite:'liso'}[t];d.dataset.textura=x})()</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,__FAVICON__">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <style>
@@ -1776,8 +1776,8 @@ a.obs.txt:hover{background:var(--btn-hover)}
 .nlist .m{color:var(--muted);font-variant-numeric:tabular-nums;font-size:var(--fs-micro);flex:none}
 .hints{margin:var(--spacing-sm) 0 0;padding-left:var(--spacing-lg);color:var(--ink-2);font-size:var(--fs-caption)}
 .hints li{margin:var(--spacing-xs) 0}
-/* ── temas: Noite (padrão, sem atributo) · Papel · Planta · Névoa — todos da paleta da marca (Dynamic Urban e a escala
-   azul-acinzentada do tokens.json do bi19). Fora do Noite, o grafo é desenhado plano (sem brilho) com o canvas
+/* ── temas: Noite (padrão, sem atributo) · Papel · Planta · Névoa — da paleta da marca (Dynamic Urban e a escala
+   azul-acinzentada do tokens.json do bi19) — e Grafite (degradê cinza pedido pelo usuário, fora da paleta). Fora do Noite, o grafo é desenhado plano (sem brilho) com o canvas
    transparente sobre o fundo do tema (--tema-fundo) com a textura escolhida (--trama), preso à janela ── */
 /* claros (Papel e Névoa): cartões brancos com sombra curta, texto em tinta (ink 16:1 no branco; ink-muted ≥ 7,3:1 no fundo) */
 html:is([data-tema="claro"],[data-tema="nevoa"]){
@@ -1812,6 +1812,16 @@ html[data-tema="planta"]{
   --bi19-line:rgba(236,240,241,0.18); --bi19-line-strong:rgba(236,240,241,0.34);
   --gfhead-bg:color-mix(in srgb,#2C3E50 94%,transparent);
   --tema-fundo:#2C3E50; --tema-traco:var(--bi19-text)}
+/* Grafite: degradê de grafite (#232526 → #414345, da esquerda para a direita) no fundo da página e do mapa; as partes
+   sólidas (coluna, cartões, caixas sobre o mapa, halo dos rótulos) na cor mais escura dele; a moldura e o menu ficam
+   como no Planta (claros, legíveis); texto Soft Gray (≥ 7:1
+   também no lado claro do degradê) */
+html[data-tema="grafite"]{
+  --bi19-panel:#232526; --bi19-surface:#232526; --bi19-surface-2:#323435;
+  --bi19-text:#ECF0F1; --bi19-text-soft:#DBE5EF;
+  --bi19-line:rgba(236,240,241,0.18); --bi19-line-strong:rgba(236,240,241,0.34);
+  --gfhead-bg:color-mix(in srgb,#232526 94%,transparent);
+  --tema-fundo:#232526; --tema-traco:var(--bi19-text); --tema-degrade:linear-gradient(to right,#232526,#414345)}
 /* ── texturas (o padrão sobre o fundo), independentes do tema: o catálogo do app bi19 (wallpapers.ts: Grade, Pontos,
    Diagonais, Linho, Papel) + o quadriculado do site. Sem cor própria: tinta com alfa no claro, branco com alfa no escuro
    (--tex-rgb do tema). As mesmas variáveis servem à página (html[data-textura]) e à amostra do menu ([data-x]) ── */
@@ -1836,6 +1846,8 @@ html[data-textura="liso"],[data-x="liso"]{--trama:none; --trama-size:auto; --tra
 /* fundo da página: cor do tema + textura, um só, preso à janela (painel e cabeçalho fixo alinham a trama) */
 html[data-tema] :is(#panel,header.top){background-color:var(--tema-fundo)}
 html[data-textura] :is(#panel,header.top){background-image:var(--trama);background-size:var(--trama-size);background-position:var(--trama-pos);background-attachment:fixed}
+/* tema com degradê: a textura por cima, o degradê embaixo, os dois presos à janela */
+html[data-tema="grafite"] :is(#panel,header.top){background-image:var(--trama),var(--tema-degrade);background-size:var(--trama-size),100% 100%;background-position:var(--trama-pos),0 0}
 /* no Noite o céu do canvas cobre o fundo: a textura vai por cima do mapa, sem pegar o ponteiro */
 html:not([data-tema]) #foco .gwrap::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
   background-image:var(--trama);background-size:var(--trama-size);background-position:var(--trama-pos);background-attachment:fixed}
@@ -1846,7 +1858,7 @@ html[data-tema] #foco .fmap{
   --space-0:var(--tema-fundo); --space-1:var(--tema-fundo);
   --pontos-bg:var(--tema-fundo); --pontos-edge:var(--tema-traco); --star-core:var(--tema-traco)}
 html:is([data-tema="claro"],[data-tema="nevoa"]) #foco .fmap{--surface:var(--bi19-surface); --surface-2:var(--bi19-surface-2); --hover:rgba(23,33,43,0.06)}
-html[data-tema="planta"] #foco .fmap{--surface:var(--bi19-surface); --surface-2:var(--bi19-surface-2); --hover:rgba(236,240,241,0.07)}
+html:is([data-tema="planta"],[data-tema="grafite"]) #foco .fmap{--surface:var(--bi19-surface); --surface-2:var(--bi19-surface-2); --hover:rgba(236,240,241,0.07)}
 /* nos claros, controle direto sobre o fundo vira branco com sombra curta; dentro de painel branco, volta ao surface-2 */
 html:is([data-tema="claro"],[data-tema="nevoa"]) :where(input[type="search"],input[type="text"],select,.seg,.btn:not(.primary)){background:var(--surface);box-shadow:var(--shadow-card)}
 html:is([data-tema="claro"],[data-tema="nevoa"]) :where(.gforce,.gpanel,.card,.drawer,.giso) :where(input[type="search"],input[type="text"],select,.seg,.btn:not(.primary)){background:var(--surface-2);box-shadow:none}
@@ -1854,7 +1866,8 @@ html[data-tema] .ptitle select{background:transparent;box-shadow:none}
 html[data-tema] .ptitle select:hover{background:var(--surface)}
 /* menu de temas (pé do menu lateral): amostra = fundo do tema com o ponto na cor do traço */
 :root{--tsw-escuro:#010205; --tsw-escuro-p:#F39C12; --tsw-claro:#F3F1EC; --tsw-claro-p:#17212B;
-  --tsw-planta:#2C3E50; --tsw-planta-p:#ECF0F1; --tsw-nevoa:#ECF0F1; --tsw-nevoa-p:#2C3E50}
+  --tsw-planta:#2C3E50; --tsw-planta-p:#ECF0F1; --tsw-nevoa:#ECF0F1; --tsw-nevoa-p:#2C3E50;
+  --tsw-grafite:linear-gradient(to right,#232526,#414345); --tsw-grafite-p:#ECF0F1}
 .tmenu{position:fixed;z-index:50;left:calc(var(--bi19-rail-w) + var(--spacing-xs));bottom:var(--bi19-frame-gap);padding:var(--spacing-sm);display:flex;align-items:flex-start;gap:var(--spacing-md);background:var(--surface);color:var(--ink);border-radius:var(--radius-md);box-shadow:var(--shadow)}
 .tmgrp{display:flex;flex-direction:column;gap:var(--spacing-2xs);min-width:11rem}
 .tmgrp h3{margin:0 0 var(--spacing-2xs);padding:0 var(--spacing-sm);font-size:var(--fs-caption);font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:var(--ink-2);line-height:1.3}
@@ -1869,6 +1882,7 @@ html[data-tema] .ptitle select:hover{background:var(--surface)}
 .tsw[data-t="escuro"]{--tsw-f:var(--tsw-escuro);--tsw-p:var(--tsw-escuro-p)}
 .tsw[data-t="claro"]{--tsw-f:var(--tsw-claro);--tsw-p:var(--tsw-claro-p)}
 .tsw[data-t="planta"]{--tsw-f:var(--tsw-planta);--tsw-p:var(--tsw-planta-p)}
+.tsw[data-t="grafite"]{--tsw-f:var(--tsw-grafite);--tsw-p:var(--tsw-grafite-p)}
 .tsw[data-t="nevoa"]{--tsw-f:var(--tsw-nevoa);--tsw-p:var(--tsw-nevoa-p)}
 /* troca de tema no pé do menu */
 .rail .tema{margin-top:auto}
@@ -1881,6 +1895,34 @@ code.alvo{font-family:var(--mono);font-size:var(--fs-caption);color:var(--ink-2)
 .fhead{display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-sm);flex-wrap:wrap}
 .fhead h1{font-size:var(--fs-h3);margin:0}
 .fsub{margin:0;font-size:var(--fs-caption);color:var(--ink-2)}
+/* cabeçalho da lateral = linha da marca da plataforma bi19 (app/bi: BuilderBrandRow, no desenho do cabeçalho do
+   geomarketing): o nome à direita em caixa alta pequena e espaçada, em ink, e logo depois a engrenagem das
+   Configurações, que também é o indicador de ocupado (engSync) */
+.fhead.marca{flex-wrap:nowrap;justify-content:flex-end;gap:var(--spacing-md)}
+.fhead .marca__titulo{flex:1;min-width:0;margin:0;font-size:0.6875rem;font-weight:700;letter-spacing:0.12em;line-height:1.3;text-transform:uppercase;text-align:right;color:var(--ink)}
+.marca__texto{display:inline-block;white-space:nowrap;will-change:transform}
+.marca__engrenagem{display:block;transform-origin:50% 50%}
+.marca__botao{flex:none;width:2.25rem;height:2.25rem;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:var(--radius-md);background:none;color:var(--ink);cursor:pointer}
+.marca__botao:hover,.marca__botao[aria-expanded="true"]{background:var(--surface-2);border-color:var(--border)}
+.marca__botao:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+/* reserva sobre o mapa: só com a lateral recolhida ou em tela cheia (a engrenagem do cabeçalho some junto com ela) */
+.gtools .gcfg-reserva{display:none}
+#foco.recolhida .gtools .gcfg-reserva,html.tela-cheia .gtools .gcfg-reserva{display:inline-flex}
+/* indicador ao vivo sobre o mapa: canto inferior direito, fundo semitransparente; abaixo do quadrado de isolar
+   (.gdrop) e à esquerda das configurações quando elas estão abertas */
+#foco .fmap>.live{position:absolute;right:var(--spacing-md);bottom:var(--spacing-md);z-index:1;max-width:calc(100% - 2 * var(--spacing-md));background:color-mix(in srgb,var(--surface-2) 62%,transparent)}
+#foco .fmap>.live.flash{background:color-mix(in srgb,var(--surface-2) 62%,var(--bi19-accent) 16%)}
+#foco .fmap:has(.gwrap.cfg-aberta)>.live{right:calc(22rem + 2 * var(--spacing-md));max-width:calc(100% - 22rem - 3 * var(--spacing-md))}
+/* seções da lateral colapsáveis (sempre montam fechadas): o título vira o botão, a seta gira */
+.lgtoggle{appearance:none;border:0;background:none;padding:0;margin:0;display:inline-flex;align-items:center;gap:var(--spacing-sm);font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;border-radius:var(--radius-md)}
+.lgtoggle:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.lgtoggle .ico{font-size:1rem;transition:transform .15s ease}
+.lgsec:not(.aberta) .lgtoggle .ico{transform:rotate(-90deg)}
+.lgsec:not(.aberta) .lgacts{display:none}
+.lgsec:not(.aberta) .lghead{margin-bottom:0}
+.lgcorpo{display:flex;flex-direction:column;gap:var(--spacing-2xs)}
+.lgcorpo[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.lgtoggle .ico{transition:none}}
 .fcol>*{flex:0 0 auto}
 .fcol input[type="search"]{flex:0 0 auto;width:100%;max-width:none}
 .fgrp h2{display:flex;align-items:center;gap:var(--spacing-sm);font-size:var(--fs-caption);font-weight:600;text-transform:uppercase;letter-spacing:0.12em;color:var(--ink-2);margin:var(--spacing-sm) 0}
@@ -2100,6 +2142,7 @@ function sv(tag, attrs){
 /* ── ícones: Lucide (os mesmos do react-icons/lu do app do bi19; ISC), traço 1,75, tamanho 1em ── */
 const LU = {"list-checks":[["path",{"d":"m3 17 2 2 4-4"}],["path",{"d":"m3 7 2 2 4-4"}],["path",{"d":"M13 6h8"}],["path",{"d":"M13 12h8"}],["path",{"d":"M13 18h8"}]],"chart-gantt":[["path",{"d":"M10 6h8"}],["path",{"d":"M12 16h6"}],["path",{"d":"M3 3v16a2 2 0 0 0 2 2h16"}],["path",{"d":"M8 11h7"}]],"scroll-text":[["path",{"d":"M15 12h-5"}],["path",{"d":"M15 8h-5"}],["path",{"d":"M19 17V5a2 2 0 0 0-2-2H4"}],["path",{"d":"M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"}]],"notebook-pen":[["path",{"d":"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"}],["path",{"d":"M2 6h4"}],["path",{"d":"M2 10h4"}],["path",{"d":"M2 14h4"}],["path",{"d":"M2 18h4"}],["path",{"d":"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"}]],"orbit":[["circle",{"cx":"12","cy":"12","r":"3"}],["circle",{"cx":"19","cy":"5","r":"2"}],["circle",{"cx":"5","cy":"19","r":"2"}],["path",{"d":"M10.4 21.9a10 10 0 0 0 9.941-15.416"}],["path",{"d":"M13.5 2.1a10 10 0 0 0-9.841 15.416"}]],"x":[["path",{"d":"M18 6 6 18"}],["path",{"d":"m6 6 12 12"}]],"arrow-up-right":[["path",{"d":"M7 7h10v10"}],["path",{"d":"M7 17 17 7"}]],"plus":[["path",{"d":"M5 12h14"}],["path",{"d":"M12 5v14"}]],"minus":[["path",{"d":"M5 12h14"}]],"scan":[["path",{"d":"M3 7V5a2 2 0 0 1 2-2h2"}],["path",{"d":"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{"d":"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{"d":"M7 21H5a2 2 0 0 1-2-2v-2"}]],"shuffle":[["path",{"d":"m18 14 4 4-4 4"}],["path",{"d":"m18 2 4 4-4 4"}],["path",{"d":"M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"}],["path",{"d":"M2 6h1.972a4 4 0 0 1 3.6 2.2"}],["path",{"d":"M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"}]],"triangle-alert":[["path",{"d":"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"}],["path",{"d":"M12 9v4"}],["path",{"d":"M12 17h.01"}]],"external-link":[["path",{"d":"M15 3h6v6"}],["path",{"d":"M10 14 21 3"}],["path",{"d":"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"}]],"search":[["circle",{"cx":"11","cy":"11","r":"8"}],["path",{"d":"m21 21-4.3-4.3"}]],"palette":[["circle",{"cx":"13.5","cy":"6.5","r":".5","fill":"currentColor"}],["circle",{"cx":"17.5","cy":"10.5","r":".5","fill":"currentColor"}],["circle",{"cx":"8.5","cy":"7.5","r":".5","fill":"currentColor"}],["circle",{"cx":"6.5","cy":"12.5","r":".5","fill":"currentColor"}],["path",{"d":"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"}]],"arrow-up":[["path",{"d":"m5 12 7-7 7 7"}],["path",{"d":"M12 19V5"}]],"arrow-down":[["path",{"d":"M12 5v14"}],["path",{"d":"m19 12-7 7-7-7"}]],"trash2":[["path",{"d":"M3 6h18"}],["path",{"d":"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"}],["path",{"d":"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"}],["line",{"x1":"10","x2":"10","y1":"11","y2":"17"}],["line",{"x1":"14","x2":"14","y1":"11","y2":"17"}]],"rotate-ccw":[["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}]],"eye":[["path",{"d":"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"}],["circle",{"cx":"12","cy":"12","r":"3"}]],"eye-off":[["path",{"d":"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"}],["path",{"d":"M14.084 14.158a3 3 0 0 1-4.242-4.242"}],["path",{"d":"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"}],["path",{"d":"m2 2 20 20"}]],"square-kanban":[["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M8 7v7"}],["path",{"d":"M12 7v4"}],["path",{"d":"M16 7v9"}]],"table":[["path",{"d":"M12 3v18"}],["rect",{"width":"18","height":"18","x":"3","y":"3","rx":"2"}],["path",{"d":"M3 9h18"}],["path",{"d":"M3 15h18"}]],"chart-column":[["path",{"d":"M3 3v16a2 2 0 0 0 2 2h16"}],["path",{"d":"M18 17V9"}],["path",{"d":"M13 17V5"}],["path",{"d":"M8 17v-3"}]],"chart-line":[["path",{"d":"M3 3v16a2 2 0 0 0 2 2h16"}],["path",{"d":"m19 9-5 5-4-4-3 3"}]],"calendar-days":[["path",{"d":"M8 2v4"}],["path",{"d":"M16 2v4"}],["rect",{"width":"18","height":"18","x":"3","y":"4","rx":"2"}],["path",{"d":"M3 10h18"}],["path",{"d":"M8 14h.01"}],["path",{"d":"M12 14h.01"}],["path",{"d":"M16 14h.01"}],["path",{"d":"M8 18h.01"}],["path",{"d":"M12 18h.01"}],["path",{"d":"M16 18h.01"}]],"sliders-horizontal":[["line",{"x1":"21","x2":"14","y1":"4","y2":"4"}],["line",{"x1":"10","x2":"3","y1":"4","y2":"4"}],["line",{"x1":"21","x2":"12","y1":"12","y2":"12"}],["line",{"x1":"8","x2":"3","y1":"12","y2":"12"}],["line",{"x1":"21","x2":"16","y1":"20","y2":"20"}],["line",{"x1":"12","x2":"3","y1":"20","y2":"20"}],["line",{"x1":"14","x2":"14","y1":"2","y2":"6"}],["line",{"x1":"8","x2":"8","y1":"10","y2":"14"}],["line",{"x1":"16","x2":"16","y1":"18","y2":"22"}]]};
 LU['arrow-left'] = [['path', {d:'m12 19-7-7 7-7'}], ['path', {d:'M19 12H5'}]];
+LU['chevron-down'] = [['path', {d:'m6 9 6 6 6-6'}]];
 LU['focus'] = [['circle', {cx:'12', cy:'12', r:'3'}], ['path', {d:'M3 7V5a2 2 0 0 1 2-2h2'}], ['path', {d:'M17 3h2a2 2 0 0 1 2 2v2'}],
   ['path', {d:'M21 17v2a2 2 0 0 1-2 2h-2'}], ['path', {d:'M7 21H5a2 2 0 0 1-2-2v-2'}]];
 LU['panel-left-close'] = [['rect', {x:'3', y:'3', width:'18', height:'18', rx:'2'}], ['path', {d:'M9 3v18'}], ['path', {d:'m16 15-3-3 3-3'}]];
@@ -3362,6 +3405,8 @@ const GF = {q:'', tipo:'', area:'', conj:'', viz:true, orfaos:prefGet('vault-pan
             /* tela: aparência (estrelas = universo com brilho, o padrão; pontos = círculos sólidos como o Obsidian),
                tamanho dos nós e grossura das ligações (multiplicadores; 1 = o desenho de sempre) */
             apar: (() => { try { return localStorage.getItem('vault-panel:aparencia') === 'pontos' ? 'pontos' : 'estrelas'; } catch (e) { return 'estrelas'; } })(),
+            /* vista: livre (a física do Obsidian) ou camadas (anéis concêntricos por tipo de doc, ver CAMADAS) */
+            vista: (() => { try { return localStorage.getItem('vault-panel:vista') === 'camadas' ? 'camadas' : 'livre'; } catch (e) { return 'livre'; } })(),
             tam:prefGetF('vault-panel:tamanho-nos', 1, 0.3, 4), gross:prefGetF('vault-panel:grossura-links', 1, 0.2, 5),
             /* rótulos do universo: nenhum · só no foco (hover/seleção e vizinhos) · principais (os mais centrais que
                cabem, mais com o zoom); tamanho do texto em px */
@@ -3388,6 +3433,70 @@ function gTk(n){
   return /^01_Specs\/[^/]+\.md$/.test(n.id) && n.id !== '01_Specs/_template.md' ? 'spec' : 'spec_aux';
 }
 function kindL(n){ return KIND_L[n.tk] || n.tk; }
+/* vista Camadas: anéis concêntricos, de dentro para fora. Contexto = o grupo de cor "Contexto" (00_Context e
+   glossário); Memória = ADRs, o resto de 02_Memory e a memória do agente; QA = 03_QA; Outros = o que sobra (anexos
+   inclusive) */
+const CAMADAS = [{l:'Specs'}, {l:'Contexto'}, {l:'Memória'}, {l:'QA'}, {l:'Outros'}];
+function gCamada(n){
+  if (n.tipo === 'spec') return 0;
+  if (GKIND[n.tipo] === 'ctx') return 1;
+  if (n.tipo === 'adr' || n.tipo === 'memoria') return 2;
+  if (/(^|\/)03_QA\//.test(n.id)) return 3;
+  return 4;
+}
+function gEmCamadas(){ return FOCO && GF.vista === 'camadas'; }
+/* anéis da vista Camadas sobre os nós visíveis: área de cada anel ∝ número de docs dele (a densidade do disco livre),
+   folga CAM_GAP entre anéis; camada vazia não ocupa lugar. Cada doc ganha um raio-alvo estável dentro do seu anel
+   (sorteio uniforme em área), que a força radial persegue: o anel enche por inteiro em vez de virar um círculo fino */
+const CAM_K = 28, CAM_GAP = 36;
+let CAM = [];
+function gCamadasCalc(){
+  const cnt = CAMADAS.map(() => 0);
+  for (const n of gVN) cnt[n.cam]++;
+  let rin = 0;
+  CAM = CAMADAS.map((c, k) => {
+    if (!cnt[k]) return {l: c.l, n: 0, rin, rout: rin};
+    const a = k && rin ? rin + CAM_GAP : rin, b = Math.sqrt(a * a + CAM_K * CAM_K * cnt[k]);
+    rin = b;
+    return {l: c.l, n: cnt[k], rin: a, rout: b};
+  });
+  for (const n of gVN){
+    const c = CAM[n.cam], u = cosHash(n.id, 91);
+    n.camR = Math.sqrt(c.rin * c.rin + u * (c.rout * c.rout - c.rin * c.rin));
+  }
+}
+function gCentroStr(){ return gEmCamadas() ? 0 : GF.cent * CEN_K; }
+/* parede dos anéis: a repulsão de milhares de docs vence qualquer força radial, então o limite é duro — se o passo
+   levaria o doc para fora do seu anel, a velocidade é cortada para ele parar na borda (o d3 faz assim na colisão) */
+function gParedeCamadas(){
+  let nodes = [];
+  const f = () => {
+    for (const n of nodes){
+      if (n.fx != null) continue;
+      const c = CAM[n.cam];
+      if (!c) continue;
+      const px = n.x + n.vx, py = n.y + n.vy, r = Math.hypot(px, py);
+      if (r >= c.rin && r <= c.rout) continue;
+      const t = r < c.rin ? c.rin + 1 : c.rout - 1;
+      let ux = px / r, uy = py / r;
+      if (!(r > 1e-6)){ const a = cosHash(n.id, 93) * 6.2832; ux = Math.cos(a); uy = Math.sin(a); }
+      n.vx = ux * t - n.x; n.vy = uy * t - n.y;
+    }
+  };
+  f.initialize = ns => { nodes = ns; };
+  return f;
+}
+/* liga/desliga a força das camadas na simulação (o centro do Obsidian sai: a força radial já segura o disco) */
+function gVistaForcas(){
+  if (!gSim) return;
+  gSim.force('x').strength(gCentroStr()); gSim.force('y').strength(gCentroStr());
+  const cam = gEmCamadas();
+  gSim.force('cam', cam ? d3.forceRadial(n => n.camR || 0, 0, 0).strength(0.3) : null);
+  /* repulsão de alcance curto nas camadas: a de alcance infinito soma a pressão do disco inteiro e empurra cada anel
+     contra a borda de fora; na vista livre ela continua sem limite (o disco do Obsidian) */
+  gSim.force('charge').distanceMax(cam ? 160 : Infinity);
+  gSim.force('parede', cam ? gParedeCamadas() : null);
+}
 /* tela de toque sem mouse: um dedo rola a página, dois movem/dão zoom no mapa (mesma media query do CSS) */
 const GTOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches;
 const PRF = new Intl.NumberFormat('pt-BR', {minimumFractionDigits:4, maximumFractionDigits:4});
@@ -3417,6 +3526,7 @@ function gBuild(){
     const tk = gTk(n);
     const node = Object.assign({}, n, {i, tk, grp: tk === 'spec_aux' ? 'mem' : (GKIND[n.tipo] || 'mem'), deg: n.grau_in + n.grau_out,
       lab: n.rotulo, _hay: fold(n.rotulo + ' ' + n.id)});
+    node.cam = gCamada(node);
     if (o && o.x != null){ node.x = o.x; node.y = o.y; }
     return node;
   });
@@ -3530,10 +3640,12 @@ function gApply(alpha, fit){
   const r = gCompute(); gVis = r.vis; gBase = r.base; gRec = r.recorte && GF.viz;
   gVN = G.nodes.filter(n => gVis[n.i]);
   gVL = G.links.filter(l => gVis[l.source.i] && gVis[l.target.i] && (GF.cit || l.ex));   // citação só com o interruptor
-  if (FOCO){   /* universo: sem ligação VISÍVEL = órfão → anel em volta do núcleo (como no Obsidian), fora da física */
-    const lk = new Uint8Array(G.nodes.length);
+  if (FOCO){   /* universo: sem ligação VISÍVEL = órfão → anel em volta do núcleo (como no Obsidian), fora da física;
+                 na vista Camadas não há anel de órfãos: cada doc fica no anel da sua camada */
+    const lk = new Uint8Array(G.nodes.length), cam = gEmCamadas();
     for (const l of gVL){ lk[l.source.i] = 1; lk[l.target.i] = 1; }
-    G.nodes.forEach(n => { n.orf = !!gVis[n.i] && !lk[n.i]; });
+    G.nodes.forEach(n => { n.orf = !cam && !!gVis[n.i] && !lk[n.i]; });
+    if (cam) gCamadasCalc();
   }
   for (const n of G.nodes) n.vd = 0;                  // ligações visíveis por nó (força de cada ligação: linkStr)
   for (const l of gVL){ l.source.vd++; l.target.vd++; }
@@ -3834,10 +3946,11 @@ function gCanvasInit(){
   gSim = d3.forceSimulation([])
     .force('link', d3.forceLink([]).distance(GF.ld).strength(linkStr))
     .force('charge', d3.forceManyBody().strength(-GF.rep * REP_K).theta(0.9))   // sem alcance máximo: o grupo grande abre em disco, como no Obsidian
-    .force('x', d3.forceX(0).strength(GF.cent * CEN_K)).force('y', d3.forceY(0).strength(GF.cent * CEN_K))
+    .force('x', d3.forceX(0).strength(gCentroStr())).force('y', d3.forceY(0).strength(gCentroStr()))
     .velocityDecay(0.55).alphaDecay(0.028)
     .on('tick', gDraw)
     .on('end', () => { if (gAutoFit){ gAutoFit = false; gFit(); } });
+  gVistaForcas();
   gSim.stop();
   gZoom = d3.zoom().scaleExtent([0.05, 8])
     /* rolagem sozinha continua rolando a página; Ctrl/⌘ + rolagem ou pinça dão zoom. No toque (GTOUCH), um dedo
@@ -4119,6 +4232,22 @@ function gCountRender(){
 }
 /* legenda do universo, no painel lateral: uma linha por projeto — olho (mostra/oculta), bolinha (a cor do projeto,
    clique para trocar), nome e quantas estrelas ele põe no mapa (o ADR que ninguém cita fica fora, como no mapa) */
+/* seções da lateral (Projetos, Comunidades, Pontes): colapsáveis e sempre fechadas quando a página monta; o que a
+   pessoa abre fica aberto nesta visita (a legenda é redesenhada a cada mudança e não pode fechar sozinha) */
+const LG_ABERTA = new Set();
+function lgSecao(id, titulo, cnt, acts){
+  const aberta = LG_ABERTA.has(id), cid = 'lg-' + id;
+  const corpo = h('div', {class:'lgcorpo', id:cid, hidden: !aberta || null});
+  const sec = h('section', {class:'lgsec' + (aberta ? ' aberta' : ''), 'aria-label':titulo});
+  const bt = h('button', {type:'button', class:'lgtoggle', 'aria-expanded':String(aberta), 'aria-controls':cid, 'data-f':'s:' + id,
+    onclick: () => {
+      const on = !LG_ABERTA.has(id);
+      if (on) LG_ABERTA.add(id); else LG_ABERTA.delete(id);
+      corpo.hidden = !on; sec.classList.toggle('aberta', on); bt.setAttribute('aria-expanded', String(on));
+    }}, ico('chevron-down'), titulo, cnt != null ? h('span', {class:'cnt'}, cnt) : null);
+  sec.append(h('div', {class:'lghead'}, h('h2', null, bt), acts || null), corpo);
+  return {sec, corpo};
+}
 function cosLegend(){
   if (!fUI || !fUI.leg || !G) return;
   const L = fUI.leg, FL = gUI && gUI.filt, ae = document.activeElement;
@@ -4128,13 +4257,12 @@ function cosLegend(){
   G.nodes.forEach(n => { if (n.projeto && (GF.orfaos || !gIsOrphanAdr(n)) && (GF.anexos || n.tipo !== 'anexo')) cp.set(n.projeto, (cp.get(n.projeto) || 0) + 1); });
   fUI.sub.textContent = plural(gVN.length, 'estrela', 'estrelas') + ' no mapa · ' + plural(gVL.length, 'ligação', 'ligações');
   const pj = pjLista(), pOff = pj.filter(x => PJ_OFF.has(x.p)).length;
-  const sec = h('section', {class:'lgsec', 'aria-label':'Projetos'});
-  sec.appendChild(h('div', {class:'lghead'},
-    h('h2', null, 'Projetos', h('span', {class:'cnt'}, nfmt(pj.length - pOff) + ' de ' + nfmt(pj.length))),
+  const sP = lgSecao('projetos', 'Projetos', nfmt(pj.length - pOff) + ' de ' + nfmt(pj.length),
     h('span', {class:'lgacts'},
       pOff ? h('button', {type:'button', class:'btn', 'data-f':'p-todos', onclick: pjTodos}, 'Mostrar todos') : null,
       Object.keys(PC).length ? h('button', {type:'button', class:'btn', 'data-f':'c-padrao', title:'Volta às cores padrão de todos os projetos',
-        onclick: pcRestaurar}, ico('rotate-ccw'), 'Cores padrão') : null)));
+        onclick: pcRestaurar}, ico('rotate-ccw'), 'Cores padrão') : null));
+  const sec = sP.corpo;
   pj.forEach(x => {
     const on = !PJ_OFF.has(x.p), nome = pjNome(x.p);
     const row = h('div', {class:'lgrow' + (on ? '' : ' off'),
@@ -4171,13 +4299,12 @@ function cosLegend(){
   sec2.appendChild(tg('o:cit', GF.cit, 'Citações (ADR-NNN, caminhos em crase)', nCit,
     'Ligações que o Obsidian não desenha: "ADR-1234" no texto, caminho entre crases e os índices de memória. Desligadas, o mapa fica como o do Obsidian',
     on => { GF.cit = on; prefSet('vault-panel:citacoes', on ? 1 : 0); gApply(0.8, true); }));
-  L.append(sec);
+  L.append(sP.sec);
   const M = GR.metricas;
   if (M.comunidades && M.comunidades.length){
-    const sc = h('section', {class:'lgsec', 'aria-label':'Comunidades'});
-    sc.appendChild(h('div', {class:'lghead'},
-      h('h2', null, 'Comunidades', h('span', {class:'cnt'}, nfmt(M.comunidades.length))),
-      h('span', {class:'lgacts'}, seg('Cor por', [{v:'projeto', l:'Projeto'}, {v:'comunidade', l:'Comunidade'}], GF.cor, corPor))));
+    const sC = lgSecao('comunidades', 'Comunidades', nfmt(M.comunidades.length),
+      h('span', {class:'lgacts'}, seg('Cor por', [{v:'projeto', l:'Projeto'}, {v:'comunidade', l:'Comunidade'}], GF.cor, corPor)));
+    const sc = sC.corpo;
     sc.appendChild(h('p', {class:'lgnota'}, 'Grupos que o grafo forma sozinho pelas ligações (Louvain). Clique numa para ver só ela. ', metodoLink('comunidades')));
     M.comunidades.slice(0, 12).forEach(x => {
       const on = GF.com === x.id;
@@ -4187,11 +4314,10 @@ function cosLegend(){
     });
     if (GF.com != null) sc.appendChild(h('button', {type:'button', class:'btn lgvolta', 'data-f':'k-todas', onclick: () => comIsolar(GF.com)},
       ico('arrow-left'), 'Mapa inteiro'));
-    L.append(sc);
+    L.append(sC.sec);
   }
   if (M.pontes && M.pontes.length){
-    const sp = h('section', {class:'lgsec', 'aria-label':'Pontes'});
-    sp.appendChild(h('div', {class:'lghead'}, h('h2', null, 'Pontes')));
+    const sPo = lgSecao('pontes', 'Pontes', null, null), sp = sPo.corpo;
     sp.appendChild(h('p', {class:'lgnota'}, 'Docs cujas ligações se espalham por mais comunidades: costuram assuntos. ', metodoLink('pontes')));
     M.pontes.slice(0, 8).forEach(x => {
       const n = G.byId.get(x.id);
@@ -4199,7 +4325,7 @@ function cosLegend(){
       sp.appendChild(h('button', {type:'button', class:'lgrow lgcom', 'data-f':'b:' + x.id, title:n.id, onclick: () => gRevelar(n)},
         grpSwatch(n), h('span', {class:'lgn'}, n.lab), h('b', {title:'comunidades diferentes entre os vizinhos'}, nfmt(x.comunidades))));
     });
-    L.append(sp);
+    L.append(sPo.sec);
   }
   if (FL) FL.replaceChildren(sec2);
   if (fk){
@@ -4263,7 +4389,7 @@ function gEmptyRender(host){
   const msg = GR_EST === 'indisponivel' || GR_EST === 'erro' ? (GR_MSG || 'Grafo indisponível.')
     : GR_EST === 'ausente' ? 'Este retrato foi gerado sem o grafo (--no-graph). Rode "python3 vault_status.py" sem --no-graph, ou abra o painel ao vivo: ./vault-panel.sh open'
     : 'Recalculando o grafo… (a primeira montagem leva alguns segundos)';
-  host.replaceChildren(h('div', {class:'card'}, h('h2', null, 'Grafo do vault'), h('p', {class:'empty'}, msg)));
+  host.replaceChildren(h('div', {class:'card'}, h('h2', null, 'AI Second Brain'), h('p', {class:'empty'}, msg)));
 }
 /* o motor (renderGrafo) monta num contêiner oculto fora das abas: a aba Grafo adota só o mapa, os controles e o
    painel do nó (renderFoco); métricas, tabela e referências do grafo 2D ficam montadas ali, sem aparecer */
@@ -4345,7 +4471,7 @@ function renderGrafo(){
       if (!gSim) return;
       gSim.force('link').distance(GF.ld).strength(linkStr);
       gSim.force('charge').strength(-GF.rep * REP_K);
-      gSim.force('x').strength(GF.cent * CEN_K); gSim.force('y').strength(GF.cent * CEN_K);
+      gSim.force('x').strength(gCentroStr()); gSim.force('y').strength(gCentroStr());
       if (FOCO){ COS.n = 0; cosRequest(); }
       gKick(0.5);           // sem gAutoFit: o reenquadramento devolvia o grafo ao mesmo tamanho e a mudança sumia
     }, 120);
@@ -4364,19 +4490,25 @@ function renderGrafo(){
       try { const v = localStorage.getItem('vault-panel:config-aberta'); return v == null ? !matchMedia('(max-width: 760px)').matches : v === '1'; }
       catch (e) { return true; }
     })();
-    const cfgBtn = h('button', {type:'button', class:'btn', 'aria-controls':'g-config', 'aria-expanded':String(cfgAberto),
-      title:'Configurações do grafo: filtros, tela e forças'}, ico('sliders-horizontal'), 'Configurar');
+    /* quem abre as configurações é a engrenagem do cabeçalho da lateral (fUI.gear); sobre o mapa fica só a reserva,
+       visível com a lateral recolhida ou em tela cheia (CSS .gcfg-reserva) */
+    const cfgBtn = h('button', {type:'button', class:'btn ic gcfg-reserva', 'aria-controls':'g-config', 'aria-expanded':String(cfgAberto),
+      title:'Configurações do grafo: filtros, tela e forças', 'aria-label':'Configurações'}, ico('sliders-horizontal'));
+    const gear = fUI && fUI.gear;
+    if (gear) gear.setAttribute('aria-expanded', String(cfgAberto));
     const cfgSet = open => {
       gUI.force.hidden = !open; cfgBtn.setAttribute('aria-expanded', String(open));
+      if (gear) gear.setAttribute('aria-expanded', String(open));
       gUI.wrap.classList.toggle('cfg-aberta', open);   // aberta: os botões sobre o grafo saem
       try { localStorage.setItem('vault-panel:config-aberta', open ? '1' : '0'); } catch (e) {}
       if (open) gUI.force.querySelector('.gfhead .btn').focus({preventScroll:true});
-      else cfgBtn.focus({preventScroll:true});
+      else (gear && gear.getClientRects().length ? gear : cfgBtn).focus({preventScroll:true});
     };
     cfgBtn.addEventListener('click', () => cfgSet(gUI.force.hidden));
     tools.appendChild(cfgBtn);
     tools.appendChild(gUI.cheia = h('button', {type:'button', class:'btn ic', onclick: () => telaCheia(!TELA.cheia)}));
     telaBotoes();
+    gUI.cfgSet = cfgSet;
     gUI.force = h('div', {class:'gforce', id:'g-config', role:'region', 'aria-label':'Configurações do grafo', hidden: !cfgAberto || null},
       h('div', {class:'gfhead'}, h('h2', null, 'Configurações'),
         h('button', {type:'button', class:'btn ic', title:'Minimizar', 'aria-label':'Minimizar as configurações', onclick: () => cfgSet(false)}, ico('minus'))),
@@ -4627,7 +4759,9 @@ function cosStats(){
     v += e; d2.push(e);
   }
   d2.sort((a, b) => a - b);
-  COS.cx = cx; COS.cy = cy; COS.R = Math.max(60, Math.sqrt(v / c));
+  if (gEmCamadas()){ COS.cx = 0; COS.cy = 0; }   // camadas: o giro é em torno do centro dos anéis
+  else { COS.cx = cx; COS.cy = cy; }
+  COS.R = Math.max(60, Math.sqrt(v / c));
   COS.R98 = Math.sqrt(d2[Math.floor((d2.length - 1) * 0.95)] || 0);   // borda do núcleo, 95 % (os satélites distantes não empurram o anel)
 }
 function cosRequest(){ COS.dirty = true; if (!COS.raf) COS.raf = requestAnimationFrame(cosFrame); }
@@ -4648,7 +4782,7 @@ function cosFrame(now){
 }
 document.addEventListener('visibilitychange', () => { if (active === 'grafo' && !document.hidden) cosRequest(); });
 function cosRender(t){
-  const ctx = gCtx, P = cosPalette(), k = gTf.k, dpr = gDpr, PONTOS = GF.apar === 'pontos', CLARO = temaPlano(), LISO = PONTOS || CLARO;   // CLARO = tema plano (Papel, Planta, Névoa)
+  const ctx = gCtx, P = cosPalette(), k = gTf.k, dpr = gDpr, PONTOS = GF.apar === 'pontos', CLARO = temaPlano(), LISO = PONTOS || CLARO;   // CLARO = tema plano (Papel, Planta, Névoa, Grafite)
   if (!(COS.n++ % 20)) cosStats();
   const R = COS.R, cx = COS.cx, cy = COS.cy, TAU = 6.2832;
   /* movimento: giro NO PLANO DA TELA (galáxia vista de cima, 1 volta a cada 5 min) + BALANÇO 3D LIMITADO — inclina até
@@ -4658,7 +4792,7 @@ function cosRender(t){
   COS.th = th;
   const ct = Math.cos(th), st = Math.sin(th), cyw = Math.cos(yaw), syw = Math.sin(yaw), cpt = Math.cos(pitch), spt = Math.sin(pitch);
   const breathe = 1 + 0.024 * Math.sin(t * TAU / 9);
-  const depth = R * 0.95, D = R * 3.2;
+  const depth = R * 0.95, D = R * 3.2, CAMV = gEmCamadas();
   /* anel dos órfãos: logo além da borda do núcleo */
   const Rcore = COS.R98 || R * 2.2;
   const Rh = COS.Rh = Rcore * 1.12 + 16;   // anel logo além da borda, como no Obsidian
@@ -4676,7 +4810,7 @@ function cosRender(t){
       n.tw = 0.8 + 0.2 * Math.sin(t * w.f3 + w.p * 2.1);
       continue;
     }
-    let ox = n.x - cx, oy = n.y - cy, oz = (n.z3 || 0) * depth;
+    let ox = n.x - cx, oy = n.y - cy, oz = CAMV ? 0 : (n.z3 || 0) * depth;   // camadas: disco plano, senão a profundidade embaralha os anéis
     const dx = ox * breathe + w.amp * Math.sin(t * w.f1 + w.p);
     const dy = oy * breathe + w.amp * Math.cos(t * w.f2 + w.p * 1.3);
     const dz = oz * breathe;
@@ -4699,6 +4833,7 @@ function cosRender(t){
   else if (LISO){ ctx.globalAlpha = 1; ctx.fillStyle = P.flat; ctx.fillRect(0, 0, gCv.width, gCv.height); }   // fundo liso
   else { ctx.globalAlpha = Math.min(1, 0.45 + 0.55 * LUZ); ctx.drawImage(cosSky(), 0, 0); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (CAMV) cosAneis(ctx, P, {cx, cy, k, ct, st, cyw, syw, cpt, spt, breathe, D});
   const selN = gSel ? G.byId.get(gSel) : null;
   let focus = gHover || (gSelDim ? selN : null);
   if (focus && (!gVis[focus.i] || focus.px == null)) focus = null;
@@ -4803,6 +4938,44 @@ function cosRender(t){
    sem foco: os mais centrais por PageRank — 25 no enquadramento, mais conforme o zoom. Grade de ocupação: rótulo
    que encostaria noutro já posto não é desenhado (sem amontoado) */
 let cosGrid = null, cosNb = {id:null, v:null, list:[]};
+/* vista Camadas: a borda de cada anel (tracejada, na cor das ligações) passa pelo mesmo giro/balanço das estrelas;
+   o nome e a contagem da camada ficam no alto do anel, logo dentro da borda de fora */
+function cosAneis(ctx, P, T){
+  const TAU = 6.2832, proj = (x, y) => {
+    const dx = x * T.breathe, dy = y * T.breathe;
+    const x1 = dx * T.ct - dy * T.st, y1 = dx * T.st + dy * T.ct;
+    const x2 = x1 * T.cyw, z2 = -x1 * T.syw;
+    const y3 = y1 * T.cpt - z2 * T.spt, z3 = y1 * T.spt + z2 * T.cpt;
+    const f = Math.max(0.6, Math.min(1.6, T.D / (T.D - z3)));
+    return [gTf.x + (T.cx + x2 * f) * T.k, gTf.y + (T.cy + y3 * f) * T.k];
+  };
+  const fs = GF.rotTam + 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.lineWidth = 1; ctx.setLineDash([3, 5]); ctx.strokeStyle = P.edgeFlat;
+  for (const c of CAM){
+    if (!c.n) continue;
+    ctx.globalAlpha = Math.min(1, 0.8 * Math.max(0.6, LUZ));
+    for (const r of c.rin ? [c.rin, c.rout] : [c.rout]){
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++){ const a = i / 120 * TAU, q = proj(Math.cos(a) * r, Math.sin(a) * r); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }
+      ctx.stroke();
+    }
+  }
+  ctx.setLineDash([]);
+  ctx.font = '600 ' + fs + 'px "Google Sans Variable", "Google Sans", system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+  /* de dentro para fora; anel fino demais para o rótulo caber: ele sobe o necessário para não encostar no de baixo */
+  const LH = Math.ceil(fs * 1.35), a = -Math.PI / 2 - Math.atan2(T.st, T.ct);   // desfaz o giro: rótulo sempre no alto da tela
+  let yMin = Infinity;
+  for (const c of CAM){
+    if (!c.n) continue;
+    const q = proj(Math.cos(a) * c.rout, Math.sin(a) * c.rout), txt = c.l + ' · ' + nfmt(c.n), y = Math.min(q[1] + 4, yMin - LH);
+    yMin = y;
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 3.5; ctx.strokeStyle = P.sp0; ctx.strokeText(txt, q[0], y);
+    ctx.fillStyle = P.ink; ctx.fillText(txt, q[0], y);
+  }
+}
 function cosLabels(ctx, P, focus, nb){
   if (GF.rot === 'nenhum' || (GF.rot === 'foco' && !focus)) return;
   const fs = GF.rotTam, LH = Math.ceil(fs * 1.25), CW = 6, cols = Math.ceil(gW / CW) + 2, rows = Math.ceil(gH / CW) + 2;
@@ -4871,6 +5044,10 @@ function cosFit(){
   const q = (arr, p) => arr[Math.max(0, Math.min(arr.length - 1, Math.round(p * (arr.length - 1))))];
   const xs = pts.map(X).sort((a, b) => a - b), ys = pts.map(Y).sort((a, b) => a - b);
   let x0 = q(xs, 0.02), x1 = q(xs, 0.98), y0 = q(ys, 0.02), y1 = q(ys, 0.98);
+  const camR = gEmCamadas() && CAM.length ? Math.max(...CAM.map(c => c.rout)) * 1.04 : 0;
+  if (camR){                                   // camadas: o anel de fora entra inteiro no quadro
+    x0 = Math.min(x0, -camR); x1 = Math.max(x1, camR); y0 = Math.min(y0, -camR); y1 = Math.max(y1, camR);
+  }
   if (COS.Rh && pts.some(n => n.orf)){         // o anel dos órfãos entra inteiro no quadro
     const e = COS.Rh * 1.1;
     x0 = Math.min(x0, COS.cx - e); x1 = Math.max(x1, COS.cx + e); y0 = Math.min(y0, COS.cy - e); y1 = Math.max(y1, COS.cy + e);
@@ -4905,6 +5082,8 @@ function telaSec(){
   const guarda = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
   return h('section', {class:'gfsec', 'aria-label':'Tela'}, h('h3', null, 'Tela'),
     h('div', {class:'tlgrid'},
+    seg('Vista', [{v:'livre', l:'Livre'}, {v:'camadas', l:'Camadas'}], GF.vista,
+      v => { GF.vista = v; guarda('vault-panel:vista', v); gVistaForcas(); COS.n = 0; gApply(0.9, true); }),
     seg('Aparência', [{v:'estrelas', l:'Estrelas'}, {v:'pontos', l:'Pontos'}], GF.apar,
       v => { GF.apar = v; guarda('vault-panel:aparencia', v); cosRequest(); }),
     seg('Rótulos', [{v:'nenhum', l:'Sem'}, {v:'foco', l:'No foco'}, {v:'principais', l:'Principais'}], GF.rot,
@@ -4983,12 +5162,12 @@ function gRevelar(n){
   gSelect(n.id);
   requestAnimationFrame(() => requestAnimationFrame(() => gCenter(n)));
 }
-/* temas: Noite (padrão), Papel, Planta, Névoa; aplicado no <head> antes de pintar, escolhido no menu do pé da lateral */
-const TEMAS = [{id:'escuro', nome:'Noite'}, {id:'claro', nome:'Papel'}, {id:'planta', nome:'Planta'}, {id:'nevoa', nome:'Névoa'}];
-/* textura = o padrão sobre o fundo; cada tema guarda a sua (padrão: Noite liso, Papel e Planta quadriculado, Névoa pontos) */
+/* temas: Noite (padrão), Papel, Planta, Névoa, Grafite; aplicado no <head> antes de pintar, escolhido no menu do pé da lateral */
+const TEMAS = [{id:'escuro', nome:'Noite'}, {id:'claro', nome:'Papel'}, {id:'planta', nome:'Planta'}, {id:'nevoa', nome:'Névoa'}, {id:'grafite', nome:'Grafite'}];
+/* textura = o padrão sobre o fundo; cada tema guarda a sua (padrão: Noite e Grafite liso, Papel e Planta quadriculado, Névoa pontos) */
 const TEXTURAS = [{id:'quadriculado', nome:'Quadriculado'}, {id:'grade', nome:'Grade'}, {id:'pontos', nome:'Pontos'},
   {id:'diagonais', nome:'Diagonais'}, {id:'linho', nome:'Linho'}, {id:'granulado', nome:'Granulado'}, {id:'liso', nome:'Liso'}];
-const TEX_PADRAO = {escuro:'liso', claro:'quadriculado', planta:'quadriculado', nevoa:'pontos'};
+const TEX_PADRAO = {escuro:'liso', claro:'quadriculado', planta:'quadriculado', nevoa:'pontos', grafite:'liso'};
 function temaAtual(){ return document.documentElement.dataset.tema || 'escuro'; }
 function temaPlano(){ return temaAtual() !== 'escuro'; }
 function texturaDe(t){
@@ -5088,12 +5267,18 @@ document.addEventListener('keydown', e => {   // Esc sai da tela cheia quando o 
 function renderFoco(){
   if (!fUI){
     const col = h('aside', {class:'fcol', id:'f-lateral', 'aria-label':'Legenda do mapa'});
-    const head = h('div', {class:'fhead'}, h('h1', null, 'Grafo do vault'));
-    fUI = {col:col, head:head, sub:h('p', {class:'fsub'}), busca:cosBusca(), leg:h('div', {class:'lg'}), map:h('div', {class:'fmap'})};
+    /* engrenagem copiada do geomarketing (app/geo/web/src/painel/TituloDaEngrenagem.tsx), mesmo desenho */
+    const gsvg = sv('svg', {class:'marca__engrenagem', viewBox:'0 0 24 24', width:'22', height:'22', 'aria-hidden':'true', focusable:'false'});
+    gsvg.appendChild(sv('path', {fill:'currentColor', d:'M19.14 12.94a7.43 7.43 0 0 0 .05-.94 7.43 7.43 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.43 7.43 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54a.5.5 0 0 0 .49.42h3.8a.5.5 0 0 0 .49-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z'}));
+    const htxt = h('span', {class:'marca__texto'}, 'AI Second Brain'), h1 = h('h1', {class:'marca__titulo', 'aria-busy':'false'}, htxt);
+    const gear = h('button', {type:'button', class:'marca__botao', 'aria-label':'Configurações', title:'Configurações do grafo: filtros, tela e forças',
+      'aria-controls':'g-config', 'aria-expanded':'false', onclick: () => { if (gUI && gUI.cfgSet) gUI.cfgSet(gUI.force.hidden); }}, gsvg);
+    const head = h('div', {class:'fhead marca'}, h1, gear);
+    fUI = {col:col, head:head, h1:h1, htxt:htxt, gear:gear, gsvg:gsvg, sub:h('p', {class:'fsub'}), busca:cosBusca(), leg:h('div', {class:'lg'}), map:h('div', {class:'fmap'})};
     col.append(head, fUI.sub, fUI.busca, fUI.leg);
     document.getElementById('p-grafo').replaceChildren(h('div', {id:'foco', class: TELA.recolhida ? 'recolhida' : null}, col, fUI.map));
   }
-  placeLive();
+  placeLive(); engSync();
   if (!GR){ fUI.sub.textContent = ''; fUI.leg.replaceChildren(h('p', {class:'empty'}, 'A legenda aparece quando o grafo terminar de montar.')); }
   fGraphInit();
 }
@@ -5255,8 +5440,49 @@ const liveEl = document.getElementById('live');
 const liveHome = liveEl.parentNode;
 /* o indicador ao vivo fica no cabeçalho; na aba Grafo (sem cabeçalho), no topo da coluna das specs */
 function placeLive(){
-  const dest = active === 'grafo' && fUI ? fUI.head : liveHome;
+  const dest = active === 'grafo' && fUI ? fUI.map : liveHome;   // aba Grafo: sobre o mapa, canto inferior direito
   if (liveEl.parentNode !== dest) dest.appendChild(liveEl);
+}
+/* engrenagem do cabeçalho = indicador de ocupado, cópia do TituloDaEngrenagem do geomarketing do bi19
+   (app/geo/web/src/painel/TituloDaEngrenagem.tsx + puxarTitulo.ts): gira no sentido horário e enrola uma linha
+   invisível que puxa o título até ele sumir atrás dela, letra por letra; sumida a última, inverte e devolve. Ocupado
+   acabou no meio: inverte de onde está (nunca salta). Movimento reduzido: parada. Ocupado = buscando dados, grafo
+   montando ou recalculando, ou sem contato com o servidor */
+const ENG = {p:{avanco:0, sentido:0}, raf:null, oc:false, perc:0};
+const ENG_PERNA_MS = 1200, ENG_CARRETEL_PX = 8, ENG_SUMICO = 0.3;   // perna = puxar ou devolver; sumiço = fração do ícone
+function engOcupado(){
+  return !!(busy.s || busy.g || GR_EST === 'pendente' || GR_EST === 'recalculando' || (LIVE && liveConn !== 'ao-vivo'));
+}
+function engProximo(a, dt, oc){
+  let avanco = a.avanco, sentido = a.sentido;
+  if (sentido === 0){ if (!oc) return a; sentido = 1; }
+  if (sentido === 1 && !oc) sentido = -1;          // interrompido: devolve de onde está
+  avanco += sentido * dt / ENG_PERNA_MS;
+  if (avanco >= 1) return {avanco:1, sentido:-1};  // sumiu a última letra: inverte
+  if (avanco <= 0) return {avanco:0, sentido: oc ? 1 : 0};
+  return {avanco, sentido};
+}
+function engSync(){
+  ENG.oc = engOcupado();
+  if (!fUI || !fUI.h1) return;
+  const h1 = fUI.h1, span = fUI.htxt, svg = fUI.gsvg;
+  h1.setAttribute('aria-busy', String(ENG.oc));
+  if (!ENG.oc || ENG.raf !== null || RM || !h1.getClientRects().length) return;   // lateral oculta: liga quando voltar
+  const ic = svg.getBoundingClientRect(), sumico = ic.left + ic.width * ENG_SUMICO;
+  ENG.perc = Math.max(0, sumico - span.getBoundingClientRect().left);
+  h1.style.clipPath = 'inset(-4px ' + (-(sumico - h1.getBoundingClientRect().right)) + 'px -4px 0)';
+  let antes = performance.now();
+  const passo = agora => {
+    const dt = Math.min(agora - antes, 50);   // aba em segundo plano não dá salto
+    antes = agora;
+    ENG.p = engProximo(ENG.p, dt, ENG.oc);
+    const a = ENG.p.avanco, d = a * a * (3 - 2 * a) * ENG.perc;   // partida e chegada suaves
+    span.style.transform = 'translateX(' + d + 'px)';
+    svg.style.transform = 'rotate(' + (d / ENG_CARRETEL_PX * 180 / Math.PI) + 'deg)';
+    if (ENG.p.sentido === 0){ ENG.raf = null; span.style.transform = svg.style.transform = h1.style.clipPath = ''; return; }
+    ENG.raf = requestAnimationFrame(passo);
+  };
+  ENG.raf = requestAnimationFrame(passo);
 }
 let liveConn = LIVE ? 'conectando' : 'retrato', es = null, lastMsg = 0, lastV = null, flashT = null;
 const busy = {s:false, g:false}, again = {s:false, g:false};
@@ -5300,6 +5526,7 @@ function liveRender(){
     el.title = st.title;
     el.replaceChildren(h('span', {class:'ld', 'aria-hidden':'true'}), ...st.kids());
   }
+  engSync();
 }
 function liveFlash(){
   clearTimeout(flashT);
@@ -5314,7 +5541,7 @@ function liveCheck(){
 }
 async function liveFetch(k, force){
   if (busy[k]){ again[k] = true; return; }
-  busy[k] = true;
+  busy[k] = true; engSync();
   try {
     const r = await fetch(k === 's' ? projUrl() : 'graph.json', {cache:'no-store'});
     if (r.ok){
@@ -5326,7 +5553,7 @@ async function liveFetch(k, force){
       liveRender();
     }
   } catch (e) { /* servidor caiu no meio: o EventSource reconecta e o próximo aviso tenta de novo */ }
-  finally { busy[k] = false; if (again[k]){ again[k] = false; liveCheck(); } }
+  finally { busy[k] = false; engSync(); if (again[k]){ again[k] = false; liveCheck(); } }
 }
 function onVersao(v){
   lastV = v; lastMsg = Date.now();

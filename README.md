@@ -15,6 +15,10 @@ memory.
 - **Graph** — the whole vault as a slowly drifting 3D universe (Obsidian-like 2D physics with a limited 3D sway).
   One color per project (click the dot to change it); show/hide projects, attachments, uncited ADRs and
   number-only citations; orphans orbit in a ring around the core; center, link and repel forces like Obsidian's.
+  - **Layers view** — *Vista* → *Camadas* (in *Tela*, remembered) swaps the free layout for concentric rings, from the
+    inside out: specs (`01_Specs`), context (`00_Context` and glossary), memory (ADRs, the rest of `02_Memory` and the
+    agent memory), QA (`03_QA`) and others. Each ring's area follows its number of docs; dashed borders with the
+    layer's name and count; the disc stays flat (no 3D depth) so the rings read; no orphan ring.
   - **Search** — type in the side column to list the most central matching docs; hover lights one up on the map,
     Enter or click centers it (revealing it if a filter, hidden project or isolation was hiding it).
   - **Labels** — *Sem* (none), *No foco* (the hovered/selected doc and its most central neighbors, the default) or
@@ -31,9 +35,16 @@ memory.
     you drag stays pinned where you drop it. Pins are saved in the browser; *Soltar nós fixados* releases all.
   - **Full screen and side column** — the map toolbar collapses the side column (remembered) and goes full screen
     (hides the menu, the frame margins and the side column; Esc leaves).
+  - **Header and settings** — the side column opens with the bi19 brand row: the name on the right and a gear right
+    after it that opens the settings (filters, screen, forces); the gear also spins while data is loading or the
+    graph is being rebuilt, pulling the name behind it. With the side column collapsed or in full screen, a settings
+    button shows on the map toolbar instead. The live indicator sits on the map, bottom right.
+  - **Collapsible sections** — *Projetos*, *Comunidades* and *Pontes* in the side column open and close; the page
+    always starts with them closed.
 - **Themes** — *Tema* at the bottom of the menu (remembered), all from the brand palette: *Noite* (dark, the starry
   universe), *Papel* (editorial light on the brand's beige paper with the brand grid), *Planta* (the brand's dark
-  blue-gray as blueprint paper, light grid) and *Névoa* (cool soft gray with a fine dot pattern). Outside *Noite* the
+  blue-gray as blueprint paper, light grid), *Névoa* (cool soft gray with a fine dot pattern) and *Grafite* (a
+  graphite gradient, `#232526` → `#414345`, with the solid parts in its darkest tone). Outside *Noite* the
   graph is drawn flat over the theme background (solid dots, hairline links, no glow). The same menu sets the
   *Textura* (the pattern over the background), remembered per theme: *Quadriculado* (the brand grid), *Grade*,
   *Pontos*, *Diagonais*, *Linho*, *Granulado* or *Liso*; it takes its ink from the theme. Side column and the boxes
