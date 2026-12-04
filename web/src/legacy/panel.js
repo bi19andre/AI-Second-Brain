@@ -1,39 +1,33 @@
 // Utilitários já tipados (etapa 4b do ADR-096): o legado só os importa.
 import { h, add, sv } from '../ui/dom';
 import { ico } from '../ui/icons';
-import { ST, ST_LEGEND, GROUPS, stm, swatch, badge, warnIcon } from '../ui/status';
-import { showTip, moveTip, hideTip, leaveTip, tipEDe } from '../ui/tooltip';
+import { badge, warnIcon } from '../ui/status';
+import { hideTip } from '../ui/tooltip';
 import { seg, selectEl, searchEl } from '../ui/controls';
-import { pd, ds, addD, segunda, dias, br, brc, MESES } from '../lib/datas';
-import { nfmt, plural, fold, debounce, cleanMd, shortTitle, fmtPr } from '../lib/texto';
+import { br } from '../lib/datas';
+import { nfmt, plural, fold, debounce, fmtPr } from '../lib/texto';
 // Dados e modo ao vivo (etapa 4c): bindings vivos, trocados só pelos setters dos módulos.
-import { BOOT, SERVIDO, LIVE } from '../data/boot';
-import { D, HOJE, ADR, NOTA, SPEC, MOD_COUNT, MOD_RANK, TOP_GERAL, setStatus } from '../data/status';
+import { SERVIDO, LIVE } from '../data/boot';
+import { D, ADR, SPEC, setStatus } from '../data/status';
 import { GR, GR_EST, GR_MSG, setGrafo, specGid, nodeSpecSlug } from '../data/grafo';
 import { PROJ, BASE_PROJ, setProj } from '../data/projeto';
 import { conexao as liveConn, ultimoAviso as lastV, ultimoContato as lastMsg, registrar as liveRegistrar,
   iniciar as liveIniciar, buscar as liveFetch, ocupado as liveOcupado } from '../data/aoVivo';
 // Grafo (etapa 4d.1–2): configuração, modelo e recorte, forças, fixados.
-import { prefGet, prefGetF, prefSet } from '../lib/prefs';
-import { GF, FIS_PADRAO, FIS_K, REP_K, CEN_K, GKIND, GGROUPS, KIND_L, CAMADAS, CAM_K, CAM_GAP, ANEL, ANEL_PADRAO, ANEL_K,
-  CIR, CIR_PADRAO, CIR_K, CIR_COR, CAM_COR, cirCorSave, camCorSave, gEmCamadas, gEmProjetos, gPlano } from '../graph/config';
-import { montarModelo, gTk, kindL, gCamada, cosHash, gRadius, gIsOrphanAdr, gConjIds, gIsoSet, gCompute, gCamadasCalc,
-  gCirculosCalc } from '../graph/modelo';
-import { linkStr, gCentroStr, gParedeCamadas, gForcaProjetos, gForcaCirculos } from '../graph/forcas';
-import { PIN, pinSave, pinAplicar, pinConta } from '../graph/fixados';
+import { prefGet, prefSet } from '../lib/prefs';
+import { GF, FIS_PADRAO, FIS_K, REP_K, GGROUPS, KIND_L, CAMADAS, ANEL, ANEL_PADRAO, ANEL_K, CIR, CIR_PADRAO, CIR_K, CIR_COR, CAM_COR, cirCorSave, camCorSave, gEmCamadas } from '../graph/config';
+import { kindL, gRadius, gIsOrphanAdr, gConjIds, gIsoSet } from '../graph/modelo';
+import { linkStr, gCentroStr } from '../graph/forcas';
+import { PIN, pinSave, pinConta } from '../graph/fixados';
 // Painéis em React (etapa 4e): ilhas montadas nos contêineres das abas.
-import { obsHref, notaRel } from '../lib/obsidian';
+import { obsHref } from '../lib/obsidian';
 import { ilhaDeNotas, ilhaDeAdrs, ilhaDeLinha, ilhaDeSpecs } from '../panels/ilhas';
-import { critSeries } from '../panels/andamento';
-import { laneSegs } from '../panels/raias';
+import { abrirSpec as abrirSpecNaGaveta, abrirMetodo as abrirMetodoNaGaveta, fecharGaveta, specDaGaveta, liveDaGaveta } from '../panels/Gaveta';
 // Motor do mapa (etapa 4d.3): estado, recorte aplicado, simulação, zoom, arraste e ponteiro.
-import { GTOUCH, RM, G, gSim, gZoom, gCv, gCtx, gW, gH, gDpr, gTf, gHover, gSel, gAutoFit, gVis, gBase, gVN, gVL, gSelDim, gRec,
-  gDrag, ISO, CAM, PJC, setHover, setAutoFit, selecionarNo, tamanhoInicial, gBuild, gApply, forcasDaVista, gKick, gPause,
-  gResume, hideGHover, gSize, gTipFor, gZoomBy, iniciarCanvas, registrarMotor } from '../graph/motor';
+import { GTOUCH, RM, G, gSim, gHover, gSel, gAutoFit, gVis, gBase, gVN, gVL, gRec, ISO, setHover, setAutoFit, selecionarNo, tamanhoInicial, gBuild, gApply, forcasDaVista, gKick, gPause, gResume, gSize, gZoomBy, iniciarCanvas, registrarMotor } from '../graph/motor';
 // Universo 3D e cores dos projetos (etapa 4d.4): o desenho, o laço de quadros, o ponteiro na tela girada e o enquadramento.
-import { PC, PJ_OFF, PC_PALETA, PC_NEUTRO, pcCor, pcSaveSoon, pjSave, pcLimpar, pjNome, pjLista, pcPadrao, pjCor, comCor } from '../graph/cores';
-import { LUZ, MOV, setLuz, setMov, definirHostDaPaleta, paletaMudou, temaMudou, recentrar, temaPlano, cosRgb, cosTint, cosPalette,
-  cosVis, cosCorBase, cosCor, cosRequest, cosPick, cosCenter, cosFit } from '../graph/universo';
+import { PC, PJ_OFF, pcCor, pcSaveSoon, pjSave, pcLimpar, pjNome, pjLista, pcPadrao, pjCor, comCor } from '../graph/cores';
+import { LUZ, MOV, setLuz, setMov, definirHostDaPaleta, paletaMudou, temaMudou, recentrar, cosPalette, cosCor, cosRequest, cosCenter, cosFit } from '../graph/universo';
 (function(){
 'use strict';
 const PANEL = document.getElementById('panel');     // quem rola é o painel (moldura do bi19), não a janela
@@ -56,320 +50,24 @@ function renderSpecsPage(){
     foraDoGrafo: slug => !(G && G.byId.has(specGid(slug))),
     verNoGrafo: slug => { show('grafo'); gSelect(specGid(slug), {center:true}); }});
 }
-let BURN_BASE = 'arquivo';  /* 'arquivo' = todas as caixas (fases/tarefas) · 'secoes' = só critérios de aceite/fases */
 
-/* ── gaveta de detalhe da spec ── */
-let drawerEls = null, drawerOpener = null, drawerSlug = null, drLiveEl = null;
-function closeDrawer(silent){
-  if (!drawerEls) return;
-  hideTip();
-  drawerEls.forEach(e => e.remove()); drawerEls = null; drawerSlug = null; drLiveEl = null;
-  document.removeEventListener('keydown', drawerKey);
-  document.documentElement.classList.remove('noscroll');
-  if (!silent && drawerOpener){
-    let o = drawerOpener;      // quem abriu foi redesenhado (legenda do universo): acha o equivalente pelo data-k
-    if (!document.contains(o) && o.dataset && o.dataset.k) o = document.querySelector('[data-k="' + o.dataset.k + '"]');
-    if (o && document.contains(o)) o.focus();
-  }
-}
-/* Esc fecha; Tab e Shift+Tab ficam presos dentro da gaveta (aria-modal) */
-function drawerKey(e){
-  if (!drawerEls) return;
-  if (e.key === 'Escape'){ closeDrawer(); return; }
-  if (e.key !== 'Tab') return;
-  const dr = drawerEls[1];
-  const f = drFocusables(dr);
-  if (!f.length){ e.preventDefault(); return; }
-  const first = f[0], last = f[f.length - 1], cur = document.activeElement;
-  if (e.shiftKey && (cur === first || !dr.contains(cur))){ e.preventDefault(); last.focus(); }
-  else if (!e.shiftKey && (cur === last || !dr.contains(cur))){ e.preventDefault(); first.focus(); }
-}
-function drFocusables(dr){
-  return [...dr.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
-    .filter(x => !x.disabled && x.getClientRects().length);
-}
-/* identidade do elemento focado na gaveta, para devolver o foco a ELE depois de um redesenho */
-function drFocusKey(){
-  if (!drawerEls || !drawerEls[1].contains(document.activeElement)) return null;
-  const el = document.activeElement, f = drFocusables(drawerEls[1]);
-  return {i: f.indexOf(el), t: (el.textContent || '').trim(), href: el.getAttribute('href')};
-}
-function drFocusRestore(dr, k, fallback){
-  const f = drFocusables(dr), txt = x => (x.textContent || '').trim();
-  let el = k.href ? f.find(x => x.getAttribute('href') === k.href) : null;
-  if (!el && k.i >= 0 && f[k.i] && txt(f[k.i]) === k.t) el = f[k.i];
-  if (!el && k.t) el = f.find(x => txt(x) === k.t);
-  (el || fallback).focus({preventScroll:true});
-}
-/* keep = {scroll, focus}: redesenho por dados novos (modo ao vivo) — mantém a rolagem e o foco no MESMO
-   elemento (link de ADR, botão "Só critérios…"), e não rouba o foco se ele estava fora da gaveta */
+/* ── gavetas da spec e do Método (panels/Gaveta.tsx) ── */
 function openSpec(slug, opener, keep){
-  closeDrawer(!!keep);
-  const s = SPEC.get(slug); if (!s) return;
-  drawerOpener = opener || null; drawerSlug = slug;
-  const scrim = h('div', {class:'scrim', onclick: closeDrawer});
-  const dr = h('aside', {class:'drawer', role:'dialog', 'aria-modal':'true', 'aria-labelledby':'dr-title'});
-  const closeBtn = h('button', {type:'button', class:'btn close', onclick: closeDrawer}, ico('x'), 'Fechar');
-  /* o cabeçalho da página fica sob o scrim e atrás da gaveta: o indicador ao vivo vai junto no topo dela */
-  drLiveEl = LIVE ? h('span', {class:'live', 'aria-live':'off'}) : null;
-  dr.appendChild(h('div', {class:'drhead'}, drLiveEl, closeBtn));
-  dr.appendChild(h('h2', {id:'dr-title'}, shortTitle(s.titulo)));
-  dr.appendChild(h('div', {class:'slug'}, s.arquivo));
-  const gid = specGid(s.slug);
-  const acts = h('div', {class:'acts'}, obsLink(s.arquivo, 'a spec', true),
-    G && G.byId.has(gid) ? h('button', {type:'button', class:'btn', onclick: () => { closeDrawer(true); show('grafo'); gSelect(gid, {center:true}); }}, 'Ver no grafo') : null);
-  if (acts.childNodes.length) dr.appendChild(acts);
-  if (s.renomeada_de && s.renomeada_de.length)
-    dr.appendChild(h('div', {class:'slug'}, 'Renomeada — antes: ' + s.renomeada_de.join(', ') + ' (histórico e ligações somados)'));
-  // arquivada: a linha "Status" do corpo é a de antes do arquivamento — rotular para não parecer o status atual
-  dr.appendChild(h('div', {class:'stline'}, badge(s.status),
-    s.status_texto ? h('span', {class:'stx'}, s.arquivada ? 'Status no corpo, antes do arquivamento: ' : null, cleanMd(s.status_texto)) : null));
-  if (s.index) dr.appendChild(h('div', {class:'tagline'}, h('b', null, 'Tag no _INDEX: '), '[' + s.index.tag + ']'));
-  const c = s.criterios, cb = s.checkboxes;
-  const fonteSt = s.status_fonte === 'frontmatter' ? 'frontmatter' : s.status_fonte === 'corpo' ? 'linha "Status" do corpo' : s.status_fonte === '_INDEX' ? 'tag do _INDEX' : '—';
-  const facts = [
-    ['Andamento', s.andamento_pct == null ? '—' : ((s.andamento_fonte === '_INDEX' ? '~' : '') + s.andamento_pct + '% · ' + s.andamento_fonte)],
-    ['Critérios', c.total ? c.feitos + ' de ' + c.total + (c.base === 'secoes' ? ' (seções de critérios/fases)' : ' (arquivo todo)') : '—'],
-    ['Caixas no arquivo', cb.total ? cb.feitos + ' de ' + cb.total : 'nenhuma'],
-    ['Status declarado em', fonteSt + (s.status_bruto ? ' · "' + cleanMd(s.status_bruto) + '"' : '')],
-    ['Criada em', br(s.criada_em) + (s.criada_aproximada ? ' (aprox.)' : '') + ' · ' + (s.criada_fonte || '—')],
-    ['Última mudança da spec', br(s.ultima_mudanca)],
-    ['Última atividade', br(s.ultima_atividade) + (s.ultima_atividade_fonte ? ' · ' + (s.ultima_atividade_fonte === 'spec' ? 'na spec' : s.ultima_atividade_fonte) : '')],
-    ['Dias parada', s.dias_parada == null ? '—' : s.dias_parada + (s.parada ? ' — acima de ' + D.regras.parada_dias :
-      (!s.conta_parada && !s.arquivada ? ' (' + stm(s.status).l.toLowerCase() + ': não conta como parada)' : ''))]
-  ];
-  dr.appendChild(h('div', {class:'facts'}, facts.map(f => h('div', null, h('span', null, f[0]), f[1]))));
-  if (c.base === 'secoes' && c.secoes && c.secoes.length)
-    dr.appendChild(h('div', {class:'seq'}, 'Seções contadas como critérios: ' +
-      c.secoes.map(x => '"' + cleanMd(x.titulo) + '" (' + x.feitos + '/' + x.total + ')').join(' · ')));
-  if (s.arquivada){
-    dr.appendChild(h('div', {class:'arch'},
-      h('div', null, h('b', null, 'Arquivada em: '), br(s.arquivado_em)),
-      s.motivo ? h('div', null, h('b', null, 'Motivo: '), cleanMd(s.motivo)) : h('div', {class:'dim'}, 'Sem motivo registrado no frontmatter.'),
-      s.substituido_por ? h('div', null, h('b', null, 'Substituída por: '), cleanMd(s.substituido_por)) : null));
-  }
-  dr.appendChild(h('h3', null, 'Linha do tempo de status'));
-  const laneHost = h('div', {class:'chart', id:'dr-lane'});
-  dr.appendChild(laneHost);
-  const seqTxt = laneSegs(s).segs.map(g => brc(g.a) + ' ' + stm(g.st).l.toLowerCase()).join(' → ');
-  dr.appendChild(h('div', {class:'seq'}, seqTxt + (s.arquivada ? ' · arquivada em ' + br(s.arquivado_em) : ' · hoje')));
-  dr.appendChild(h('h3', null, 'Andamento no tempo: caixas marcadas × total'));
-  if (s.criterios.base === 'secoes'){
-    dr.appendChild(seg('Contar', [{v:'arquivo', l:'Todas as caixas'}, {v:'secoes', l:'Só critérios de aceite/fases'}], BURN_BASE, v => {
-      BURN_BASE = v; const bh = document.getElementById('dr-burn'); if (bh) burnup(bh, s);
-    }));
-  }
-  const buHost = h('div', {class:'chart', id:'dr-burn'});
-  dr.appendChild(buHost);
-  dr.appendChild(h('h3', null, 'ADRs ligados (' + s.adrs.length + ')'));
-  if (!s.adrs.length) dr.appendChild(h('p', {class:'empty'}, 'Nenhum ADR cita esta spec, e ela não cita ADRs.'));
-  else {
-    const ul = h('ul', {class:'mini'});
-    for (const l of s.adrs){
-      const a = ADR.get(l.id); if (!a) continue;
-      const via = l.via === 'spec' ? 'citado pela spec' : l.via === 'adr' ? 'cita a spec' : 'cita a spec e é citado por ela';
-      const amplo = l.via === 'adr' && a.ampla ? ' · cita ' + a.specs.length + ' specs: não conta como atividade' : '';
-      ul.appendChild(h('li', null, h('span', {class:'d'}, br(a.data) + (a.data_aproximada ? ' ≈' : '')),
-        h('span', null, a.titulo, ' ', obsLink('02_Memory/' + a.arquivo, a.id), h('span', {class:'via'}, via + ' · ' + a.status + (a.arquivado && a.status !== 'arquivado' ? ' (arquivado)' : '') + (a.modulo ? ' · ' + a.modulo : '') + amplo))));
-    }
-    dr.appendChild(ul);
-  }
-  dr.appendChild(h('h3', null, 'Notas ligadas (' + s.notas.length + ')'));
-  if (!s.notas.length) dr.appendChild(h('p', {class:'empty'}, 'Nenhuma nota de sessão ou anotação cita esta spec.'));
-  else {
-    const ul = h('ul', {class:'mini'});
-    for (const id of s.notas){
-      const n = NOTA.get(id); if (!n) continue;
-      ul.appendChild(h('li', null, h('span', {class:'d'}, br(n.data)),
-        h('span', null, n.titulo, ' ', obsLink(notaRel(n), n.titulo), h('span', {class:'via'}, (n.tipo === 'sessao' ? 'nota de sessão' : 'anotação') + (n.consolidada ? ' · consolidada' : n.tipo === 'sessao' ? ' · no inbox' : '') +
-          (n.pendencias ? ' · marcador de pendências, não conta como atividade' : '') +
-          (n.ampla ? ' · cita ' + n.specs.length + ' specs: referência ampla, não conta como atividade' : '')))));
-    }
-    dr.appendChild(ul);
-  }
-  document.body.appendChild(scrim); document.body.appendChild(dr);
-  drawerEls = [scrim, dr];
-  document.documentElement.classList.add('noscroll');
-  document.addEventListener('keydown', drawerKey);
-  drawDrawerCharts();
-  if (drLiveEl) liveRender();
-  if (keep){ dr.scrollTop = keep.scroll || 0; if (keep.focus) drFocusRestore(dr, keep.focus, closeBtn); }
-  else closeBtn.focus();
-}
-/* ── gaveta "Método": como as leituras do grafo são calculadas (mesma gaveta das specs: Esc, foco preso) ── */
-function metodoConteudo(){
-  const M = (GR && GR.metricas) || {}, C = M.comunidades || [], PT = M.pontes || [];
-  const nome = id => { const n = G && G.byId.get(id); return n ? n.lab : id; };
-  const li = (...x) => h('li', null, ...x), ul = (...x) => h('ul', null, ...x), p = (...x) => h('p', null, ...x);
-  const maiores = C.slice(0, 5).map(c => comNome(c.id) + ' (' + nfmt(c.n) + ')').join(', ');
-  const p0 = PT[0];
-  return [
-    p('Estas leituras saem só da estrutura de ligações do vault. Os números em destaque são deste vault, no grafo de ' + hhmm(GR && GR.gerado_em) + '.'),
-    h('h3', {id:'m-comunidades'}, 'Comunidade'),
-    p('Comunidade é um grupo de docs que se ligam muito entre si e pouco com o resto do vault. Ninguém define os grupos: o algoritmo descobre olhando só as ligações.'),
-    C.length ? h('p', {class:'dado'}, 'Neste vault: ' + plural(C.length, 'comunidade', 'comunidades') + ' com 2 ou mais docs. As maiores: ' + maiores + '.') : null,
-    h('h4', null, 'Como é calculada'),
-    ul(li('O grafo considera todas as ligações entre docs, sem direção: wikilinks, links markdown e também as citações (ADR-NNN no texto, caminhos entre crases), mesmo com o interruptor Citações desligado no mapa.'),
-       li('O algoritmo de Louvain testa divisões do vault em grupos e fica com a que concentra mais ligações dentro dos grupos do que se esperaria por acaso (a modularidade).'),
-       li('Pasta, projeto, tipo de doc e texto não entram. Dois docs caem juntos porque citam e são citados pelos mesmos vizinhos.'),
-       li('A divisão é reprodutível: semente fixa e grafo em ordem canônica. O mesmo vault dá sempre as mesmas comunidades, com a mesma numeração.')),
-    h('h4', null, 'Como ler no painel'),
-    ul(li('Nome: cada comunidade leva o nome do seu doc mais central (maior PageRank).'),
-       li('Cor: em "Cor por: Comunidade", as 8 maiores ganham as cores da paleta e as demais ficam em cinza neutro, porque não há uma 9ª cor que se distinga bem.'),
-       li('Clique numa comunidade da lista para ver só ela no mapa; "Mapa inteiro" volta.'),
-       li('No painel do doc, o selo "comunidade" diz em qual ela caiu; clicar nele mostra só a comunidade.')),
-    h('h4', null, 'Para que serve'),
-    ul(li('Ver os assuntos reais do vault, que podem não coincidir com as pastas.'),
-       li('Achar doc fora do lugar: um ADR de um assunto que caiu na comunidade de outro trata dos dois, ou foi linkado de um jeito estranho.')),
-    h('h4', null, 'Limites'),
-    ul(li('Só vê ligações, não significado: docs do mesmo tema que não se linkam podem ficar em comunidades diferentes.'),
-       li('Docs genéricos que ligam tudo (_INDEX, CLAUDE.md) atraem vizinhos de assuntos variados.'),
-       li('Muda com o vault: links novos podem mover docs de grupo, e a cor das 8 maiores muda se a ordem de tamanho mudar.'),
-       li('Doc sem ligação não forma comunidade: fica no anel dos órfãos.')),
-    h('h3', {id:'m-pontes'}, 'Ponte'),
-    p('Ponte é o doc cujas ligações se espalham por várias comunidades: ele costura assuntos.'),
-    p0 ? h('p', {class:'dado'}, 'Neste vault, a ponte mais forte: ' + nome(p0.id) + ' (coeficiente ' + String(p0.pc).replace('.', ',') +
-      ', vizinhos em ' + plural(p0.comunidades, 'comunidade', 'comunidades') + ').') : null,
-    h('h4', null, 'Como é calculada'),
-    ul(li('Coeficiente de participação de cada doc: 1 − Σ (ligações do doc com a comunidade c ÷ total de ligações do doc)². Vai de 0 (todas as ligações dentro da própria comunidade) a perto de 1 (espalhadas por muitas).'),
-       li('A lista Pontes traz os docs com 8 ou mais ligações e maior coeficiente. O número ao lado de cada um é quantas comunidades diferentes os vizinhos têm.'),
-       li('O selo "ponte" no painel do doc aparece com coeficiente de 0,6 ou mais e 8 ou mais ligações.')),
-    h('h4', null, 'Para que serve'),
-    ul(li('São bons candidatos a índice ou hub. Se um deles some ou fica desatualizado, os assuntos perdem a conexão entre si.')),
-    h('h3', {id:'m-centralidade'}, 'Centralidade (PageRank)'),
-    ul(li('Mede o quanto um doc é apontado por docs que também são apontados. Dá o nome de cada comunidade, a ordem da busca e os rótulos "Principais".'),
-       li('Calculado pelo networkx (fator de amortecimento 0,85) sobre as ligações com direção.'))];
+  const gid = specGid(slug);
+  abrirSpecNaGaveta(slug, opener || null, {aoVivo: LIVE,
+    verNoGrafo: G && G.byId.has(gid) ? () => { fecharGaveta(true); show('grafo'); gSelect(gid, {center:true}); } : null}, !!keep);
+  if (LIVE && specDaGaveta()) liveRender();
 }
 function abrirMetodo(secao, opener){
-  closeDrawer(true);
-  drawerOpener = opener || null;
-  const scrim = h('div', {class:'scrim', onclick: closeDrawer});
-  const dr = h('aside', {class:'drawer metodo', role:'dialog', 'aria-modal':'true', 'aria-labelledby':'mt-title'});
-  const closeBtn = h('button', {type:'button', class:'btn close', onclick: closeDrawer}, ico('x'), 'Fechar');
-  dr.append(h('div', {class:'drhead'}, closeBtn), h('h2', {id:'mt-title'}, 'Método: comunidades, pontes e centralidade'), ...metodoConteudo().filter(Boolean));
-  document.body.appendChild(scrim); document.body.appendChild(dr);
-  drawerEls = [scrim, dr];
-  document.documentElement.classList.add('noscroll');
-  document.addEventListener('keydown', drawerKey);
-  closeBtn.focus();
-  const alvo = secao && dr.querySelector('#m-' + secao);
-  if (alvo) alvo.scrollIntoView({block:'start'});
+  const M = (GR && GR.metricas) || {}, C = M.comunidades || [], PT = M.pontes || [];
+  const nome = id => { const n = G && G.byId.get(id); return n ? n.lab : id; };
+  const p0 = PT[0];
+  abrirMetodoNaGaveta({quando: hhmm(GR && GR.gerado_em), comunidades: C.length,
+    maiores: C.slice(0, 5).map(c => comNome(c.id) + ' (' + nfmt(c.n) + ')').join(', '),
+    ponte: p0 ? {nome: nome(p0.id), pc: p0.pc, comunidades: p0.comunidades} : null}, secao, opener || null);
 }
 function metodoLink(secao){
   return h('button', {type:'button', class:'link', 'data-k':'metodo-' + secao, onclick: e => abrirMetodo(secao, e.currentTarget)}, 'Como é calculado');
-}
-function drawDrawerCharts(){
-  if (!drawerSlug) return;
-  const s = SPEC.get(drawerSlug);
-  const lane = document.getElementById('dr-lane'), bu = document.getElementById('dr-burn');
-  if (lane) laneChart(lane, s);
-  if (bu) burnup(bu, s);
-}
-
-function segTip(ev, s, g){
-  const n = dias(g.a, g.b);
-  showTip(ev, shortTitle(s.titulo), [
-    {c: g.st === 'sem-historico' ? 'var(--axis)' : stm(g.st).c, v: stm(g.st).l, l: ''},
-    {l: 'de ' + br(g.a) + ' a ' + br(ds(addD(pd(g.b), -1))) + ' · ' + n + (n === 1 ? ' dia' : ' dias')}
-  ]);
-}
-function drawLaneSegs(svg, s, x, y, hgt, segs){
-  segs.forEach((g, i) => {
-    const x0 = x(pd(g.a)), x1 = x(pd(g.b));
-    const w = Math.max(1.5, x1 - x0 - (i < segs.length - 1 ? 2 : 0));
-    // "Sem status" = contorno tracejado: um cinza chapado some no fundo e se confunde com "Arquivada"
-    const r = g.st === 'desconhecido'
-      ? sv('rect', {x:x0 + 0.75, y:y + 0.75, width:Math.max(0.5, w - 1.5), height:hgt - 1.5, rx:2,
-          style:'fill:var(--surface);stroke:var(--st-desconhecido);stroke-width:1.5;stroke-dasharray:3 2'})
-      : sv('rect', {x:x0, y:y, width:w, height:hgt, rx:2, style:'fill:' + stm(g.st).c});
-    r.addEventListener('pointerenter', ev => segTip(ev, s, g));
-    r.addEventListener('pointerdown', ev => segTip(ev, s, g));
-    r.addEventListener('pointermove', moveTip);
-    r.addEventListener('pointerleave', leaveTip);
-    svg.appendChild(r);
-  });
-}
-function laneChart(host, s){
-  hideTip();
-  host.replaceChildren();
-  const L = laneSegs(s);
-  const W = Math.max(260, host.clientWidth), H = 50;
-  const x = d3.scaleUtc().domain([pd(L.ini), pd(L.endX)]).range([1, W - 1]);
-  const svg = sv('svg', {width:W, height:H, role:'img', 'aria-label':'Linha do tempo de status da spec'});
-  drawLaneSegs(svg, s, x, 4, 22, L.segs);
-  const nT = Math.max(2, Math.min(6, Math.floor(W / 90)));
-  x.ticks(nT).forEach(t => {
-    const xx = x(t);
-    svg.appendChild(sv('line', {x1:xx, x2:xx, y1:28, y2:32, style:'stroke:var(--axis);stroke-width:1'}));
-    const anchor = xx < 18 ? 'start' : xx > W - 18 ? 'end' : 'middle';
-    const tx = sv('text', {x:xx, y:45, 'text-anchor':anchor, class:'tick'}); tx.textContent = brc(ds(t)); svg.appendChild(tx);
-  });
-  host.appendChild(svg);
-  const lg = h('div', {class:'legend'});
-  const seen = [...new Set(L.segs.map(g => g.st))];
-  ST_LEGEND.filter(k => seen.includes(k)).forEach(k => lg.appendChild(h('span', null, swatch(k, 'sw'), stm(k).l)));
-  host.appendChild(lg);
-}
-
-/* ── burn-up: critérios feitos × total ── */
-function burnup(host, s){
-  hideTip();
-  host.replaceChildren();
-  const base = s.criterios.base === 'secoes' ? BURN_BASE : 'arquivo';
-  const pts = critSeries(s, base);
-  if (!pts.some(p => p.t > 0)){ host.appendChild(h('p', {class:'empty'}, 'Esta spec não tem caixas de critério ("- [ ]" / "- [x]") em nenhuma versão do histórico.')); return; }
-  host.appendChild(h('div', {class:'legend'},
-    h('span', null, h('span', {class:'lkey', style:'background:var(--accent)'}), 'Feitos'),
-    h('span', null, h('span', {class:'lkey', style:'background:var(--muted)'}), 'Total'),
-    h('span', {class:'dim'}, base === 'secoes' ? '(só as seções de critérios de aceite/fases)' : '(todas as caixas do arquivo: fases, tarefas e critérios)')));
-  const W = Math.max(260, host.clientWidth), H = 200, m = {t:12, r:96, b:26, l:34};
-  let ini = s.criada_em && s.criada_em < pts[0].d ? s.criada_em : pts[0].d;
-  if (ini >= HOJE) ini = ds(addD(pd(HOJE), -1));
-  const x = d3.scaleUtc().domain([pd(ini), pd(HOJE)]).range([m.l, W - m.r]);
-  const maxT = d3.max(pts, p => p.t) || 1;
-  const y = d3.scaleLinear().domain([0, maxT]).nice().range([H - m.b, m.t]);
-  const svg = d3.select(host).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
-    .attr('aria-label', 'Critérios feitos e total ao longo do tempo');
-  const yt = y.ticks(Math.min(5, y.domain()[1])).filter(Number.isInteger);
-  svg.append('g').selectAll('line').data(yt).join('line').attr('x1', m.l).attr('x2', W - m.r)
-    .attr('y1', t => Math.round(y(t)) + .5).attr('y2', t => Math.round(y(t)) + .5)
-    .style('stroke', t => t === 0 ? 'var(--axis)' : 'var(--grid)').style('stroke-width', 1);
-  svg.append('g').selectAll('text').data(yt).join('text').attr('class', 'tick').attr('x', m.l - 7).attr('y', t => y(t))
-    .attr('dy', '0.32em').attr('text-anchor', 'end').text(t => nfmt(t));
-  const xt = x.ticks(Math.max(2, Math.min(6, Math.floor((W - m.l - m.r) / 80))));
-  svg.append('g').selectAll('text').data(xt).join('text').attr('class', 'tick').attr('x', t => x(t)).attr('y', H - m.b + 17)
-    .attr('text-anchor', 'middle').text(t => brc(ds(t)));
-  const P = pts.map(p => ({d:p.d, x:x(pd(p.d)), f:p.f, t:p.t}));
-  const lastP = P[P.length - 1];
-  const ext = P.concat([{d:HOJE, x:x(pd(HOJE)), f:lastP.f, t:lastP.t}]);
-  const area = d3.area().x(p => p.x).y0(y(0)).y1(p => y(p.f)).curve(d3.curveStepAfter);
-  const line = k => d3.line().x(p => p.x).y(p => y(p[k])).curve(d3.curveStepAfter);
-  svg.append('path').attr('d', area(ext)).style('fill', 'var(--accent)').style('opacity', 0.10);
-  svg.append('path').attr('d', line('t')(ext)).style('fill', 'none').style('stroke', 'var(--muted)').style('stroke-width', 2).style('stroke-linejoin', 'round');
-  svg.append('path').attr('d', line('f')(ext)).style('fill', 'none').style('stroke', 'var(--accent)').style('stroke-width', 2).style('stroke-linejoin', 'round');
-  const xe = x(pd(HOJE));
-  [['t', 'var(--muted)'], ['f', 'var(--accent)']].forEach(([k, c]) => svg.append('circle').attr('cx', xe).attr('cy', y(lastP[k])).attr('r', 4)
-    .style('fill', c).style('stroke', 'var(--surface)').style('stroke-width', 2));
-  let yT = y(lastP.t), yF = y(lastP.f);
-  const lbl = (yy, name, v) => { const t = svg.append('text').attr('class', 'endlabel').attr('x', xe + 9).attr('y', yy).attr('dy', '0.32em');
-    t.append('tspan').attr('class', 'v').text(nfmt(v)); t.append('tspan').text(' ' + name); };
-  if (lastP.f === lastP.t) lbl(yT, 'de ' + nfmt(lastP.t), lastP.f);
-  else {
-    if (yF - yT < 14){ const mid = (yF + yT) / 2; yT = mid - 7; yF = mid + 7; }
-    lbl(yT, 'total', lastP.t); lbl(yF, 'feitos', lastP.f);
-  }
-  const cross = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--axis)').style('stroke-width', 1).style('opacity', 0);
-  const crossOff = () => cross.style('opacity', 0);
-  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).style('fill', 'transparent')
-    .on('pointerdown pointermove', ev => {
-      const [px] = d3.pointer(ev);
-      let best = P[0]; for (const p of P) if (Math.abs(p.x - px) < Math.abs(best.x - px)) best = p;
-      cross.attr('x1', best.x).attr('x2', best.x).style('opacity', 1);
-      showTip(ev, br(best.d) + (best.d === HOJE ? ' (hoje)' : ''), [
-        {c:'var(--accent)', v:best.f, l:'feitos'}, {c:'var(--muted)', v:best.t, l:'total'},
-        {l: best.t ? Math.round(100 * best.f / best.t) + '% concluído' : ''}], null, crossOff);
-    })
-    .on('pointerleave', leaveTip);
 }
 
 /* ════════════════ aba 2 — linha do tempo (panels/Linha.tsx) ════════════════ */
@@ -1574,7 +1272,7 @@ function liveState(){
 }
 function liveRender(){
   const st = liveState();
-  for (const el of [liveEl, drLiveEl]){
+  for (const el of [liveEl, liveDaGaveta()]){
     if (!el) continue;
     el.className = 'live ' + st.cls + (flashT ? ' flash' : '');
     el.title = st.title;
@@ -1584,21 +1282,17 @@ function liveRender(){
 }
 function liveFlash(){
   clearTimeout(flashT);
-  flashT = setTimeout(() => { flashT = null; liveEl.classList.remove('flash'); if (drLiveEl) drLiveEl.classList.remove('flash'); }, 1400);
-  liveEl.classList.add('flash'); if (drLiveEl) drLiveEl.classList.add('flash');
+  flashT = setTimeout(() => { flashT = null; liveEl.classList.remove('flash'); const d = liveDaGaveta(); if (d) d.classList.remove('flash'); }, 1400);
+  liveEl.classList.add('flash'); const d = liveDaGaveta(); if (d) d.classList.add('flash');
 }
 /* dados novos: troca D e redesenha preservando aba, filtros, busca, ordenação, gaveta aberta e rolagem */
 function applyStatus(nd){
   const sy = PANEL.scrollTop;
-  const drScroll = drawerEls ? drawerEls[1].scrollTop : 0;
-  const drFocus = drFocusKey();
   setStatus(nd); drawChrome();
   if (active === 'grafo') gPanelRender();
   else TABS.find(t => t.id === active).f();
-  if (drawerSlug){
-    if (SPEC.has(drawerSlug)) openSpec(drawerSlug, drawerOpener, {scroll: drScroll, focus: drFocus});
-    else closeDrawer(true);
-  }
+  const dsl = specDaGaveta();   // gaveta da spec aberta: redesenha no lugar (rolagem e foco ficam)
+  if (dsl) openSpec(dsl, null, true);
   PANEL.scrollTop = sy;
 }
 /* altura do cabeçalho sticky → --hdr-h (scroll-margin dos saltos por scrollIntoView); 0 quando ele é estático (celular) */
@@ -1629,7 +1323,6 @@ if (LIVE) liveIniciar();
 addEventListener('resize', debounce(() => {
   hdrMeasure();
   if (active === 'grafo'){ gSize(); cosRequest(); }
-  drawDrawerCharts();
 }, 160));
 show((location.hash || '').slice(1) || 'grafo');
 if (LIVE && PROJ && PROJ !== BASE_PROJ) liveFetch('s', true);   // abre no projeto que a pessoa escolheu da última vez

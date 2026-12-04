@@ -22,8 +22,8 @@ export function CartaoDeGrafico({ titulo, legenda, grafico, rodape, tabela }:
 }
 
 /** a div do gráfico (div.chart no cartão): ele recebe a largura dela (mínimo 280 px) e redesenha quando ela muda */
-export function AreaDoGrafico({ children, classe = 'chart', minimo = 280 }:
-  { children: (largura: number) => ReactNode; classe?: string; minimo?: number }) {
+export function AreaDoGrafico({ children, classe = 'chart', minimo = 280, id }:
+  { children: (largura: number) => ReactNode; classe?: string; minimo?: number; id?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const [w, setW] = useState(0)
   useLayoutEffect(() => {
@@ -35,7 +35,7 @@ export function AreaDoGrafico({ children, classe = 'chart', minimo = 280 }:
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  return <div className={classe} ref={ref}>{children(Math.max(minimo, w))}</div>
+  return <div className={classe} id={id} ref={ref}>{children(Math.max(minimo, w))}</div>
 }
 
 export function Legenda({ series, totais }: { series: Serie[]; totais: Record<string, number> }) {
