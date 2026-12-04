@@ -269,6 +269,19 @@ They build a small temporary vault (needs networkx) and check the context pack, 
 "Open in Obsidian" path on each platform and the MCP server end to end (a real process speaking JSON-RPC over stdio,
 in UTF-8 both ways). Checked on Linux (WSL) and on Windows.
 
+## Development
+
+The page lives in `web/` (Vite + TypeScript) and is built into a single file, `static/panel.html` (scripts, styles,
+font and icon inlined). That file is committed, so running the panel needs only Python; the Python side fills in the
+data. After changing anything in `web/`:
+
+```bash
+cd web && npm install && npm run build
+```
+
+and commit `static/panel.html` with it: `tests/test_panel_html.py` fails when the built page is older than its sources.
+The refactoring plan (Python package + TSX panels) is in `CLAUDE.md`.
+
 ## Troubleshooting
 
 - **"Not a vault project folder" on startup** (the panel prints it in Portuguese: *não parece a pasta de um projeto do
@@ -287,7 +300,7 @@ live in `local.env` and `local.modules.json`, both git-ignored.
 
 ## Credits
 
-- [Google Sans](https://fonts.google.com/specimen/Google+Sans) — SIL Open Font License 1.1 (`assets/google-sans-OFL.txt`), embedded.
+- [Google Sans](https://fonts.google.com/specimen/Google+Sans) — SIL Open Font License 1.1 (`web/src/assets/google-sans-OFL.txt`), embedded.
 - [Lucide](https://lucide.dev) icons — ISC License, embedded as SVG paths.
 - [d3](https://d3js.org) — ISC License, loaded from cdnjs.
 - [networkx](https://networkx.org) — BSD-3-Clause.

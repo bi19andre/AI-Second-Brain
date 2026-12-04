@@ -6,3 +6,4 @@ local.env
 _status.html
 _graph.html
 local.modules.json
+web/node_modules/
