@@ -21,6 +21,10 @@ import { montarModelo, gTk, kindL, gCamada, cosHash, gRadius, gIsOrphanAdr, gCon
   gCirculosCalc } from '../graph/modelo';
 import { linkStr, gCentroStr, gParedeCamadas, gForcaProjetos, gForcaCirculos } from '../graph/forcas';
 import { PIN, pinSave, pinAplicar, pinConta } from '../graph/fixados';
+// Motor do mapa (etapa 4d.3): estado, recorte aplicado, simulação, zoom, arraste e ponteiro.
+import { GTOUCH, RM, G, gSim, gZoom, gCv, gCtx, gW, gH, gDpr, gTf, gHover, gSel, gAutoFit, gVis, gBase, gVN, gVL, gSelDim, gRec,
+  gDrag, ISO, CAM, PJC, setHover, setAutoFit, selecionarNo, tamanhoInicial, gBuild, gApply, forcasDaVista, gKick, gPause,
+  gResume, hideGHover, gSize, gTipFor, gZoomBy, iniciarCanvas, registrarMotor, fonteDosOcultos } from '../graph/motor';
 (function(){
 'use strict';
 /* a aba Grafo é o universo (o vault inteiro do Obsidian, em 3D) + a coluna das specs abertas — o que era a página
@@ -1122,65 +1126,13 @@ function drawNotas(){
 /* universo (página única): luminosidade 20–200 % e movimento 0–200 % (0 = parado) */
 let LUZ = prefGet('vault-panel:luz', 100, 20, 200) / 100;
 let MOV = prefGet('vault-panel:mov', 100, 0, 200) / 100;
-let CAM = [];          // anéis da vista Camadas (gCamadasCalc, a cada recorte)
-let PJC = new Map();   // projeto → círculo da vista Projetos (gCirculosCalc, a cada recorte)
 /* liga/desliga a força das camadas na simulação (o centro do Obsidian sai: a força radial já segura o disco) */
 function gVistaForcas(){
   if (!gSim) return;
-  gSim.force('x').strength(gCentroStr()); gSim.force('y').strength(gCentroStr());
-  const cam = gEmCamadas(), cir = gEmProjetos();
-  gSim.force('cam', cam ? d3.forceRadial(n => n.camR || 0, 0, 0).strength(0.3) : null);
-  /* repulsão de alcance curto nas camadas: a de alcance infinito soma a pressão do disco inteiro e empurra cada anel
-     contra a borda de fora; na vista livre ela continua sem limite (o disco do Obsidian) */
-  gSim.force('charge').distanceMax(cam || cir ? 160 : Infinity);   // projetos: a mesma razão, dentro de cada círculo
-  gSim.force('parede', cam ? gParedeCamadas(() => CAM) : null);
-  gSim.force('circ', cir ? gForcaCirculos(() => PJC) : null);   // por último: a parede corta o passo depois das outras forças
-  if (gUI && gUI.sepRow) gUI.sepRow.hidden = cam;   // nas camadas cada doc tem o raio do seu anel: a separação não vale
+  forcasDaVista();
+  if (gUI && gUI.sepRow) gUI.sepRow.hidden = gEmCamadas();   // nas camadas cada doc tem o raio do seu anel: a separação não vale
 }
-/* tela de toque sem mouse: um dedo rola a página, dois movem/dão zoom no mapa (mesma media query do CSS) */
-const GTOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches;
-const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let G = null, gUI = null, gSim = null, gZoom = null, gCv = null, gCtx = null, gPal = null;
-let gW = 0, gH = 0, gDpr = 1, gTf = null, gHover = null, gSel = null, gAutoFit = true, gRun = 0, gHintT = null;
-let gVis = [], gBase = [], gVN = [], gVL = [];
-let gSelDim = true;   /* seleção apaga o que não é vizinho — até o recorte mudar (aí vira só o anel) */
-let gRec = false;     /* recorte ativo com vizinhos: os vizinhos (fora de gBase) saem esmaecidos */
-let gDrag = null;     /* nó sendo arrastado: {n, last (px de tela), viz (relacionados que vão junto)} */
-const ISO = [];       /* pilha de isolamentos (nó solto no quadrado do canto): o topo manda; "Voltar" desempilha */
-function gBuild(){
-  if (!GR){ G = null; return; }
-  G = montarModelo(GR, G ? G.byId : null);
-  if (FOCO){ cosDepth(); pcPadraoCache = null; }   // projetos podem ter mudado: refaz as cores padrão
-  gHover = null;
-  if (gSel && !G.byId.has(gSel)) gSel = null;
-  pinAplicar(G);
-}
-/* fit = o recorte mudou (filtro, busca, métrica): enquadra de novo e a seleção deixa de apagar o resto do mapa
-   (fica só o anel) — senão o resultado do filtro some sob o foco antigo */
-function gApply(alpha, fit){
-  if (!G) return;
-  const r = gCompute(G, GR.metricas, ISO, PJ_OFF); gVis = r.vis; gBase = r.base; gRec = r.recorte && GF.viz;
-  gVN = G.nodes.filter(n => gVis[n.i]);
-  gVL = G.links.filter(l => gVis[l.source.i] && gVis[l.target.i] && (GF.cit || l.ex));   // citação só com o interruptor
-  if (FOCO){   /* universo: sem ligação VISÍVEL = órfão → anel em volta do núcleo (como no Obsidian), fora da física;
-                 na vista Camadas não há anel de órfãos: cada doc fica no anel da sua camada */
-    const lk = new Uint8Array(G.nodes.length), plano = gPlano();
-    for (const l of gVL){ lk[l.source.i] = 1; lk[l.target.i] = 1; }
-    G.nodes.forEach(n => { n.orf = !plano && !!gVis[n.i] && !lk[n.i]; });   // projetos: o órfão fica no círculo do projeto
-    if (gEmCamadas()) CAM = gCamadasCalc(gVN);
-    if (gEmProjetos()) PJC = gCirculosCalc(gVN, PJC);
-    cirCoresRender();
-  }
-  for (const n of G.nodes) n.vd = 0;                  // ligações visíveis por nó (força de cada ligação: linkStr)
-  for (const l of gVL){ l.source.vd++; l.target.vd++; }
-  if (fit) gSelDim = false;
-  if (gSim){
-    gSim.nodes(FOCO ? gVN.filter(n => !n.orf) : gVN); gSim.force('link').links(gVL);
-    if (fit) gAutoFit = true;
-    gKick(alpha);
-  }
-  gCountRender(); gLegendRender(); gTableRender(); gIsoRender(); gPinRender(); gDraw();
-}
+let gUI = null, gHintT = null;   /* painéis do mapa e a dica de toque; o estado do motor está em graph/motor.ts */
 /* fixar/soltar: o anel dos órfãos fica fora da física, então órfão não fixa */
 function pinToggle(n){
   if (!n || n.orf) return;
@@ -1255,280 +1207,18 @@ function gDropOver(src){
   gUI.drop.classList.toggle('alvo', on);
   return on;
 }
-/* arrastar: o nó segue o ponteiro e os relacionados vão junto (deslocamento igual); no universo o ponteiro anda
-   na tela girada, então o deslocamento volta ao plano da física desfazendo o giro e a perspectiva do nó */
-function gDragStart(ev){
-  const n = ev.subject;
-  gCv.classList.add('drag'); hideTip();
-  const viz = new Set();
-  if (!n.orf) for (const l of gVL){
-    const o = l.source === n ? l.target : l.target === n ? l.source : null;
-    if (o && !o.orf && !PIN.has(o.id)) viz.add(o);
-  }
-  gDrag = {n, last: d3.pointer(ev.sourceEvent, gCv), viz: [...viz]};
-  gHover = n;
-  if (!n.orf){ n.fx = n.x; n.fy = n.y; }
-  if (!ev.active) gSim.alphaTarget(0.25).restart();
-  gDropUI('ativo');
-}
-function gDragMove(ev){
-  const d = gDrag;
-  if (!d) return;
-  const m = d3.pointer(ev.sourceEvent, gCv);
-  let dx = (m[0] - d.last[0]) / gTf.k, dy = (m[1] - d.last[1]) / gTf.k;
-  d.last = m;
-  if (FOCO){
-    const th = COS.th || 0, c = Math.cos(th), s = Math.sin(th), f = d.n.sf || 1;
-    const wx = (dx * c + dy * s) / f, wy = (-dx * s + dy * c) / f;
-    dx = wx; dy = wy;
-  }
-  if (!d.n.orf){
-    d.n.fx += dx; d.n.fy += dy;
-    for (const o of d.viz){ o.x += dx; o.y += dy; }
-  }
-  gDropOver(ev.sourceEvent);
-  gDraw();
-}
-function gDragEnd(ev){
-  const d = gDrag;
-  gDrag = null;
-  gCv.classList.remove('drag');
-  if (!ev.active) gSim.alphaTarget(0);
-  if (!d) return;
-  if (PIN.has(d.n.id) && !d.n.orf){ PIN.set(d.n.id, [d.n.fx, d.n.fy]); pinSave(); }   // fixado: fica onde foi solto
-  else { d.n.fx = null; d.n.fy = null; }
-  const alvo = gDropOver(ev.sourceEvent);
-  gDropUI('');
-  if (alvo) gIsoPush(d.n.id);
-}
-function gKick(alpha){
-  if (!gSim || !(alpha > 0)) return;
-  if (active === 'grafo'){ gSim.alpha(Math.max(gSim.alpha(), alpha || 0.1)).restart(); }
-  else gRun = Math.max(gRun, alpha || 0.1);
-}
-function gPause(){ if (gSim){ if (gSim.alpha() > gSim.alphaMin()) gRun = Math.max(gRun, gSim.alpha()); gSim.stop(); } hideGHover(); }
-function gResume(){
-  if (!gUI) return;
-  gSize();
-  if (gSim && gRun > 0){ gSim.alpha(Math.max(gSim.alpha(), gRun)).restart(); gRun = 0; }
-  gDraw();
-}
-function hideGHover(){ if (gHover){ gHover = null; } if (tipEDe(gCv)) hideTip(); }
-
-/* ── canvas: tokens do tema lidos do CSS (e relidos quando o tema muda) ── */
-function gReadPal(){
-  const cs = getComputedStyle(document.documentElement), v = k => cs.getPropertyValue(k).trim();
-  gPal = {grp:{ctx:v('--c1'), spec:v('--c2'), adr:v('--c3'), mem:v('--c-outros')}, edge:v('--axis'), edgeHi:v('--ink-2'),
-          label:v('--ink-2'), surface:v('--surface'), ink:v('--ink'), warn:v('--warn')};
-}
-function gSize(){
-  if (!gUI || !gCv) return;
-  const r = gUI.wrap.getBoundingClientRect();
-  if (r.width < 10 || r.height < 10) return;      // aba escondida: mantém o tamanho anterior
-  gDpr = window.devicePixelRatio || 1;
-  gW = r.width; gH = r.height;
-  gCv.width = Math.round(gW * gDpr); gCv.height = Math.round(gH * gDpr);
-  if (!gTf) gTf = HAS_D3 ? d3.zoomIdentity.translate(gW / 2, gH / 2).scale(0.35) : {x:gW / 2, y:gH / 2, k:0.35};
-}
-function gDraw(){
-  if (FOCO){ cosRequest(); return; }          // página única: o universo desenha no próprio laço
-  if (!gUI || !gCtx || !G || !gTf || !gW) return;
-  const ctx = gCtx, P = gPal, k = gTf.k;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, gCv.width, gCv.height);
-  ctx.setTransform(gDpr * k, 0, 0, gDpr * k, gDpr * gTf.x, gDpr * gTf.y);
-  const selN = gSel ? G.byId.get(gSel) : null;
-  let focus = gHover || (gSelDim ? selN : null);
-  if (focus && !gVis[focus.i]) focus = null;
-  const nb = focus ? G.adj[focus.i] : null;
-  /* trama de ~16 mil arestas SEMPRE abaixo de 1 px de dispositivo: acima disso (DPR ≥ 1,5 — celular, Windows a
-     150%) o Skia sai do caminho rápido de linha fina e cada desenho passa de 120 ms (mapa a 5 fps) */
-  ctx.lineWidth = Math.min(0.7, 0.9 / gDpr) / k; ctx.strokeStyle = P.edge; ctx.globalAlpha = focus ? 0.10 : 0.45;
-  ctx.beginPath();
-  for (const l of gVL){
-    if (focus && (l.source === focus || l.target === focus)) continue;
-    ctx.moveTo(l.source.x, l.source.y); ctx.lineTo(l.target.x, l.target.y);
-  }
-  ctx.stroke();
-  if (focus){
-    ctx.lineWidth = 1.2 / k; ctx.strokeStyle = P.edgeHi; ctx.globalAlpha = 0.9;
-    ctx.beginPath();
-    for (const l of gVL){
-      if (l.source !== focus && l.target !== focus) continue;
-      ctx.moveTo(l.source.x, l.source.y); ctx.lineTo(l.target.x, l.target.y);
-    }
-    ctx.stroke();
-  }
-  for (const n of gVN){
-    const dim = focus && n !== focus && !nb.has(n.i);
-    ctx.globalAlpha = dim ? 0.14 : (!focus && gRec && !gBase[n.i]) ? 0.3 : 1;   // vizinho do recorte: esmaecido
-    const c = P.grp[n.grp] || P.grp.mem;
-    ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, 6.2832);
-    if (n.arquivado){      // contorno vazio: arquivado é histórico, não contexto
-      ctx.fillStyle = P.surface; ctx.fill();
-      ctx.lineWidth = Math.max(1.5 / k, n.r * 0.35); ctx.strokeStyle = c; ctx.stroke();
-    } else {
-      ctx.fillStyle = c; ctx.fill();
-      ctx.lineWidth = 1 / k; ctx.strokeStyle = P.surface; ctx.stroke();   // anel de superfície entre nós que se tocam
-    }
-    if (n.working){
-      ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 2.5 / k, 0, 6.2832);
-      ctx.lineWidth = 2 / k; ctx.strokeStyle = P.warn; ctx.stroke();
-    }
-    if (PIN.has(n.id)){      // fixado: anel tracejado
-      ctx.setLineDash([2 / k, 2 / k]); ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 3.5 / k, 0, 6.2832);
-      ctx.lineWidth = 1.2 / k; ctx.strokeStyle = P.ink; ctx.stroke(); ctx.setLineDash([]);
-    }
-  }
-  if (selN && gVis[selN.i]){
-    ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(selN.x, selN.y, selN.r + 4.5 / k, 0, 6.2832);
-    ctx.lineWidth = 2 / k; ctx.strokeStyle = P.ink; ctx.stroke();
-  }
-  gLabels(ctx, P, k, focus, nb);
-}
-/* rótulos em px de tela: aparecem com o zoom (mais centrais antes); com foco, o foco e os vizinhos mais
-   centrais. Grade de ocupação: rótulo que encostaria noutro já posto não é desenhado (sem amontoado). */
-let gGrid = null, gMeasure = null, gNbCache = {id:null, list:[]};
-const LBL_FONT = '500 11px "Google Sans Variable", "Google Sans", system-ui, sans-serif';
-function gLabelW(n){
-  if (n._w == null){
-    if (!gMeasure){ gMeasure = document.createElement('canvas').getContext('2d'); gMeasure.font = LBL_FONT; }
-    n._w = gMeasure.measureText(n.lab).width;
-  }
-  return n._w;
-}
-function gLabels(ctx, P, k, focus, nb){
-  const CW = 6, cols = Math.ceil(gW / CW) + 2, rows = Math.ceil(gH / CW) + 2;
-  if (!gGrid || gGrid.length !== cols * rows) gGrid = new Uint8Array(cols * rows); else gGrid.fill(0);
-  ctx.setTransform(gDpr, 0, 0, gDpr, 0, 0);
-  ctx.font = LBL_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
-  const thr = 1.21;
-  const put = (n, alpha, force) => {
-    const w = gLabelW(n) + 4, sx = n.x * k + gTf.x, sy = (n.y + n.r) * k + gTf.y + 2;
-    const x0 = sx - w / 2, x1 = sx + w / 2, y0 = sy, y1 = sy + 13;
-    if (x1 < 0 || x0 > gW || y1 < 0 || y0 > gH) return;
-    const c0 = Math.max(0, Math.floor(x0 / CW)), c1 = Math.min(cols - 1, Math.floor(x1 / CW));
-    const r0 = Math.max(0, Math.floor(y0 / CW)), r1 = Math.min(rows - 1, Math.floor(y1 / CW));
-    if (!force) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (gGrid[r * cols + c]) return;
-    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) gGrid[r * cols + c] = 1;
-    ctx.globalAlpha = alpha;
-    ctx.lineWidth = 3; ctx.strokeStyle = P.surface; ctx.strokeText(n.lab, sx, sy);
-    ctx.fillStyle = P.label; ctx.fillText(n.lab, sx, sy);
-  };
-  if (focus){
-    put(focus, 1, true);
-    if (gNbCache.id !== focus.id || gNbCache.v !== G){
-      gNbCache = {id:focus.id, v:G, list:[...nb].map(j => G.nodes[j]).sort((a, b) => b.pagerank - a.pagerank)};
-    }
-    for (const m of gNbCache.list) if (gVis[m.i]) put(m, 1, false);
-  } else {
-    /* opacidade com piso de 0,8 (texto a 0,25–0,5 ficava abaixo de 3:1); com recorte, só os que casaram
-       ganham rótulo — os vizinhos esmaecidos aparecem ao passar o mouse */
-    for (const n of G.byPr){
-      if (!gVis[n.i] || (gRec && !gBase[n.i])) continue;
-      const effZ = k + Math.sqrt(Math.max(1, n.deg)) / 9;
-      if (effZ < thr) continue;
-      put(n, 0.8 + 0.2 * Math.min(1, (effZ - thr) * 2.5), false);
-    }
-  }
-  ctx.globalAlpha = 1;
-}
-/* nó SOB o ponteiro (o último desenhado, que fica por cima); só se nenhum contém o ponto, o mais próximo num
-   raio de 18 px de tela (alvo de toque maior que o nó) */
-function gPick(ev){
-  if (FOCO) return cosPick(ev);
-  if (!gSim || !gTf) return null;
-  const src = ev.touches ? (ev.touches[0] || ev.changedTouches[0]) : ev;
-  if (!src) return null;
-  const p = gTf.invert(d3.pointer(src, gCv)), px = p[0], py = p[1], tol = 2 / gTf.k;
-  if (!isFinite(px) || !isFinite(py)) return null;
-  for (let j = gVN.length - 1; j >= 0; j--){
-    const n = gVN[j], dx = n.x - px, dy = n.y - py, r = n.r + tol;
-    if (dx * dx + dy * dy <= r * r) return n;
-  }
-  return gSim.find(px, py, 18 / gTf.k) || null;
-}
-function gTipFor(ev, n){
-  showTip(ev, n.lab, [
-    {v: kindL(n), l: '· área ' + n.area + (n.working ? ' · em construção' : '') + (n.arquivado ? ' · arquivado' : '')},
-    {v: n.grau_in, l: 'citado por (in)'},
-    {v: n.grau_out, l: 'aponta para (out)'},
-    {v: fmtPr(n.pagerank), l: 'PageRank · #' + nfmt(G.prRank.get(n.id)) + ' de ' + nfmt(G.nodes.length)}
-  ]);
-}
-function gCanvasInit(){
-  gCv = gUI.canvas; gCtx = gCv.getContext('2d');
-  gReadPal();
-  gSize();
-  if (!HAS_D3) return;
-  gSim = d3.forceSimulation([])
-    .force('link', d3.forceLink([]).distance(GF.ld).strength(linkStr))
-    .force('charge', d3.forceManyBody().strength(-GF.rep * REP_K).theta(0.9))   // sem alcance máximo: o grupo grande abre em disco, como no Obsidian
-    .force('x', d3.forceX(0).strength(gCentroStr())).force('y', d3.forceY(0).strength(gCentroStr()))
-    .force('projetos', gForcaProjetos())
-    .velocityDecay(0.55).alphaDecay(0.028)
-    .on('tick', gDraw)
-    .on('end', () => { if (gAutoFit){ gAutoFit = false; gFit(); } });
-  gVistaForcas();
-  gSim.stop();
-  gZoom = d3.zoom().scaleExtent([0.05, 8])
-    /* rolagem sozinha continua rolando a página; Ctrl/⌘ + rolagem ou pinça dão zoom. No toque (GTOUCH), um dedo
-       é da página — o gesto do mapa só começa com dois dedos */
-    .filter(ev => ev.type === 'wheel' ? (FOCO || ev.ctrlKey || ev.metaKey)
-      : ev.type.slice(0, 5) === 'touch' ? (!GTOUCH || ev.touches.length >= 2)
-      : (!ev.button && !gPick(ev)))
-    .on('zoom', ev => { gTf = ev.transform; if (ev.sourceEvent) gAutoFit = false; gDraw(); });
-  const drag = d3.drag().container(gCv)      /* também no universo: o giro para enquanto arrasta (cosFrame) */
-    .filter(ev => ev.type.slice(0, 5) === 'touch' ? !GTOUCH : (!ev.ctrlKey && !ev.button))
-    .subject(ev => gPick(ev.sourceEvent || ev))
-    .on('start', gDragStart).on('drag', gDragMove).on('end', gDragEnd);
-  d3.select(gCv).call(drag).call(gZoom).on('dblclick.zoom', null);
-  /* o d3-drag grava touch-action:none inline; no toque a página precisa receber o gesto de um dedo */
-  if (GTOUCH) gCv.style.touchAction = 'pan-x pan-y';
-  d3.select(gCv).call(gZoom.transform, gTf);
-  gCv.addEventListener('pointermove', ev => {
-    if (gCv.classList.contains('drag')) return;
-    const n = gPick(ev);
-    if (n !== gHover){ gHover = n; gCv.classList.toggle('hit', !!n); gDropUI(n && !GTOUCH ? 'on' : ''); gDraw(); }
-    if (n) gTipFor(ev, n); else if (tipEDe(gCv)) hideTip();
-  });
-  gCv.addEventListener('pointerleave', ev => { if (gDrag) return; if (gHover){ gHover = null; gCv.classList.remove('hit'); gDropUI(''); gDraw(); } leaveTip(ev); });
-  gCv.addEventListener('click', ev => { const n = gPick(ev); gSelect(n ? n.id : null); });
-  gCv.addEventListener('dblclick', ev => { const n = gPick(ev); if (n) pinToggle(n); });   // duplo clique fixa/solta
-  gCv.addEventListener('wheel', ev => { if (!FOCO && !(ev.ctrlKey || ev.metaKey)) gHint(); }, {passive:true});
-  if (GTOUCH) gCv.addEventListener('touchmove', ev => { if (ev.touches.length === 1) gHint(); }, {passive:true});
-  if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (active === 'grafo'){ gSize(); gDraw(); } }).observe(gUI.wrap);
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { gReadPal(); gDraw(); });
-  new MutationObserver(() => { gReadPal(); gDraw(); }).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
-}
+/* o universo desenha no próprio laço (cosFrame): desenhar = pedir o próximo quadro */
+function gDraw(){ cosRequest(); }
+function gPick(ev){ return cosPick(ev); }
 function gHint(){
   gUI.hint.classList.add('show'); clearTimeout(gHintT);
   gHintT = setTimeout(() => gUI.hint.classList.remove('show'), 1400);
 }
-function gZoomBy(f){ if (gZoom) d3.select(gCv).transition().duration(RM ? 0 : 200).call(gZoom.scaleBy, f); }
-function gFit(){
-  if (FOCO){ cosFit(); return; }
-  if (!gZoom || !gVN.length || !gW) return;
-  const q = (arr, p) => arr[Math.max(0, Math.min(arr.length - 1, Math.round(p * (arr.length - 1))))];
-  const xs = gVN.map(n => n.x).sort((a, b) => a - b), ys = gVN.map(n => n.y).sort((a, b) => a - b);
-  const x0 = q(xs, 0.01), x1 = q(xs, 0.99), y0 = q(ys, 0.01), y1 = q(ys, 0.99);   // ignora os poucos nós arremessados longe
-  const pad = 40, w = Math.max(40, x1 - x0), hh = Math.max(40, y1 - y0);
-  const k = Math.max(0.05, Math.min(2, Math.min((gW - 2 * pad) / w, (gH - 2 * pad) / hh)));
-  const t = d3.zoomIdentity.translate(gW / 2 - (x0 + x1) / 2 * k, gH / 2 - (y0 + y1) / 2 * k).scale(k);
-  d3.select(gCv).transition().duration(RM ? 0 : 400).call(gZoom.transform, t);
-}
-function gCenter(n){
-  if (FOCO){ cosCenter(n); return; }
-  if (!gZoom || n.x == null || !gW) return;
-  gAutoFit = false;
-  const k = Math.max(gTf.k, 0.9);
-  const t = d3.zoomIdentity.translate(gW / 2 - n.x * k, gH / 2 - n.y * k).scale(k);
-  d3.select(gCv).transition().duration(RM ? 0 : 450).call(gZoom.transform, t);
-}
+function gFit(){ cosFit(); }
+function gCenter(n){ cosCenter(n); }
 /* seleção: painel de detalhe + foco no mapa; opt.center = veio de uma lista (centraliza e rola até o mapa) */
 function gSelect(id, opt){
-  gSel = id && G && G.byId.has(id) ? id : null;
-  gSelDim = true;
+  selecionarNo(id);
   gPanelRender();
   if (opt && opt.center && gSel){
     const n = G.byId.get(gSel);
@@ -2085,7 +1775,7 @@ function renderGrafo(){
     gUI.refBody = h('div');
     rc.appendChild(gUI.refBody);
     host.appendChild(rc);
-    if (HAS_D3) gCanvasInit(); else { gCv = null; }
+    iniciarCanvas(gUI.canvas, gUI.wrap);
     gFill(1);
   } else gPanelRender();     // o botão "Ver andamento da spec" depende do status, que pode ter mudado com a aba oculta
   gResume();
@@ -2616,7 +2306,7 @@ function cosPick(ev){
 }
 function cosCenter(n){
   if (!gZoom || !gW || n.sx == null) return;
-  gAutoFit = false;
+  setAutoFit(false);
   const k = Math.max(gTf.k, 0.9);
   const t = d3.zoomIdentity.translate(gW / 2 - n.sx * k, gH / 2 - n.sy * k).scale(k);
   d3.select(gCv).transition().duration(RM ? 0 : 600).call(gZoom.transform, t);
@@ -2800,13 +2490,13 @@ function cosBusca(){
   const inp = h('input', {type:'search', placeholder:'Buscar doc no mapa…', 'aria-label':'Buscar doc no mapa', role:'combobox',
     'aria-controls':'fres', 'aria-expanded':'false', 'aria-autocomplete':'list', autocomplete:'off'});
   const abre = on => { lista.hidden = !on; inp.setAttribute('aria-expanded', String(on)); };
-  const acende = n => { if (gHover !== n){ gHover = n; cosRequest(); } };
+  const acende = n => { if (gHover !== n){ setHover(n); cosRequest(); } };
   const marca = k => {
     st.k = k;
     [...lista.children].forEach((li, j) => li.setAttribute('aria-selected', String(j === k)));
     acende(st.res[k] || null);
   };
-  const escolhe = n => { abre(false); gHover = null; gRevelar(n); };
+  const escolhe = n => { abre(false); setHover(null); gRevelar(n); };
   const desenha = () => {
     const words = fold(inp.value).split(/\s+/).filter(Boolean);
     st.res = words.length && G ? G.byPr.filter(n => words.every(w => n._hay.includes(w))).slice(0, 8) : [];
@@ -2843,7 +2533,7 @@ function gRevelar(n){
     if (gIsOrphanAdr(n) && !GF.orfaos){ GF.orfaos = true; prefSet('vault-panel:adrs-orfaos', 1); if (gUI.orfBox) gUI.orfBox.checked = true; }
     if (n.tipo === 'anexo' && !GF.anexos){ GF.anexos = true; prefSet('vault-panel:anexos', 1); }
     if (GF.q || GF.tipo || GF.area || GF.conj) gClearFilters(); else gApply(0.3, true);
-    gAutoFit = false;
+    setAutoFit(false);
   }
   gSelect(n.id);
   requestAnimationFrame(() => requestAnimationFrame(() => gCenter(n)));
@@ -2973,8 +2663,7 @@ function fGraphInit(){
   if (!gUI){
     /* o motor monta no contêiner oculto (tamanho 0): parte do tamanho da área do mapa para o zoom inicial */
     const r = fUI.map.getBoundingClientRect();
-    gW = r.width; gH = r.height; gDpr = window.devicePixelRatio || 1;
-    if (!gTf && HAS_D3) gTf = d3.zoomIdentity.translate(gW / 2, gH / 2).scale(0.35);
+    tamanhoInicial(r.width, r.height);
     renderGrafo();
     if (!gUI) return;
   }
@@ -3243,6 +2932,13 @@ liveRegistrar({
   mudou: liveRender,
   ocupacaoMudou: engSync,
 });
+registrarMotor({
+  desenhar: gDraw, escolher: gPick, enquadrar: gFit, giro: () => COS.th || 0, abaAberta: () => active === 'grafo',
+  aoMontar: () => { cosDepth(); pcPadraoCache = null; },   // projetos podem ter mudado: refaz as cores padrão
+  aoRecortar: () => { cirCoresRender(); gCountRender(); gLegendRender(); gTableRender(); gIsoRender(); gPinRender(); },
+  selecionar: id => gSelect(id), fixar: pinToggle, dica: gHint, alvoDeSoltar: gDropUI, sobreOAlvo: gDropOver, isolar: gIsoPush,
+});
+fonteDosOcultos(() => PJ_OFF);
 if (GR) gBuild();
 drawChrome();
 liveRender();
