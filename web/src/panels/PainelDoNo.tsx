@@ -30,7 +30,7 @@ export interface AcoesDoNo {
 }
 
 /** bolinha da cor do nó (no universo, a cor da estrela); arquivado = contorno */
-function CorDoNo({ n }: { n: NoG }) {
+export function CorDoNo({ n }: { n: NoG }) {
   const c = GR && GR.universo ? cosCor(n) : (GGROUPS.find(x => x.k === n.grp) || GGROUPS[3]).c
   return <span className={'sw round' + (n.arquivado ? ' hollowk' : '')} style={n.arquivado ? { borderColor: c } : { background: c }} />
 }

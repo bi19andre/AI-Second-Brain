@@ -21,7 +21,7 @@ import { linkStr, gCentroStr } from '../graph/forcas';
 import { PIN, pinSave, pinConta } from '../graph/fixados';
 // Painéis em React (etapa 4e): ilhas montadas nos contêineres das abas.
 import { obsHref } from '../lib/obsidian';
-import { ilhaDeNotas, ilhaDeAdrs, ilhaDeLinha, ilhaDeSpecs, ilhaDoNo } from '../panels/ilhas';
+import { ilhaDeNotas, ilhaDeAdrs, ilhaDeLinha, ilhaDeSpecs, ilhaDoNo, ilhaDaLegenda, ilhaDosFiltros } from '../panels/ilhas';
 import { copiarPacote } from '../lib/pacote';
 import { comNome } from '../graph/comunidades';
 import { montarMenuDeTema } from '../panels/Tema';
@@ -29,7 +29,7 @@ import { abrirSpec as abrirSpecNaGaveta, abrirMetodo as abrirMetodoNaGaveta, fec
 // Motor do mapa (etapa 4d.3): estado, recorte aplicado, simulação, zoom, arraste e ponteiro.
 import { GTOUCH, RM, G, gSim, gHover, gSel, gAutoFit, gVis, gBase, gVN, gVL, gRec, ISO, setHover, setAutoFit, selecionarNo, tamanhoInicial, gBuild, gApply, forcasDaVista, gKick, gPause, gResume, gSize, gZoomBy, iniciarCanvas, registrarMotor } from '../graph/motor';
 // Universo 3D e cores dos projetos (etapa 4d.4): o desenho, o laço de quadros, o ponteiro na tela girada e o enquadramento.
-import { PC, PJ_OFF, pcCor, pcSaveSoon, pjSave, pcLimpar, pjNome, pjLista, pcPadrao, pjCor, comCor } from '../graph/cores';
+import { PC, PJ_OFF, pcCor, pcSaveSoon, pjSave, pcLimpar, pjNome, pcPadrao, pjCor } from '../graph/cores';
 import { LUZ, MOV, setLuz, setMov, definirHostDaPaleta, paletaMudou, temaMudou, recentrar, cosPalette, cosCor, cosRequest, cosCenter, cosFit } from '../graph/universo';
 (function(){
 'use strict';
@@ -68,9 +68,6 @@ function abrirMetodo(secao, opener){
   abrirMetodoNaGaveta({quando: hhmm(GR && GR.gerado_em), comunidades: C.length,
     maiores: C.slice(0, 5).map(c => comNome(c.id) + ' (' + nfmt(c.n) + ')').join(', '),
     ponte: p0 ? {nome: nome(p0.id), pc: p0.pc, comunidades: p0.comunidades} : null}, secao, opener || null);
-}
-function metodoLink(secao){
-  return h('button', {type:'button', class:'link', 'data-k':'metodo-' + secao, onclick: e => abrirMetodo(secao, e.currentTarget)}, 'Como é calculado');
 }
 
 /* ════════════════ aba 2 — linha do tempo (panels/Linha.tsx) ════════════════ */
@@ -350,104 +347,27 @@ function gCountRender(){
    clique para trocar), nome e quantas estrelas ele põe no mapa (o ADR que ninguém cita fica fora, como no mapa) */
 /* seções da lateral (Projetos, Comunidades, Pontes): colapsáveis e sempre fechadas quando a página monta; o que a
    pessoa abre fica aberto nesta visita (a legenda é redesenhada a cada mudança e não pode fechar sozinha) */
-const LG_ABERTA = new Set();
-function lgSecao(id, titulo, cnt, acts){
-  const aberta = LG_ABERTA.has(id), cid = 'lg-' + id;
-  const corpo = h('div', {class:'lgcorpo', id:cid, hidden: !aberta || null});
-  const sec = h('section', {class:'lgsec' + (aberta ? ' aberta' : ''), 'aria-label':titulo});
-  const bt = h('button', {type:'button', class:'lgtoggle', 'aria-expanded':String(aberta), 'aria-controls':cid, 'data-f':'s:' + id,
-    onclick: () => {
-      const on = !LG_ABERTA.has(id);
-      if (on) LG_ABERTA.add(id); else LG_ABERTA.delete(id);
-      corpo.hidden = !on; sec.classList.toggle('aberta', on); bt.setAttribute('aria-expanded', String(on));
-    }}, ico('chevron-down'), titulo, cnt != null ? h('span', {class:'cnt'}, cnt) : null);
-  sec.append(h('div', {class:'lghead'}, h('h2', null, bt), acts || null), corpo);
-  return {sec, corpo};
+/* ── legenda lateral do universo e seção Filtros (panels/Legenda.tsx) ── */
+const ACOES_DA_LEGENDA = {
+  mostrarProjeto: (p, on) => pjToggle(p, on), mostrarTodos: () => pjTodos(), trocarCor: (p, c) => pcTrocar(p, c), coresPadrao: () => pcRestaurar(),
+  corPor: v => corPor(v), isolarComunidade: c => comIsolar(c), revelar: n => gRevelar(n), abrirMetodo: (secao, el) => abrirMetodo(secao, el),
+  filtro: (k, on) => {
+    if (k === 'anexos'){ GF.anexos = on; prefSet('vault-panel:anexos', on ? 1 : 0); gApply(0.3, true); }
+    else if (k === 'orfaos'){ GF.orfaos = on; prefSet('vault-panel:adrs-orfaos', on ? 1 : 0); if (gUI && gUI.orfBox) gUI.orfBox.checked = on; gApply(0.3, true); }
+    else { GF.cit = on; prefSet('vault-panel:citacoes', on ? 1 : 0); gApply(0.8, true); }
+  },
+};
+function legendaLateral(){
+  if (!fUI.legRender) fUI.legRender = ilhaDaLegenda(fUI.leg);
+  fUI.legRender(ACOES_DA_LEGENDA);
 }
 function cosLegend(){
   if (!fUI || !fUI.leg || !G) return;
-  const L = fUI.leg, FL = gUI && gUI.filt, ae = document.activeElement;
-  const fk = (L.contains(ae) || (FL && FL.contains(ae))) ? (ae.dataset.f || null) : null;      // foco sobrevive ao redesenho
-  L.replaceChildren();
-  const cp = new Map();
-  G.nodes.forEach(n => { if (n.projeto && (GF.orfaos || !gIsOrphanAdr(n)) && (GF.anexos || n.tipo !== 'anexo')) cp.set(n.projeto, (cp.get(n.projeto) || 0) + 1); });
   fUI.sub.textContent = plural(gVN.length, 'estrela', 'estrelas') + ' no mapa · ' + plural(gVL.length, 'ligação', 'ligações');
-  const pj = pjLista(), pOff = pj.filter(x => PJ_OFF.has(x.p)).length;
-  const sP = lgSecao('projetos', 'Projetos', nfmt(pj.length - pOff) + ' de ' + nfmt(pj.length),
-    h('span', {class:'lgacts'},
-      pOff ? h('button', {type:'button', class:'btn', 'data-f':'p-todos', onclick: pjTodos}, 'Mostrar todos') : null,
-      Object.keys(PC).length ? h('button', {type:'button', class:'btn', 'data-f':'c-padrao', title:'Volta às cores padrão de todos os projetos',
-        onclick: pcRestaurar}, ico('rotate-ccw'), 'Cores padrão') : null));
-  const sec = sP.corpo;
-  pj.forEach(x => {
-    const on = !PJ_OFF.has(x.p), nome = pjNome(x.p);
-    const row = h('div', {class:'lgrow' + (on ? '' : ' off'),
-        onclick: e => { if (e.target === row || e.target.closest('.lgn, b')) pjToggle(x.p, !on); }},   // clicar no nome também alterna
-      h('button', {type:'button', class:'lgeye', 'data-f':'p:' + x.p, 'aria-pressed':String(on), 'aria-label':'Mostrar ' + nome + ' no mapa',
-        title: on ? 'Ocultar do mapa' : 'Mostrar no mapa', onclick: () => pjToggle(x.p, !on)}, ico(on ? 'eye' : 'eye-off')),
-      h('input', {type:'color', class:'lgcor', value:pjCor(x.p), 'data-f':'c:' + x.p, title:'Trocar a cor', 'aria-label':'Cor de ' + nome,
-        oninput: e => pcTrocar(x.p, e.target.value), onchange: () => gLegendRender()}),
-      h('span', {class:'lgn'}, nome), h('b', null, nfmt(cp.get(x.p) || 0)));
-    sec.appendChild(row);
-  });
-  sec.appendChild(h('div', {class:'lgkey'}, h('span', null, h('span', {class:'sw round ringk'}), 'em construção'),
-    h('span', null, h('span', {class:'sw round hollowk'}), 'arquivado (estrela apagada)'),
-    h('span', {title:'Duplo clique numa estrela fixa ou solta a posição'}, h('span', {class:'sw round pink'}), 'fixado (duplo clique)')));
-  /* órfãos: o que o Obsidian mostra e o mapa pode esconder — mesmo olho dos projetos */
-  let nAnexo = 0, nOrf = 0;
-  G.nodes.forEach(n => { if (PJ_OFF.has(n.projeto)) return; if (n.tipo === 'anexo') nAnexo++; else if (gIsOrphanAdr(n)) nOrf++; });
-  const tg = (f, on, nome, n, title, set, cor) => {
-    const row = h('div', {class:'lgrow' + (on ? '' : ' off'), title:title,
-        onclick: e => { if (e.target === row || e.target.closest('.lgn, b')) set(!on); }},
-      h('button', {type:'button', class:'lgeye', 'data-f':f, 'aria-pressed':String(on), 'aria-label':'Mostrar ' + nome.toLowerCase() + ' no mapa',
-        onclick: () => set(!on)}, ico(on ? 'eye' : 'eye-off')),
-      cor || null, h('span', {class:'lgn'}, nome), h('b', null, nfmt(n)));
-    return row;
-  };
-  const sec2 = h('section', {class:'gfsec', 'aria-label':'Filtros'}, h('h3', null, 'Filtros'));   // vai para o painel de configurações
-  if (nAnexo || GF.anexos) sec2.appendChild(tg('o:anexos', GF.anexos, 'Anexos (imagens, PDFs)', nAnexo,
-    'Imagens, PDFs, áudio e vídeo do vault (fora os "Arquivos excluídos" do Obsidian); o que ninguém cita fica solto',
-    on => { GF.anexos = on; prefSet('vault-panel:anexos', on ? 1 : 0); gApply(0.3, true); }, corAnexo()));
-  sec2.appendChild(tg('o:adrs', GF.orfaos, 'ADRs que ninguém cita', nOrf, 'ADR sem nenhum doc apontando para ele',
-    on => { GF.orfaos = on; prefSet('vault-panel:adrs-orfaos', on ? 1 : 0); if (gUI && gUI.orfBox) gUI.orfBox.checked = on; gApply(0.3, true); }));
-  let nCit = 0;
-  for (const l of G.links) if (!l.ex && !PJ_OFF.has(l.source.projeto) && !PJ_OFF.has(l.target.projeto)) nCit++;
-  sec2.appendChild(tg('o:cit', GF.cit, 'Citações (ADR-NNN, caminhos em crase)', nCit,
-    'Ligações que o Obsidian não desenha: "ADR-1234" no texto, caminho entre crases e os índices de memória. Desligadas, o mapa fica como o do Obsidian',
-    on => { GF.cit = on; prefSet('vault-panel:citacoes', on ? 1 : 0); gApply(0.8, true); }));
-  L.append(sP.sec);
-  const M = GR.metricas;
-  if (M.comunidades && M.comunidades.length){
-    const sC = lgSecao('comunidades', 'Comunidades', nfmt(M.comunidades.length),
-      h('span', {class:'lgacts'}, seg('Cor por', [{v:'projeto', l:'Projeto'}, {v:'comunidade', l:'Comunidade'}], GF.cor, corPor)));
-    const sc = sC.corpo;
-    sc.appendChild(h('p', {class:'lgnota'}, 'Grupos que o grafo forma sozinho pelas ligações (Louvain). Clique numa para ver só ela. ', metodoLink('comunidades')));
-    M.comunidades.slice(0, 12).forEach(x => {
-      const on = GF.com === x.id;
-      sc.appendChild(h('button', {type:'button', class:'lgrow lgcom', 'data-f':'k:' + x.id, 'aria-pressed':String(on),
-          title: on ? 'Volta ao mapa inteiro' : 'Mostrar só esta comunidade', onclick: () => comIsolar(x.id)},
-        h('span', {class:'sw round', style:'background:' + comCor(x.id)}), h('span', {class:'lgn'}, comNome(x.id)), h('b', null, nfmt(x.n))));
-    });
-    if (GF.com != null) sc.appendChild(h('button', {type:'button', class:'btn lgvolta', 'data-f':'k-todas', onclick: () => comIsolar(GF.com)},
-      ico('arrow-left'), 'Mapa inteiro'));
-    L.append(sC.sec);
-  }
-  if (M.pontes && M.pontes.length){
-    const sPo = lgSecao('pontes', 'Pontes', null, null), sp = sPo.corpo;
-    sp.appendChild(h('p', {class:'lgnota'}, 'Docs cujas ligações se espalham por mais comunidades: costuram assuntos. ', metodoLink('pontes')));
-    M.pontes.slice(0, 8).forEach(x => {
-      const n = G.byId.get(x.id);
-      if (!n) return;
-      sp.appendChild(h('button', {type:'button', class:'lgrow lgcom', 'data-f':'b:' + x.id, title:n.id, onclick: () => gRevelar(n)},
-        grpSwatch(n), h('span', {class:'lgn'}, n.lab), h('b', {title:'comunidades diferentes entre os vizinhos'}, nfmt(x.comunidades))));
-    });
-    L.append(sPo.sec);
-  }
-  if (FL) FL.replaceChildren(sec2);
-  if (fk){
-    const pool = [...L.querySelectorAll('[data-f]')].concat(FL ? [...FL.querySelectorAll('[data-f]')] : []);
-    const el = pool.find(x => x.dataset.f === fk) || L.querySelector('.lgeye');
-    if (el) el.focus({preventScroll:true});
+  legendaLateral();
+  if (gUI && gUI.filt){
+    if (!gUI.filtRender) gUI.filtRender = ilhaDosFiltros(gUI.filt);
+    gUI.filtRender(ACOES_DA_LEGENDA);
   }
 }
 function gLegendRender(){
@@ -843,13 +763,6 @@ function telaSec(){
         v => { setMov(v); prefSet('vault-panel:mov', Math.round(v * 100)); })),
     gUI.pinAll = h('button', {type:'button', class:'btn tlpin', hidden:true, onclick: pinTodos}, ico('rotate-ccw'), h('span')));
 }
-/* bolinha de cor dos anexos (linha "Anexos" da seção Mostrar): padrão = cor do projeto, até alguém escolher */
-function corAnexo(){
-  const auto = !PC.__anexos;
-  return h('input', {type:'color', class:'lgcor' + (auto ? ' auto' : ''), value: PC.__anexos || '#a0c93f', 'data-f':'c:__anexos',
-    title: auto ? 'Anexos na cor do projeto (padrão) — clique para dar uma cor própria' : 'Trocar a cor dos anexos',
-    'aria-label':'Cor dos anexos', oninput: e => pcTrocar('__anexos', e.target.value), onchange: () => gLegendRender()});
-}
 /* busca do universo (combobox): até 8 docs mais centrais (PageRank) que casam com todas as palavras */
 function cosBusca(){
   const st = {res: [], k: -1};
@@ -959,7 +872,7 @@ function renderFoco(){
     document.getElementById('p-grafo').replaceChildren(h('div', {id:'foco', class: TELA.recolhida ? 'recolhida' : null}, col, fUI.map));
   }
   placeLive(); engSync();
-  if (!GR){ fUI.sub.textContent = ''; fUI.leg.replaceChildren(h('p', {class:'empty'}, 'A legenda aparece quando o grafo terminar de montar.')); }
+  if (!GR){ fUI.sub.textContent = ''; legendaLateral(); }
   fGraphInit();
 }
 function fGraphInit(){
