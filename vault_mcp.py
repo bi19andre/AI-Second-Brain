@@ -230,6 +230,9 @@ def responder(msg):
 
 
 def main():
+    # o MCP fala UTF-8; sem isto, no Windows o stdio em pipe sai no código de página (cp1252) e um "≥" derruba o servidor
+    for f in (sys.stdin, sys.stdout, sys.stderr):
+        f.reconfigure(encoding="utf-8")
     log(f"no ar (vault: {os.environ.get('VAULT_PANEL_VAULT') or 'não configurado'})")
     for linha in sys.stdin:
         linha = linha.strip()

@@ -69,7 +69,7 @@ Everything runs locally: a small Python server (standard library + networkx) on 
 ## Requirements
 
 - **Python 3.9+**
-- **networkx** (installed below) — without it the panel still works, but the Graph tab shows a notice
+- **networkx** and **scipy** (installed below; networkx's PageRank uses scipy) — without them the panel still works, but the Graph tab shows a notice
 - **git** — optional, only for the spec history/timeline
 - A modern browser (Chrome, Edge, Firefox, Safari). Internet access the first time, to load d3 from cdnjs
 
@@ -91,7 +91,14 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-`vault-panel.sh` picks `./.venv/bin/python3` automatically.
+Windows (PowerShell):
+
+```powershell
+py -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+```
+
+`vault-panel.sh` picks `./.venv/bin/python3` and `vault-panel.ps1` picks `.venv\Scripts\python.exe` automatically.
 
 ### 3. Configure your vault
 
@@ -109,7 +116,7 @@ Edit `local.env` (it is git-ignored):
 | `VAULT_PANEL_REPO_VAULT` | no | Path of that copy inside the repo, if not `docs/vault/<project>`. |
 | `VAULT_PANEL_EXCLUDE` / `VAULT_PANEL_EXCLUDE_KEEP` | no | Subfolders of generated files to leave out of the graph (comma-separated), and file names inside them to keep. |
 | `VAULT_PANEL_MODULES` | no | Path to a module-synonyms file (default `./local.modules.json`, see `local.modules.example.json`). |
-| `VAULT_PANEL_PYTHON` | no | Python to use, if not `./.venv/bin/python3`. |
+| `VAULT_PANEL_PYTHON` | no | Python to use, if not the `.venv` one. |
 | `VAULT_PANEL_PORT` | no | Port (default `8765`). |
 | `VAULT_PANEL_NO_STATIC` | no | `1` = don't write the static snapshot `<project>/_status.html` into the vault. |
 
@@ -142,7 +149,30 @@ This starts the live panel in the background and opens `http://localhost:8765` (
 | `./vault-panel.sh stop` / `restart` | stop / restart |
 | `./vault-panel.sh ensure` | idempotent, silent start — for hooks |
 
-### Windows (Obsidian on Windows, panel in WSL)
+On Windows the same commands come from `vault-panel.ps1` (next section).
+
+### Windows (native, recommended)
+
+Clone the repo on the Windows side (for example `C:\Users\you\AI-Second-Brain`), create the `.venv` as in step 2 and
+write `local.env` with Windows paths (`VAULT_PANEL_VAULT=C:\Users\you\Documents\ObsidianVault\MyProject_dev`).
+Then, in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File vault-panel.ps1 open
+```
+
+`start`, `stop`, `status`, `restart`, `open` and `ensure` work as in the table above; pid and log go to
+`%LOCALAPPDATA%\vault-panel\panel-<port>.*`. The server starts detached (no window, it does not hold the caller's
+console or pipe), so `ensure` returns at once even when called from WSL through `powershell.exe`.
+
+Reading the vault natively is much faster than through WSL's `/mnt/c`: on a vault of ~4,500 notes the first graph
+takes about 3 s (about 12 s from WSL) and a full scan about 70 ms (about 3 s from WSL).
+
+`VAULT_PANEL_MEMORY` and `VAULT_PANEL_REPO` may point into WSL (`\\wsl.localhost\Ubuntu\home\you\...`). Git refuses
+such a repo from Windows ("dubious ownership", the owner is a Linux user); the panel only reads it, so it allows that
+one repo on its own git commands (`-c safe.directory=...`) without touching your git config.
+
+### Windows with the panel in WSL
 
 Run the panel inside WSL and point `VAULT_PANEL_VAULT` to the vault through `/mnt/c/...`
 (for example `/mnt/c/Users/you/Documents/ObsidianVault/MyProject_dev`). WSL does not get file-change events for
@@ -160,6 +190,12 @@ With [Claude Code](https://claude.com/claude-code), add a `SessionStart` hook to
 { "hooks": { "SessionStart": [ { "hooks": [
   { "type": "command", "command": "bash /path/to/AI-Second-Brain/vault-panel.sh ensure >/dev/null 2>&1 || true", "timeout": 10 }
 ] } ] } }
+```
+
+Panel on Windows (from Claude Code on Windows, or in WSL through `powershell.exe`):
+
+```json
+{ "type": "command", "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\path\\to\\AI-Second-Brain\\vault-panel.ps1 ensure", "timeout": 10 }
 ```
 
 ### Static snapshot (no server)
@@ -204,6 +240,9 @@ Claude Code:
 claude mcp add vault -- python3 /path/to/AI-Second-Brain/vault_mcp.py
 ```
 
+On Windows, use the `.venv` Python: `claude mcp add vault -- C:\path\to\AI-Second-Brain\.venv\Scripts\python.exe C:\path\to\AI-Second-Brain\vault_mcp.py`
+(from WSL the same `python.exe` runs through interop, with the Windows paths in `local.env`).
+
 Other clients take the same command in their MCP config (`"command": "python3", "args": ["/path/to/vault_mcp.py"]`).
 Use the Python that has networkx (the `.venv` one, if you made it). The first call waits for the graph (seconds); after
 that the graph is cached and rebuilt in the background every `VAULT_MCP_TTL` seconds (default 120). The server only
@@ -225,7 +264,8 @@ end to end (a real process speaking JSON-RPC over stdio).
 - **Graph tab says networkx is missing** — install it in the Python the panel uses (`.venv/bin/pip install networkx`)
   or set `VAULT_PANEL_PYTHON`.
 - **Port already in use** — set another `VAULT_PANEL_PORT` (each port is a separate instance).
-- **Something looks stale** — `./vault-panel.sh status` shows the last rebuild and errors; the log is in `/tmp/vault-panel*.log`.
+- **Something looks stale** — `./vault-panel.sh status` (or `vault-panel.ps1 status`) shows the last rebuild and errors;
+  the log is in `/tmp/vault-panel*.log` (Windows: `%LOCALAPPDATA%\vault-panel\panel-<port>.log`).
 
 ## Privacy
 

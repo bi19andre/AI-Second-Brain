@@ -82,6 +82,7 @@ MEMORY_DIR = os.path.join(VAULT, "02_Memory")
 INBOX_DIR = os.path.join(MEMORY_DIR, "_inbox")
 ANOT_DIR = os.path.join(VAULT, "04_Anotações")
 SPEC_EXCLUDE = {"_template.md"}
+LANCADOR = "vault-panel.ps1" if os.name == "nt" else "./vault-panel.sh"   # como o usuário sobe o painel (nas dicas)
 
 
 def vault_projects(root):
@@ -120,7 +121,10 @@ def set_vault(path):
 
 
 def windows_path(path):
-    """/mnt/c/Users/x → C:\\Users\\x (para o link obsidian://open?path=…); None fora de /mnt/<letra>."""
+    """Caminho Windows para o link obsidian://open?path=…: rodando no Windows, o próprio caminho; no WSL,
+    /mnt/c/Users/x → C:\\Users\\x; None fora de /mnt/<letra> (Mac/Linux: sem link)."""
+    if os.name == "nt":
+        return os.path.abspath(path) if path else None
     m = re.match(r"/mnt/([a-zA-Z])(?=/|$)(.*)$", path or "")
     if not m:
         return None
@@ -474,7 +478,10 @@ def git(repo, args, stdin=None):
     """stdout do git; falha (erro, timeout, "dubious ownership"…) vira aviso no stderr e em GIT_ERRORS."""
     cmd = " ".join(args[:2])
     try:
-        r = subprocess.run(["git", "-C", repo, "-c", "core.quotepath=off", *args],
+        # no Windows, repo do WSL (\\wsl.localhost\…) tem dono Linux: o git recusa ("dubious ownership"). O painel só lê
+        # (git log): libera este repo só neste comando, sem mexer no config global
+        seguro = ["-c", "safe.directory=" + repo.replace("\\", "/")] if os.name == "nt" else []
+        r = subprocess.run(["git", *seguro, "-C", repo, "-c", "core.quotepath=off", *args],
                            input=stdin, capture_output=True, timeout=120)
     except (OSError, subprocess.TimeoutExpired) as e:
         GIT_ERRORS.append(f"{repo}: git {cmd}: {type(e).__name__}")
@@ -5732,7 +5739,7 @@ if (LIVE && PROJ && PROJ !== BASE_PROJ) liveFetch('s', true);   // abre no proje
 """
 
 
-HTML_TEMPLATE = HTML_TEMPLATE.replace("__FONT_WOFF2__", _font_b64()).replace("__FAVICON__", _favicon_b64())
+HTML_TEMPLATE = HTML_TEMPLATE.replace("__FONT_WOFF2__", _font_b64()).replace("__FAVICON__", _favicon_b64()).replace("./vault-panel.sh", LANCADOR)
 
 
 # ───────────────────────── modo ao vivo (serve) ─────────────────────────
@@ -6361,7 +6368,7 @@ def _make_handler(state, watcher, port):
                             erro = state.status_erro
                         if erro or state.stopping or time.monotonic() >= fim:
                             msg = ("o painel não conseguiu montar o primeiro modelo: " + erro +
-                                   " — veja o log (./vault-panel.sh status)\n") if erro else \
+                                   f" — veja o log ({LANCADOR} status)\n") if erro else \
                                 "o painel ainda está montando o primeiro modelo; recarregue em instantes\n"
                             return self._send(503, _u8(msg), "text/plain; charset=utf-8", {"Retry-After": "3"})
                     csp = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
@@ -6487,12 +6494,13 @@ def serve(a):
     _CACHE = _LiveCache()
     watcher = VaultWatcher(VAULT, agent_mem, (REPO, VAULT_ROOT), on_change=lambda ch: on_change(ch), stop=stop)
     # o cache de leitura do grafo usa as assinaturas que a varredura já tem (sem stat de novo pela ponte /mnt/c)
-    vault_graph.registrar_fonte_de_assinaturas(lambda p: watcher.sigs.get(p))
+    if graph_ok:
+        vault_graph.registrar_fonte_de_assinaturas(lambda p: watcher.sigs.get(p))
     try:
         httpd = ThreadingHTTPServer(("127.0.0.1", a.port), _make_handler(state, watcher, a.port))
     except OSError as e:
         print(f"vault_status serve: não consegui abrir 127.0.0.1:{a.port} ({e}). Já está no ar? "
-              f"Veja ./vault-panel.sh status", file=sys.stderr)
+              f"Veja {LANCADOR} status", file=sys.stderr)
         return 1
     httpd.daemon_threads = True
     _BASE[0] = VAULT
@@ -6638,6 +6646,8 @@ def serve(a):
 
 
 def main():
+    for f in (sys.stdout, sys.stderr):   # log em UTF-8 também no Windows (lá o padrão de um pipe é o código de página)
+        f.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description="AI Second Brain: painel ao vivo de um vault do Obsidian (specs, ADRs, anotações e grafo).")
     ap.add_argument("modo", nargs="?", choices=("serve",), help="serve = painel ao vivo em http://localhost:PORTA")
     ap.add_argument("--vault", help="pasta do vault (padrão: " + VAULT + ")")

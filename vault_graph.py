@@ -64,7 +64,7 @@ RE_EMBED_MD = re.compile(r"\]\(<?([^)>#]+?\.(?:png|jpe?g|gif|webp|svg|bmp|avif|p
 def rel(path, vault=None):
     vault = vault or VAULT
     if path.startswith(vault):
-        return os.path.relpath(path, vault)
+        return os.path.relpath(path, vault).replace(os.sep, "/")   # id sempre com "/" (no Windows o relpath usa "\\")
     return "memoria/" + os.path.basename(path)
 
 
@@ -131,7 +131,7 @@ def collect_files(vault=None, memory_dir=None, excl_sub=None):
     files = []
     for root, dirs, names in os.walk(vault):
         dirs[:] = [d for d in dirs if d not in EXCLUDE_DIRS]
-        r = os.path.relpath(root, vault)
+        r = os.path.relpath(root, vault).replace(os.sep, "/")
         if any(r == s or r.startswith(s + "/") for s in excl_sub):
             # subpasta de fichas geradas: só os arquivos mantidos entram
             for n in names:
@@ -293,7 +293,7 @@ def build(vault=None, memory_dir=None, universe=False, attachments=False, main=N
                 cand2 = (proj(src) + "/" + cand).lower()          # caminho escrito a partir da raiz do projeto
                 if cand2 in by_relpath:
                     return by_relpath[cand2]
-            joined = os.path.normpath(os.path.join(os.path.dirname(src), p)).lower()
+            joined = os.path.normpath(os.path.join(os.path.dirname(src), p)).replace(os.sep, "/").lower()
             if joined in by_relpath:
                 return by_relpath[joined]
             t = os.path.splitext(os.path.basename(t))[0]

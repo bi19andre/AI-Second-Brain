@@ -19,6 +19,9 @@ class TestServidorMCP(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         raiz, mem = vault_de_teste(cls.tmp.name)
+        # fora do cp1252 (o padrão do stdio em pipe no Windows): o servidor tem de falar UTF-8 nos dois sentidos
+        with open(os.path.join(raiz, "Proj", "00_Context", "Simbolos.md"), "w", encoding="utf-8") as f:
+            f.write("# Símbolos\n\nnota ≥ 7 — ação\n")
         env = dict(os.environ, VAULT_PANEL_VAULT=os.path.join(raiz, "Proj"), VAULT_PANEL_MEMORY=mem,
                    VAULT_MCP_NO_LOCAL_ENV="1", VAULT_PANEL_EXCLUDE="", VAULT_PANEL_EXCLUDE_KEEP="")
         pedidos = [
@@ -35,9 +38,13 @@ class TestServidorMCP(unittest.TestCase):
             {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "vault_metrics", "arguments": {}}},
             {"jsonrpc": "2.0", "id": 8, "method": "tools/call", "params": {"name": "neighbors", "arguments": {}}},
             {"jsonrpc": "2.0", "id": 9, "method": "resources/list"},
+            {"jsonrpc": "2.0", "id": 10, "method": "tools/call",
+             "params": {"name": "read_doc", "arguments": {"id": "Proj/00_Context/Simbolos.md"}}},
+            {"jsonrpc": "2.0", "id": 11, "method": "tools/call", "params": {"name": "search_docs", "arguments": {"query": "símbolos"}}},
         ]
-        entrada = "".join(json.dumps(p) + "\n" for p in pedidos) + "isto não é json\n"
-        r = subprocess.run([sys.executable, SERVIDOR], input=entrada, capture_output=True, text=True, env=env, timeout=120)
+        entrada = "".join(json.dumps(p, ensure_ascii=False) + "\n" for p in pedidos) + "isto não é json\n"
+        r = subprocess.run([sys.executable, SERVIDOR], input=entrada, capture_output=True, encoding="utf-8", env=env,
+                           timeout=120)
         cls.stderr = r.stderr
         linhas = [json.loads(x) for x in r.stdout.splitlines() if x.strip()]
         cls.resp = {x.get("id"): x for x in linhas}
@@ -54,7 +61,7 @@ class TestServidorMCP(unittest.TestCase):
         r = self.resp[1]["result"]
         self.assertEqual(r["protocolVersion"], "2025-06-18")
         self.assertIn("tools", r["capabilities"])
-        self.assertEqual(self.n_linhas, 10, self.stderr)   # 9 pedidos com id + o JSON inválido; a notificação não responde
+        self.assertEqual(self.n_linhas, 12, self.stderr)   # 11 pedidos com id + o JSON inválido; a notificação não responde
 
     def test_lista_as_cinco_ferramentas(self):
         nomes = {t["name"] for t in self.resp[2]["result"]["tools"]}
@@ -74,6 +81,10 @@ class TestServidorMCP(unittest.TestCase):
 
     def test_nao_le_fora_do_grafo(self):
         self.assertTrue(self.resp[5]["result"]["isError"])
+
+    def test_fala_utf8_nos_dois_sentidos(self):
+        self.assertIn("nota ≥ 7 — ação", self.texto(10))
+        self.assertEqual(json.loads(self.texto(11))[0]["id"], "Proj/00_Context/Simbolos.md")
 
     def test_erros_de_protocolo(self):
         self.assertEqual(self.resp[8]["error"]["code"], -32602)    # sem id

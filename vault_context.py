@@ -72,7 +72,7 @@ class Grafo:
             base, p = self.memoria_dir, os.path.join(self.memoria_dir, os.path.basename(id_))
         else:
             base, p = self.raiz, os.path.join(self.raiz, id_)
-        p = os.path.realpath(p)
+        p, base = os.path.realpath(p), os.path.realpath(base)   # os dois normalizados (no Windows: barra e unidade)
         return p if (p == base or p.startswith(base + os.sep)) and os.path.isfile(p) else None
 
     def ler(self, id_, max_caracteres=None):

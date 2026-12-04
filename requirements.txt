@@ -1,1 +1,2 @@
 networkx>=3.0
+scipy>=1.10   # o PageRank do networkx usa scipy (e numpy)
