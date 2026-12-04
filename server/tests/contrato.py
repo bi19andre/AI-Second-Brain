@@ -4,6 +4,7 @@ Monta um vault SINTÉTICO (nada de vault real: o repo é público), com git de d
 mtimes fixos, e gera a carga em dois modos:
     ao_vivo  = meta do modo ao vivo + modelo com histórico git + grafo (com o universo)
     retrato  = meta do retrato + modelo sem histórico (--no-history) + sem grafo (--no-graph)
+Junto vão os avisos do SSE (event: versao) do LiveState: recém-subido, pronto e com falha.
 O resultado é a fixture do front (web/test/fixtures/contrato.json), validada pelos schemas zod de
 web/src/contract/. tests/test_contrato.py confere que o formato que o Python gera hoje é o da fixture.
 
@@ -243,7 +244,20 @@ meta = {"modo": "ao-vivo", "instancia": "fixture", "grafo_estado": "pronto", "gr
 ao_vivo = json.loads(render.boot_json(render.embed_json(vivo), render.embed_json(grafo), meta))
 retrato = json.loads(render.boot_json(render.embed_json(status.build_model(True)), "null",
                                       {"modo": "retrato", "grafo_estado": "ausente", "grafo_msg": None}))
-sys.stdout.write(json.dumps({"ao_vivo": ao_vivo, "retrato": retrato}, ensure_ascii=False))
+# aviso do SSE (event: versao), do LiveState de verdade: servidor recém-subido (nada publicado), tudo pronto e
+# falha (status e grafo com erro) — os campos que podem vir nulos aparecem nos dois casos
+from secondbrain.live import state as live_state
+live_state.datetime = Relogio
+st = live_state.LiveState(None, False, False)
+st.instancia = "fixture"
+avisos = [st.payload()]
+st.publish_status(json.loads(json.dumps(vivo)), 0.0)
+st.publish_graph(json.loads(json.dumps(grafo)), 0.0)
+avisos.append(st.payload())
+st.set_status_error("OSError: vault fora do ar")
+st.set_graph_state("erro", "MemoryError: grafo grande demais")
+avisos.append(st.payload())
+sys.stdout.write(json.dumps({"ao_vivo": ao_vivo, "retrato": retrato, "avisos": avisos}, ensure_ascii=False))
 """
 
 

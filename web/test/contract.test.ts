@@ -4,11 +4,12 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { Boot, Grafo, Spec, Status } from '../src/contract/schema'
+import { Boot, Grafo, Spec, Status, Versao } from '../src/contract/schema'
 
 const fixture = JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures', 'contrato.json'), 'utf8')) as {
   ao_vivo: unknown
   retrato: unknown
+  avisos: unknown[]
 }
 
 function erros(r: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) {
@@ -55,5 +56,18 @@ describe('contrato da carga embutida (#dados)', () => {
       Spec.parse(sp)
       expect(sp.historico.at(-1)?.hoje).toBe(true)   // o último ponto é o arquivo de hoje
     }
+  })
+})
+
+describe('contrato do aviso do SSE (event: versao)', () => {
+  it('recém-subido, pronto e com falha passam no schema', () => {
+    expect(fixture.avisos).toHaveLength(3)
+    for (const a of fixture.avisos) expect(erros(Versao.safeParse(a))).toEqual([])
+  })
+
+  it('a versão do grafo do aviso é a do /graph.json de cima: o universo não tem versão', () => {
+    const vivo = fixture.ao_vivo as { grafo: { versao?: number; universo: Record<string, unknown> } }
+    expect(vivo.grafo.versao).toBe(1)
+    expect('versao' in vivo.grafo.universo).toBe(false)
   })
 })

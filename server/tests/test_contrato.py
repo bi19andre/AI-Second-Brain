@@ -51,6 +51,14 @@ class Contrato(unittest.TestCase):
                     self.assertIn(None, valores)
                     self.assertTrue(any(v is not None for v in valores))
 
+    def test_avisos_do_sse_cobrem_os_nulaveis(self):
+        avisos = self.fixture["avisos"]
+        for campo in ("grafo_msg", "gerado_em", "grafo_gerado_em", "status_erro", "status_erro_em"):
+            with self.subTest(campo):
+                self.assertIn(None, [a[campo] for a in avisos])
+                self.assertTrue(any(a[campo] is not None for a in avisos))
+        self.assertEqual([a["versao_status"] for a in avisos], [0, 1, 1])
+
     def test_dois_modos(self):
         vivo, retrato = self.fixture["ao_vivo"], self.fixture["retrato"]
         self.assertEqual((vivo["modo"], vivo["grafo_estado"]), ("ao-vivo", "pronto"))

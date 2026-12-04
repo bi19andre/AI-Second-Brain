@@ -1,4 +1,5 @@
-// Contrato back ↔ front: a carga que o Python embute na página (#dados) e serve em /data.json e /graph.json.
+// Contrato back ↔ front: a carga que o Python embute na página (#dados) e serve em /data.json e /graph.json, e o
+// aviso do SSE (/events).
 // Fonte do formato: server/secondbrain/model/ (status.py, specs.py, adrs.py, notes.py, graph_model.py) e graph.py.
 // Schemas ESTRITOS (campo a mais, a menos ou com tipo trocado reprova): web/test/contract.test.ts valida a fixture
 // que o Python gera (server/tests/contrato.py), e server/tests/test_contrato.py barra o Python que mudou de formato
@@ -205,6 +206,20 @@ export const Boot = z.strictObject({
   grafo: Grafo.nullable(),
 })
 
+// ── /events: o aviso do SSE (event: versao), mandado a cada mudança de versão ou de estado ─────────────────
+
+export const Versao = z.strictObject({
+  instancia: z.string(),                                         // muda quando o servidor reinicia
+  versao_status: int,                                            // compare com Status.versao (0 = nada publicado ainda)
+  versao_grafo: int,                                             // compare com Grafo.versao (o de cima, não o do universo)
+  grafo_estado: GrafoEstado,
+  grafo_msg: z.string().nullable(),
+  gerado_em: dataHora.nullable(),
+  grafo_gerado_em: dataHora.nullable(),
+  status_erro: z.string().nullable(),                            // a última reconstrução do status falhou
+  status_erro_em: dataHora.nullable(),
+})
+
 export type SpecStatus = z.infer<typeof SpecStatus>
 export type AdrStatus = z.infer<typeof AdrStatus>
 export type Spec = z.infer<typeof Spec>
@@ -221,3 +236,4 @@ export type Universo = z.infer<typeof Universo>
 export type Grafo = z.infer<typeof Grafo>
 export type GrafoEstado = z.infer<typeof GrafoEstado>
 export type Boot = z.infer<typeof Boot>
+export type Versao = z.infer<typeof Versao>

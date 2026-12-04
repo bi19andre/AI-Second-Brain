@@ -22,7 +22,9 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
 - **Front (`web/`, Vite + TypeScript; painéis em React/TSX na etapa 4e):** `web/index.html`, `web/src/main.ts`
   (entrada), `web/src/styles/`, `web/src/vendor/d3.ts` (só os submódulos usados, expostos em `window.d3` para o
   legado), `web/src/lib/` (datas, texto e números, sem DOM), `web/src/ui/` (DOM `h`/`sv`, ícones Lucide, status,
-  tooltip, controles), `web/src/contract/` e `web/src/legacy/panel.js` (o JS antigo, que importa os módulos já
+  tooltip, controles), `web/src/data/` (carga embutida, status e índices, grafo da tela, projeto aberto e o
+  protocolo do modo ao vivo: SSE, versões, buscas sem sobreposição; a tela entra por ganchos), `web/src/contract/` e
+  `web/src/legacy/panel.js` (o JS antigo, que importa os módulos já
   tipados e encolhe a cada etapa). O motor do grafo (simulação, layouts, canvas, interação) fica em TS puro, fora do React.
 - **O build gera UM HTML** (`server/secondbrain/static/panel.html`, com JS, CSS, fonte e ícone embutidos) e **ele fica no git**: quem
   usa a ferramenta não precisa de Node. O Python só injeta os dados (`__DATA__`) e o nome do lançador.
@@ -32,7 +34,7 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
 | 1 | HTML/CSS/JS saem do `.py` para `web/`, sem mudar comportamento | feita (04/12/2026) |
 | 2 | back quebrado no pacote `server/secondbrain/` | feita (04/12/2026) |
 | 3 | tipos do contrato (zod) + fixture gerada pelo Python a partir de um vault sintético | feita (04/12/2026) |
-| 4 | JS → TS/TSX por área: 4a d3 por import (sem CDN) · 4b utilitários (`lib/`, `ui/`) · 4c dados e modo ao vivo · 4d motor do grafo · 4e painéis em TSX | 4a e 4b feitas (04/12/2026) |
+| 4 | JS → TS/TSX por área: 4a d3 por import (sem CDN) · 4b utilitários (`lib/`, `ui/`) · 4c dados e modo ao vivo · 4d motor do grafo · 4e painéis em TSX | 4a, 4b e 4c feitas (04/12/2026) |
 | 5 | tokens do design system bi19 | — |
 
 ## Comandos
@@ -67,6 +69,11 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
   tipografia e texto visível; falta algo, propor a inclusão lá antes de criar aqui.
 - O painel **só lê** o vault (grava apenas o `_status.html` gerado) e **nunca lê `raw/`**.
 - Back sem dependência além de networkx/scipy; front sem nada de CDN (tudo no bundle; a CSP não abre exceção).
+- Estado compartilhado do front mora em `src/data/` como binding vivo de ES (`export let D`): quem importa lê o
+  valor atual, e só o setter do módulo troca (`setStatus`, `setGrafo`, `setEstadoDoGrafo`, `setProj`). Importado não
+  aceita atribuição: `D = x` no legado é TypeError em tempo de execução, não erro de build.
+- A versão do grafo que o aviso do SSE traz é a do `/graph.json` de cima (`GR_VERSAO`), nunca a do universo, que não
+  tem versão: comparar com `GR.versao` baixava o grafo inteiro a cada aviso.
 - Front novo em `src/` tem teste vitest (`web/test/`; DOM com `// @vitest-environment happy-dom` no topo do arquivo).
 - Texto da interface em pt-BR correto.
 

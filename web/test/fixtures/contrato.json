@@ -3246,5 +3246,40 @@
    ]
   },
   "grafo": null
- }
+ },
+ "avisos": [
+  {
+   "instancia": "fixture",
+   "versao_status": 0,
+   "versao_grafo": 0,
+   "grafo_estado": "recalculando",
+   "grafo_msg": null,
+   "gerado_em": null,
+   "grafo_gerado_em": null,
+   "status_erro": null,
+   "status_erro_em": null
+  },
+  {
+   "instancia": "fixture",
+   "versao_status": 1,
+   "versao_grafo": 1,
+   "grafo_estado": "pronto",
+   "grafo_msg": null,
+   "gerado_em": "2026-12-01T09:00:00-03:00",
+   "grafo_gerado_em": "2026-12-01T09:00:00-03:00",
+   "status_erro": null,
+   "status_erro_em": null
+  },
+  {
+   "instancia": "fixture",
+   "versao_status": 1,
+   "versao_grafo": 1,
+   "grafo_estado": "erro",
+   "grafo_msg": "MemoryError: grafo grande demais",
+   "gerado_em": "2026-12-01T09:00:00-03:00",
+   "grafo_gerado_em": "2026-12-01T09:00:00-03:00",
+   "status_erro": "OSError: vault fora do ar",
+   "status_erro_em": "2026-12-01T09:00:00-03:00"
+  }
+ ]
 }

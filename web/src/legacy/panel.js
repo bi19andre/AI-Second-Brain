@@ -6,18 +6,20 @@ import { showTip, moveTip, hideTip, leaveTip, tipEDe } from '../ui/tooltip';
 import { seg, selectEl, searchEl } from '../ui/controls';
 import { pd, ds, addD, segunda, dias, br, brc, MESES } from '../lib/datas';
 import { nfmt, plural, fold, debounce, cleanMd, shortTitle } from '../lib/texto';
+// Dados e modo ao vivo (etapa 4c): bindings vivos, trocados só pelos setters dos módulos.
+import { BOOT, SERVIDO, LIVE } from '../data/boot';
+import { D, HOJE, ADR, NOTA, SPEC, MOD_COUNT, MOD_RANK, TOP_GERAL, setStatus } from '../data/status';
+import { GR, GR_EST, GR_MSG, setGrafo, specGid, nodeSpecSlug } from '../data/grafo';
+import { PROJ, BASE_PROJ, setProj } from '../data/projeto';
+import { conexao as liveConn, ultimoAviso as lastV, ultimoContato as lastMsg, registrar as liveRegistrar,
+  iniciar as liveIniciar, buscar as liveFetch, ocupado as liveOcupado } from '../data/aoVivo';
 (function(){
 'use strict';
-/* carga embutida: {modo:'retrato'|'ao-vivo', grafo_estado, status:{…}, grafo:{…}|null}; no modo ao vivo
-   D e GR são trocados quando o servidor avisa (SSE) — por isso "let" e índices recalculáveis */
-const BOOT = JSON.parse(document.getElementById('dados').textContent);
 /* a aba Grafo é o universo (o vault inteiro do Obsidian, em 3D) + a coluna das specs abertas — o que era a página
    única "/" antes de o painel completo virar a página só ("/", "/foco" e "/completo" servem a mesma). FOCO segue
    como constante porque o motor do grafo pergunta por ela */
 const FOCO = true;
 const PANEL = document.getElementById('panel');     // quem rola é o painel (moldura do bi19), não a janela
-let D = BOOT.status;
-let HOJE = D.hoje;
 const HAS_D3 = typeof window.d3 !== 'undefined';
 
 /* ── "Abrir no Obsidian": obsidian://open?path=<caminho absoluto como o Obsidian o vê> (o servidor manda a base:
@@ -41,7 +43,6 @@ function obsLink(rel, what, withText){
 /* nota de sessão já consolidada saiu do inbox: o arquivo não existe mais no vault */
 function notaRel(n){ return n.tipo === 'sessao' && n.consolidada ? null : n.arquivo; }
 
-let ADR, NOTA, SPEC;             /* índices de D — recalculados em indexData() a cada versão nova */
 
 function noD3(ctx){
   return h('p', {class:'empty'}, 'Gráfico indisponível: a biblioteca d3 (cdnjs) não carregou. ' +
@@ -899,17 +900,6 @@ const ADR_ST = [
   {k:'revertido', l:'Revertido', c:'var(--c3)'}, {k:'proposto', l:'Proposto', c:'var(--c4)'},
   {k:'outro', l:'Outro / sem status', c:'var(--c5)'}, {k:'arquivado', l:'Arquivado', c:'var(--c-outros)'}
 ];
-let MOD_COUNT, MOD_RANK, TOP_GERAL;
-function indexData(){
-  HOJE = D.hoje;
-  ADR = new Map(D.adrs.map(a => [a.id, a]));
-  NOTA = new Map(D.notas.map(x => [x.id, x]));
-  SPEC = new Map(D.specs.map(s => [s.slug, s]));
-  MOD_COUNT = new Map();
-  D.adrs.forEach(a => { if (a.modulo && a.modulo !== '(sem módulo)') MOD_COUNT.set(a.modulo, (MOD_COUNT.get(a.modulo) || 0) + 1); });
-  MOD_RANK = [...MOD_COUNT.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
-  TOP_GERAL = MOD_RANK.slice(0, 8);
-}
 /* recarrega as opções de um <select> preservando a escolha (se a opção sumiu, ela fica, marcada) */
 function fillSelect(sel, opts, cur){
   if (cur && !opts.some(o => o.v === cur)) opts = opts.concat([{v:cur, l:cur + ' (0)'}]);
@@ -1120,17 +1110,7 @@ function drawNotas(){
    3 matizes categóricas (validadas todos-contra-todos, claro e escuro) + cinza "outros"; o tipo fino fica no
    filtro, na dica e no painel. Em construção = anel de status (aviso) com rótulo na legenda; arquivado =
    contorno vazio (forma, não só cor). */
-/* a aba Grafo mostra o UNIVERSO (vault inteiro, todos os projetos); sem ele, o grafo do projeto principal */
-function grafoDaTela(g){ return g && FOCO && g.universo ? g.universo : (g || null); }
-function specGid(slug){ return (GR && GR.universo ? (D.projeto || '') + '/' : '') + '01_Specs/' + slug + '.md'; }
-function nodeSpecSlug(n){
-  let id = n.id;
-  if (GR && GR.universo){ const pre = (D.projeto || '') + '/'; if (id.indexOf(pre) !== 0) return null; id = id.slice(pre.length); }
-  return id.indexOf('01_Specs/') === 0 && id.split('/').length === 2 ? id.slice(9, -3) : null;
-}
-let GR = grafoDaTela(BOOT.grafo);
-let GR_EST = BOOT.grafo_estado || (GR ? 'pronto' : 'ausente');
-let GR_MSG = BOOT.grafo_msg || '';
+/* a aba Grafo mostra o UNIVERSO (vault inteiro, todos os projetos); sem ele, o grafo do projeto principal: data/grafo.ts */
 function prefGet(key, def, min, max){ try { const v = parseInt(localStorage.getItem(key), 10); return isFinite(v) ? Math.max(min, Math.min(max, v)) : def; } catch (e) { return def; } }
 function prefSet(key, v){ try { localStorage.setItem(key, String(v)); } catch (e) {} }
 /* universo (página única): luminosidade 20–200 % e movimento 0–200 % (0 = parado) */
@@ -2467,7 +2447,7 @@ function renderGrafo(){
 }
 function applyGraph(ng){
   const sy = PANEL.scrollTop, prevSig = G ? G.sig : null;
-  GR = grafoDaTela(ng);
+  setGrafo(ng);
   gBuild();
   if (gUI) gFill(G.sig === prevSig ? 0 : 0.12);    // só métricas mudaram: redesenha sem mexer nas posições
   else if (active === 'grafo') renderFoco();        // fora da aba: monta quando ela abrir (o tamanho depende dela)
@@ -3462,20 +3442,16 @@ function show(id){
 addEventListener('hashchange', () => { const id = (location.hash || '').slice(1); if (id && id !== active) show(id); });
 const foot = document.getElementById('foot');
 /* título = seletor de projeto (ao vivo): specs, ADRs e anotações do projeto escolhido; o grafo segue o vault inteiro */
-const BASE_PROJ = D.projeto || '';
-let PROJ = (() => { try { return localStorage.getItem('vault-panel:projeto') || ''; } catch (e) { return ''; } })();
 const projSel = document.getElementById('proj');
-function projUrl(){ return 'data.json' + (PROJ && PROJ !== BASE_PROJ ? '?projeto=' + encodeURIComponent(PROJ) : ''); }
 function projFill(){
   const lista = D.projetos && D.projetos.length ? D.projetos : [D.projeto || ''], cur = D.projeto || BASE_PROJ;
   projSel.replaceChildren(...lista.map(p => h('option', {value:p, selected: p === cur || null}, p)));
   projSel.value = cur;
-  projSel.disabled = !(BOOT.modo === 'ao-vivo' && /^https?:$/.test(location.protocol)) || lista.length < 2;
+  projSel.disabled = !SERVIDO || lista.length < 2;
   document.title = 'Andamento do ' + cur;
 }
 projSel.addEventListener('change', () => {
-  PROJ = projSel.value;
-  try { localStorage.setItem('vault-panel:projeto', PROJ); } catch (e) {}
+  setProj(projSel.value);
   liveFetch('s', true);
 });
 function drawChrome(){
@@ -3502,7 +3478,6 @@ function drawChrome(){
 }
 
 /* ════════════════ ao vivo (servidor local, SSE) × retrato (arquivo) ════════════════ */
-const LIVE = BOOT.modo === 'ao-vivo' && /^https?:$/.test(location.protocol) && typeof EventSource === 'function';
 const liveEl = document.getElementById('live');
 const liveHome = liveEl.parentNode;
 /* o indicador ao vivo fica no cabeçalho; na aba Grafo (sem cabeçalho), no topo da coluna das specs */
@@ -3518,7 +3493,7 @@ function placeLive(){
 const ENG = {p:{avanco:0, sentido:0}, raf:null, oc:false, perc:0};
 const ENG_PERNA_MS = 1200, ENG_CARRETEL_PX = 8, ENG_SUMICO = 0.3;   // perna = puxar ou devolver; sumiço = fração do ícone
 function engOcupado(){
-  return !!(busy.s || busy.g || GR_EST === 'pendente' || GR_EST === 'recalculando' || (LIVE && liveConn !== 'ao-vivo'));
+  return !!(liveOcupado() || GR_EST === 'pendente' || GR_EST === 'recalculando' || (LIVE && liveConn !== 'ao-vivo'));
 }
 function engProximo(a, dt, oc){
   let avanco = a.avanco, sentido = a.sentido;
@@ -3551,8 +3526,7 @@ function engSync(){
   };
   ENG.raf = requestAnimationFrame(passo);
 }
-let liveConn = LIVE ? 'conectando' : 'retrato', es = null, lastMsg = 0, lastV = null, flashT = null;
-const busy = {s:false, g:false}, again = {s:false, g:false};
+let flashT = null;
 function agoTxt(iso){
   const sec = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
   if (!isFinite(sec)) return '';
@@ -3600,52 +3574,12 @@ function liveFlash(){
   flashT = setTimeout(() => { flashT = null; liveEl.classList.remove('flash'); if (drLiveEl) drLiveEl.classList.remove('flash'); }, 1400);
   liveEl.classList.add('flash'); if (drLiveEl) drLiveEl.classList.add('flash');
 }
-function liveCheck(){
-  const v = lastV;
-  if (!v) return;
-  if (v.instancia !== D.instancia || v.versao_status !== D.versao) liveFetch('s');
-  if (v.versao_grafo > 0 && (!GR || v.instancia !== GR.instancia || v.versao_grafo !== GR.versao)) liveFetch('g');
-}
-async function liveFetch(k, force){
-  if (busy[k]){ again[k] = true; return; }
-  busy[k] = true; engSync();
-  try {
-    const r = await fetch(k === 's' ? projUrl() : 'graph.json', {cache:'no-store'});
-    if (r.ok){
-      const data = await r.json();
-      /* outro projeto: o servidor devolve o mesmo modelo enquanto nada muda — só redesenha se mudou */
-      const novo = k !== 's' || force || data.gerado_em !== D.gerado_em || data.projeto !== D.projeto;
-      if (k === 's'){ if (novo) applyStatus(data); } else applyGraph(data);
-      if (novo && (k === 's' || active === 'grafo')) liveFlash();
-      liveRender();
-    }
-  } catch (e) { /* servidor caiu no meio: o EventSource reconecta e o próximo aviso tenta de novo */ }
-  finally { busy[k] = false; engSync(); if (again[k]){ again[k] = false; liveCheck(); } }
-}
-function onVersao(v){
-  lastV = v; lastMsg = Date.now();
-  liveConn = 'ao-vivo';
-  if (v.grafo_estado !== GR_EST || (v.grafo_msg || '') !== (GR_MSG || '')){ GR_EST = v.grafo_estado; GR_MSG = v.grafo_msg || ''; if (GR) gStateRender(); else if (active === 'grafo') renderFoco(); }
-  liveCheck();
-  liveRender();
-}
-function liveConnect(){
-  if (es){ try { es.close(); } catch (e) {} }
-  es = new EventSource('events');
-  es.addEventListener('versao', ev => { let v = null; try { v = JSON.parse(ev.data); } catch (e) {} if (v) onVersao(v); });
-  es.addEventListener('ping', () => { lastMsg = Date.now(); if (liveConn !== 'ao-vivo'){ liveConn = 'ao-vivo'; liveRender(); }
-    if (PROJ && PROJ !== BASE_PROJ) liveFetch('s'); });   // outro projeto: confere a cada ping (o aviso de versão é do principal)
-  es.onerror = () => {
-    if (liveConn !== 'reconectando'){ liveConn = 'reconectando'; liveRender(); }
-    if (es.readyState === 2) setTimeout(liveConnect, 3000);     // CLOSED: o navegador desistiu — recria
-  };
-}
 /* dados novos: troca D e redesenha preservando aba, filtros, busca, ordenação, gaveta aberta e rolagem */
 function applyStatus(nd){
   const sy = PANEL.scrollTop;
   const drScroll = drawerEls ? drawerEls[1].scrollTop : 0;
   const drFocus = drFocusKey();
-  D = nd; indexData(); drawChrome();
+  setStatus(nd); drawChrome();
   specsStale = true;
   if (active === 'grafo') gPanelRender();
   else TABS.find(t => t.id === active).f();
@@ -3662,18 +3596,19 @@ function hdrMeasure(){
   document.documentElement.style.setProperty('--hdr-h', (sticky ? Math.ceil(hdrEl.getBoundingClientRect().height) : 0) + 'px');
 }
 if (typeof ResizeObserver === 'function') new ResizeObserver(hdrMeasure).observe(hdrEl);
-indexData();
+liveRegistrar({
+  aplicarStatus: applyStatus,
+  aplicarGrafo: applyGraph,
+  estadoDoGrafoMudou: () => { if (GR) gStateRender(); else if (active === 'grafo') renderFoco(); },
+  piscar: k => { if (k === 's' || active === 'grafo') liveFlash(); },
+  mudou: liveRender,
+  ocupacaoMudou: engSync,
+});
 if (GR) gBuild();
 drawChrome();
 liveRender();
 hdrMeasure();
-if (LIVE){
-  liveConnect();
-  setInterval(() => {
-    if (lastMsg && Date.now() - lastMsg > 45000){ lastMsg = Date.now(); liveConn = 'reconectando'; liveConnect(); }   // conexão muda (sem ping)
-    liveRender();
-  }, 1000);
-}
+if (LIVE) liveIniciar();
 addEventListener('resize', debounce(() => {
   hdrMeasure();
   if (active === 'linha') drawTimeline();
