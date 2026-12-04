@@ -1,4 +1,5 @@
-// Entrada do painel. Etapa 1 da refatoração (ADR-096): o CSS e o JS antigos, sem mudança, saídos do
-// vault_status.py. As áreas migram para TS/TSX a partir da etapa 4.
+// Entrada do painel (ADR-096). O JS antigo ainda roda inteiro de src/legacy/panel.js e migra para TS/TSX por
+// área na etapa 4. A ordem dos imports importa: o d3 precisa estar em window.d3 antes do legacy rodar.
 import './styles/panel.css'
+import './vendor/d3'
 import './legacy/panel.js'

@@ -77,7 +77,7 @@ Everything runs locally: a small Python server (standard library + networkx) on 
 - **Python 3.9+**
 - **networkx** and **scipy** (installed below; networkx's PageRank uses scipy) — without them the panel still works, but the Graph tab shows a notice
 - **git** — optional, only for the spec history/timeline
-- A modern browser (Chrome, Edge, Firefox, Safari). Internet access the first time, to load d3 from cdnjs
+- A modern browser (Chrome, Edge, Firefox, Safari). No internet access needed: everything is bundled in the page
 
 ## Installation
 
@@ -322,14 +322,14 @@ The refactoring plan (Python package + TSX panels) is in `CLAUDE.md`.
 ## Privacy
 
 The server listens on `127.0.0.1` only, checks the `Host` header (DNS-rebinding protection) and sends a strict
-Content-Security-Policy. Nothing is uploaded anywhere; the only external request is d3 from cdnjs. Your paths
+Content-Security-Policy. Nothing is uploaded anywhere and the page makes no external requests. Your paths
 live in `local.env` and `local.modules.json`, both git-ignored.
 
 ## Credits
 
 - [Google Sans](https://fonts.google.com/specimen/Google+Sans) — SIL Open Font License 1.1 (`web/src/assets/google-sans-OFL.txt`), embedded.
 - [Lucide](https://lucide.dev) icons — ISC License, embedded as SVG paths.
-- [d3](https://d3js.org) — ISC License, loaded from cdnjs.
+- [d3](https://d3js.org) — ISC License, bundled (only the modules the panel uses).
 - [networkx](https://networkx.org) — BSD-3-Clause.
 
 ## License

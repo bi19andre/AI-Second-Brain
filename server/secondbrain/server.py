@@ -73,7 +73,7 @@ def _make_handler(state, watcher, port):
                                    f" — veja o log ({LANCADOR} status)\n") if erro else \
                                 "o painel ainda está montando o primeiro modelo; recarregue em instantes\n"
                             return self._send(503, _u8(msg), "text/plain; charset=utf-8", {"Retry-After": "3"})
-                    csp = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
+                    csp = ("default-src 'self'; script-src 'self' 'unsafe-inline'; "
                            "style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; "
                            "font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
                     return self._send(200, state.page(), "text/html; charset=utf-8", {"Content-Security-Policy": csp})

@@ -19,9 +19,11 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
   `vault_mcp.py`, que põem `server/` no `sys.path`): os lançadores reconhecem o processo pelo nome `vault_status.py` e as configs de MCP dos usuários
   apontam para `vault_mcp.py` — **não remova**. `pip install ./server` dá os comandos `secondbrain` e
   `secondbrain-mcp`. O venv continua na raiz (`.venv`, os lançadores procuram lá).
-- **Front (`web/`, Vite + TypeScript; painéis em React/TSX a partir da etapa 4):** `web/index.html`,
-  `web/src/styles/`, `web/src/legacy/` (o JS antigo, enquanto não migra). O motor do grafo (simulação, layouts,
-  canvas, interação) fica em TS puro, fora do React.
+- **Front (`web/`, Vite + TypeScript; painéis em React/TSX na etapa 4e):** `web/index.html`, `web/src/main.ts`
+  (entrada), `web/src/styles/`, `web/src/vendor/d3.ts` (só os submódulos usados, expostos em `window.d3` para o
+  legado), `web/src/lib/` (datas, texto e números, sem DOM), `web/src/ui/` (DOM `h`/`sv`, ícones Lucide, status,
+  tooltip, controles), `web/src/contract/` e `web/src/legacy/panel.js` (o JS antigo, que importa os módulos já
+  tipados e encolhe a cada etapa). O motor do grafo (simulação, layouts, canvas, interação) fica em TS puro, fora do React.
 - **O build gera UM HTML** (`server/secondbrain/static/panel.html`, com JS, CSS, fonte e ícone embutidos) e **ele fica no git**: quem
   usa a ferramenta não precisa de Node. O Python só injeta os dados (`__DATA__`) e o nome do lançador.
 
@@ -30,7 +32,7 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
 | 1 | HTML/CSS/JS saem do `.py` para `web/`, sem mudar comportamento | feita (04/12/2026) |
 | 2 | back quebrado no pacote `server/secondbrain/` | feita (04/12/2026) |
 | 3 | tipos do contrato (zod) + fixture gerada pelo Python a partir de um vault sintético | feita (04/12/2026) |
-| 4 | JS → TS/TSX por área; d3 por import (sai o CDN e a exceção de CSP) | — |
+| 4 | JS → TS/TSX por área: 4a d3 por import (sem CDN) · 4b utilitários (`lib/`, `ui/`) · 4c dados e modo ao vivo · 4d motor do grafo · 4e painéis em TSX | 4a e 4b feitas (04/12/2026) |
 | 5 | tokens do design system bi19 | — |
 
 ## Comandos
@@ -52,14 +54,20 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
   demanda (contexto, grafo) e pega arquivo movido ou meio editado.
 - Conferência de refatoração do back: servidor novo em porta própria (8798+) contra o de antes, comparando
   `/data.json`, `/graph.json` e `/data.json?projeto=…` sem os campos de tempo. Cópia do HEAD por `git archive` não leva
-  o `local.modules.json` (fora do git): copie, ou os módulos dos ADRs saem sem os sinônimos.
+  o `local.modules.json` (fora do git): copie, ou os módulos dos ADRs saem sem os sinônimos. Lançou à mão com
+  `--vault`? Passe também `VAULT_PANEL_VAULT` no ambiente (o `vault-panel.sh` exporta o `local.env`): o git do vault
+  real (`VAULT_ROOT`) vem da env, não do `--vault`, e sem ela o histórico das specs sai sem o vault.
+- Conferência de refatoração do front: o mesmo `/data.json` + `/graph.json` renderizado no `panel.html` do HEAD e no
+  novo (`render.PANEL_HTML` trocado), screenshots aba por aba comparados por pixel (o grafo difere só pela animação);
+  interação (tooltip do grafo, gaveta da spec, linha) num servidor em porta própria.
 
 ## Regras
 
 - **Design system da marca bi19** (`https://claude.ai/artifact/2mkcquPsxetoeAPBuhZLbt`) para cor, componente,
   tipografia e texto visível; falta algo, propor a inclusão lá antes de criar aqui.
 - O painel **só lê** o vault (grava apenas o `_status.html` gerado) e **nunca lê `raw/`**.
-- Back sem dependência além de networkx/scipy; front sem dependência em tempo de execução vinda de CDN (meta da etapa 4).
+- Back sem dependência além de networkx/scipy; front sem nada de CDN (tudo no bundle; a CSP não abre exceção).
+- Front novo em `src/` tem teste vitest (`web/test/`; DOM com `// @vitest-environment happy-dom` no topo do arquivo).
 - Texto da interface em pt-BR correto.
 
 ## Instalações
