@@ -21,3 +21,6 @@ export function ico(name: string, label?: string | null): SVGElement {
   ;(LU[name] || []).forEach(c => s.appendChild(sv(c[0], c[1])))
   return s
 }
+
+/** os elementos de um ícone (para o componente React, que monta o mesmo SVG) */
+export function icoNos(name: string): IconeNo[] { return LU[name] || [] }

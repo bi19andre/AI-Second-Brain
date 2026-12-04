@@ -21,6 +21,9 @@ import { montarModelo, gTk, kindL, gCamada, cosHash, gRadius, gIsOrphanAdr, gCon
   gCirculosCalc } from '../graph/modelo';
 import { linkStr, gCentroStr, gParedeCamadas, gForcaProjetos, gForcaCirculos } from '../graph/forcas';
 import { PIN, pinSave, pinAplicar, pinConta } from '../graph/fixados';
+// Painéis em React (etapa 4e): ilhas montadas nos contêineres das abas.
+import { obsHref, notaRel } from '../lib/obsidian';
+import { ilhaDeNotas } from '../panels/ilhas';
 // Motor do mapa (etapa 4d.3): estado, recorte aplicado, simulação, zoom, arraste e ponteiro.
 import { GTOUCH, RM, G, gSim, gZoom, gCv, gCtx, gW, gH, gDpr, gTf, gHover, gSel, gAutoFit, gVis, gBase, gVN, gVL, gSelDim, gRec,
   gDrag, ISO, CAM, PJC, setHover, setAutoFit, selecionarNo, tamanhoInicial, gBuild, gApply, forcasDaVista, gKick, gPause,
@@ -33,17 +36,7 @@ import { LUZ, MOV, setLuz, setMov, definirHostDaPaleta, paletaMudou, temaMudou, 
 'use strict';
 const PANEL = document.getElementById('panel');     // quem rola é o painel (moldura do bi19), não a janela
 
-/* ── "Abrir no Obsidian": obsidian://open?path=<caminho absoluto como o Obsidian o vê> (o servidor manda a base:
-   Windows, Linux e Mac o próprio caminho; WSL o caminho do Windows) ── */
-function obsHref(rel){
-  if (!rel || rel.slice(0, 8) === 'memoria/') return null;
-  const uni = GR && GR.universo && GR.obsidian_raiz &&
-    (rel.indexOf('/') < 0 || (GR.projetos || []).indexOf(rel.split('/')[0]) >= 0);
-  const b = uni ? GR.obsidian_raiz : (D.fontes && D.fontes.obsidian_base);
-  if (!b) return null;
-  const sep = b.indexOf('\\') >= 0 ? '\\' : '/';   // base do Windows usa "\\"; Linux e Mac, "/"
-  return 'obsidian://open?path=' + encodeURIComponent(b + sep + rel.split('/').join(sep));
-}
+/* ── "Abrir no Obsidian" (o endereço: lib/obsidian.ts) ── */
 function obsIcon(){ return ico('external-link'); }
 function obsLink(rel, what, withText){
   const href = obsHref(rel);
@@ -51,8 +44,6 @@ function obsLink(rel, what, withText){
   return h('a', {class:'obs' + (withText ? ' txt' : ''), href, title:'Abrir no Obsidian',
     'aria-label': withText ? null : 'Abrir ' + (what || rel) + ' no Obsidian'}, obsIcon(), withText ? 'Abrir no Obsidian' : null);
 }
-/* nota de sessão já consolidada saiu do inbox: o arquivo não existe mais no vault */
-function notaRel(n){ return n.tipo === 'sessao' && n.consolidada ? null : n.arquivo; }
 
 
 /* ════════════════ aba 1 — andamento das specs ════════════════ */
@@ -1033,77 +1024,12 @@ function specChips(slugs){
   return h('div', {class:'chips'}, slugs.map(sl => h('button', {type:'button', class:'chip', title:sl, onclick: e => openSpec(sl, e.currentTarget)}, sl.replace(/-\d{4}-\d{2}(-\d{2})?$/, ''))));
 }
 
-/* ════════════════ aba 4 — anotações ════════════════ */
-const N = {per:'tudo', grao:'dia', q:'', tipo:''};
-const NOTE_SERIES = [{k:'sessao', l:'Nota de sessão', c:'var(--c1)'}, {k:'anotacao', l:'Anotação', c:'var(--c2)'}];
-let notaUI = null;
+/* ════════════════ aba 4 — anotações (panels/Notas.tsx) ════════════════ */
+let notasRender = null;
 function renderNotas(){
-  const host = document.getElementById('p-notas');
-  if (!notaUI){
-    const filt = h('div', {class:'filters'});
-    filt.appendChild(seg('Período', [{v:'30', l:'30 d'}, {v:'90', l:'90 d'}, {v:'tudo', l:'Tudo'}], N.per, v => { N.per = v; drawNotas(); }));
-    filt.appendChild(seg('Agrupar por', [{v:'dia', l:'Dia'}, {v:'semana', l:'Semana'}], N.grao, v => { N.grao = v; drawNotas(); }));
-    filt.appendChild(searchEl('Buscar nota…', N.q, v => { N.q = v; drawNotas(); }));
-    filt.appendChild(selectEl('Tipo', [{v:'', l:'Sessão e anotação'}, {v:'sessao', l:'Só notas de sessão'}, {v:'anotacao', l:'Só anotações'}], N.tipo, v => { N.tipo = v; drawNotas(); }));
-    host.appendChild(filt);
-    const cc = chartCard(host);
-    const tcard = h('div', {class:'card'});
-    const tcount = h('div', {class:'chart-head'});
-    const tbody = h('div');
-    tcard.appendChild(tcount); tcard.appendChild(tbody);
-    host.appendChild(tcard);
-    const pendCard = h('div', {class:'card', hidden:true});
-    host.appendChild(pendCard);
-    notaUI = {cc, tcount, tbody, pendCard};
-  }
-  drawNotas();
-}
-function drawPend(){
-  const pc = notaUI.pendCard;
-  const pend = D.notas.filter(n => n.pendencias).sort((a, b) => (b.data || '').localeCompare(a.data || ''));
-  pc.hidden = !pend.length;
-  pc.replaceChildren();
-  if (!pend.length) return;
-  pc.appendChild(h('h2', null, 'Marcadores de pendências (fora dos gráficos)'));
-  pc.appendChild(h('p', {class:'caption', style:'margin-top:var(--spacing-2xs)'}, 'Arquivos *PENDENCIAS* do inbox: listas de trabalho em aberto, não notas de sessão.'));
-  const ul = h('ul', {class:'mini'});
-  pend.forEach(n => ul.appendChild(h('li', null, h('span', {class:'d'}, br(n.data)), h('span', null, n.titulo, ' ', obsLink(notaRel(n), n.titulo), h('span', {class:'via'}, n.consolidada ? 'já saiu do inbox' : 'no inbox')))));
-  pc.appendChild(ul);
-}
-function drawNotas(){
-  if (!notaUI) return;
-  drawPend();
+  if (!notasRender) notasRender = ilhaDeNotas(document.getElementById('p-notas'));
   hideTip();
-  const items = D.notas.filter(n => !n.pendencias && (!N.tipo || n.tipo === N.tipo) &&
-    (!N.q || fold(n.titulo + ' ' + n.arquivo + ' ' + (n.specs || []).join(' ')).includes(fold(N.q))));
-  const B = buildBuckets(rangeOf(items, N.per, N.grao), N.grao, n => n.tipo);
-  const {cc} = notaUI;
-  cc.titleBox.replaceChildren(h('h2', null, 'Anotações por ' + (N.grao === 'dia' ? 'dia' : 'semana')),
-    h('div', {class:'sub'}, plural(B.inRange.length, 'nota ', 'notas ') + periodoTxt(N.per, N.grao, B.ini) + ' · sessão = nota do inbox (viva ou já consolidada) · anotação = 04_Anotações'));
-  const totals = {}; B.inRange.forEach(n => { totals[n.tipo] = (totals[n.tipo] || 0) + 1; });
-  cc.lg.replaceChildren(legendFor(NOTE_SERIES, totals));
-  if (!B.inRange.length) cc.ch.replaceChildren(h('p', {class:'empty'}, 'Nenhuma nota no período com esses filtros.'));
-  else stackedChart(cc.ch, B.buckets, NOTE_SERIES, N.grao, 'Anotações por ' + N.grao);
-  cc.cap.textContent = 'Data da nota de sessão = prefixo AAAA-MM-DD do nome; da anotação = 1ª aparição no git (ou data do arquivo).';
-  cc.tbl.replaceChildren(dataTable(B.buckets, NOTE_SERIES, N.grao));
-  const rows = (N.per === 'tudo' ? items : B.inRange).slice().sort((a, b) => (b.data || '').localeCompare(a.data || '') || a.id.localeCompare(b.id));
-  notaUI.tcount.replaceChildren(h('div', null, h('h2', null, 'Notas do recorte'), h('div', {class:'sub'}, plural(rows.length, 'nota', 'notas') + ' · mais recentes primeiro')));
-  const host = notaUI.tbody; host.replaceChildren();
-  if (!rows.length){ host.appendChild(h('p', {class:'empty'}, 'Nenhuma nota.')); return; }
-  const t = h('table', {class:'rows'});
-  t.appendChild(h('thead', null, h('tr', null, ['Data', 'Título', 'Tipo', 'Situação', 'Specs'].map(c => h('th', {scope:'col'}, c)))));
-  const tb = h('tbody');
-  rows.forEach(n => {
-    const s = NOTE_SERIES.find(x => x.k === n.tipo);
-    tb.appendChild(h('tr', null,
-      h('td', {class:'num', style:'text-align:left'}, br(n.data)),
-      h('td', {class:'t', title:n.arquivo}, n.titulo, ' ', obsLink(notaRel(n), n.titulo)),
-      h('td', null, h('span', {class:'badge'}, h('span', {class:'dot', style:'background:' + s.c}), s.l)),
-      h('td', null, n.tipo === 'sessao' ? (n.consolidada ? 'consolidada' : 'no inbox') : '—'),
-      h('td', null, specChips(n.specs))));
-  });
-  t.appendChild(tb);
-  host.appendChild(h('div', {class:'scroll-x'}, t));
+  notasRender({notas: D.notas, abrirSpec: openSpec});
 }
 
 /* ════════════════ aba 5 — grafo do vault ════════════════ */
@@ -2401,7 +2327,6 @@ addEventListener('resize', debounce(() => {
   hdrMeasure();
   if (active === 'linha') drawTimeline();
   else if (active === 'adrs') drawAdrs();
-  else if (active === 'notas') drawNotas();
   else if (active === 'grafo'){ gSize(); cosRequest(); }
   drawDrawerCharts();
 }, 160));

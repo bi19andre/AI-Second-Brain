@@ -5,6 +5,7 @@ import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
+import react from '@vitejs/plugin-react'
 import { hashDasFontes } from './fonte.ts'
 
 const SAIDA = join(import.meta.dirname, '..', 'server', 'secondbrain', 'static')
@@ -41,6 +42,6 @@ function carimbo(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [iconeEmbutido(), viteSingleFile(), carimbo()],
+  plugins: [react(), iconeEmbutido(), viteSingleFile(), carimbo()],
   build: { outDir: SAIDA, emptyOutDir: false },   // a pasta tem também o graph_report.html
 })

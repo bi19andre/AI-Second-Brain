@@ -11,7 +11,8 @@
     "skipLibCheck": true,
     "allowJs": true,
     "allowImportingTsExtensions": true,
-    "checkJs": false
+    "checkJs": false,
+    "jsx": "react-jsx"
   },
   "include": ["src", "test", "vite.config.ts", "vitest.config.ts", "fonte.ts"]
 }
