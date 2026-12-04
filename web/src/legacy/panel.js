@@ -23,7 +23,8 @@ import { linkStr, gCentroStr, gParedeCamadas, gForcaProjetos, gForcaCirculos } f
 import { PIN, pinSave, pinAplicar, pinConta } from '../graph/fixados';
 // Painéis em React (etapa 4e): ilhas montadas nos contêineres das abas.
 import { obsHref, notaRel } from '../lib/obsidian';
-import { ilhaDeNotas, ilhaDeAdrs } from '../panels/ilhas';
+import { ilhaDeNotas, ilhaDeAdrs, ilhaDeLinha } from '../panels/ilhas';
+import { laneSegs } from '../panels/raias';
 // Motor do mapa (etapa 4d.3): estado, recorte aplicado, simulação, zoom, arraste e ponteiro.
 import { GTOUCH, RM, G, gSim, gZoom, gCv, gCtx, gW, gH, gDpr, gTf, gHover, gSel, gAutoFit, gVis, gBase, gVN, gVL, gSelDim, gRec,
   gDrag, ISO, CAM, PJC, setHover, setAutoFit, selecionarNo, tamanhoInicial, gBuild, gApply, forcasDaVista, gKick, gPause,
@@ -425,24 +426,6 @@ function drawDrawerCharts(){
   if (bu) burnup(bu, s);
 }
 
-/* ── segmentos de status de uma spec (criação → hoje ou arquivamento) ── */
-function laneSegs(s){
-  const fim = s.arquivada && s.arquivado_em ? s.arquivado_em : HOJE;
-  const pts = s.historico.filter(p => p.data <= fim);
-  let ini = s.criada_em || (pts[0] ? pts[0].data : HOJE);
-  if (pts.length && pts[0].data < ini) ini = pts[0].data;
-  const endX = ds(addD(pd(fim), 1));
-  const segs = [];
-  if (!pts.length){ segs.push({a:ini, b:endX, st:s.status}); return {ini, fim, endX, segs}; }
-  if (pts[0].data > ini) segs.push({a:ini, b:pts[0].data, st:'sem-historico'});
-  for (let i = 0; i < pts.length; i++){
-    const a = pts[i].data, b = i + 1 < pts.length ? pts[i+1].data : endX, st = pts[i].status;
-    const last = segs[segs.length - 1];
-    if (last && last.st === st){ last.b = b; continue; }
-    if (b > a) segs.push({a, b, st});
-  }
-  return {ini, fim, endX, segs};
-}
 function segTip(ev, s, g){
   const n = dias(g.a, g.b);
   showTip(ev, shortTitle(s.titulo), [
@@ -549,149 +532,12 @@ function burnup(host, s){
     .on('pointerleave', leaveTip);
 }
 
-/* ════════════════ aba 2 — linha do tempo ════════════════ */
-const L = {q:'', st:'', arq:false};
-let tlHost, tlCount, tlTable;
-/* cores dos status das specs: editáveis na legenda da linha do tempo (bolinha = seletor), salvas neste navegador; valem no
-   painel inteiro (todas as telas pintam por var(--st-*)) */
-const STC_KEY = 'vault-panel:cores-status';
-const ST_EDIT = ['rascunho', 'aprovada', 'em-desenvolvimento', 'implementada', 'estudo', 'guia', 'arquivada'];
-const ST_VAR = k => (/var\((--[\w-]+)\)/.exec(stm(k).c) || [])[1];
-const ST_PADRAO = {};
-let STC = (() => { try { const o = JSON.parse(localStorage.getItem(STC_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })();
-(function stcInit(){
-  const cs = getComputedStyle(document.documentElement);
-  ST_EDIT.forEach(k => { ST_PADRAO[k] = cs.getPropertyValue(ST_VAR(k)).trim().toLowerCase(); });
-  ST_EDIT.forEach(k => {
-    if (/^#[0-9a-f]{6}$/i.test(STC[k] || '')) document.documentElement.style.setProperty(ST_VAR(k), STC[k]);
-    else delete STC[k];
-  });
-})();
-function stcSave(){ try { localStorage.setItem(STC_KEY, JSON.stringify(STC)); } catch (e) {} }
-function stcSet(k, c){
-  if (c.toLowerCase() === ST_PADRAO[k]){ delete STC[k]; document.documentElement.style.removeProperty(ST_VAR(k)); }
-  else { STC[k] = c; document.documentElement.style.setProperty(ST_VAR(k), c); }
-  stcSave();
-}
-function stLegend(lg){
-  lg.replaceChildren();
-  ST_LEGEND.forEach(k => {
-    if (ST_EDIT.indexOf(k) < 0){ lg.appendChild(h('span', null, swatch(k, 'sw'), stm(k).l)); return; }
-    lg.appendChild(h('label', {class:'lgst', title:'Trocar a cor de ' + stm(k).l},
-      h('input', {type:'color', class:'lgcor', value: STC[k] || ST_PADRAO[k] || '#888888', 'aria-label':'Cor de ' + stm(k).l,
-        oninput: e => stcSet(k, e.target.value), onchange: () => stLegend(lg)}), stm(k).l));
-  });
-  if (Object.keys(STC).length) lg.appendChild(h('button', {type:'button', class:'btn', title:'Volta as cores de fábrica dos status',
-    onclick: () => { ST_EDIT.forEach(k => { delete STC[k]; document.documentElement.style.removeProperty(ST_VAR(k)); }); stcSave(); stLegend(lg); }},
-    ico('rotate-ccw'), 'Cores padrão'));
-}
+/* ════════════════ aba 2 — linha do tempo (panels/Linha.tsx) ════════════════ */
+let linhaRender = null;
 function renderLinha(){
-  const host = document.getElementById('p-linha');
-  if (!host.dataset.ok){
-    host.dataset.ok = '1';
-    const filt = h('div', {class:'filters'});
-    filt.appendChild(searchEl('Buscar spec…', L.q, v => { L.q = v; drawTimeline(); }));
-    const opts = [{v:'', l:'Todos os status atuais'}].concat(GROUPS.map(g => ({v:g.k, l:g.l})));
-    filt.appendChild(selectEl('Filtrar por status atual', opts, L.st, v => { L.st = v; if (v === 'arquivada'){ L.arq = true; arq.checked = true; } drawTimeline(); }));
-    const arq = h('input', {type:'checkbox', onchange: e => { L.arq = e.target.checked; drawTimeline(); }});
-    filt.appendChild(h('label', {class:'chk'}, arq, 'Incluir arquivadas'));
-    tlCount = h('span', {class:'count', 'aria-live':'polite'});
-    filt.appendChild(tlCount);
-    host.appendChild(filt);
-    const card = h('div', {class:'card'});
-    const tbtn = h('button', {type:'button', class:'btn', 'aria-expanded':'false'}, 'Ver como tabela');
-    tlTable = h('div', {hidden:true});
-    tbtn.addEventListener('click', () => { const open = tlTable.hidden; tlTable.hidden = !open; tbtn.setAttribute('aria-expanded', String(open)); tbtn.textContent = open ? 'Ocultar tabela' : 'Ver como tabela'; });
-    card.appendChild(h('div', {class:'chart-head'}, h('div', null, h('h2', null, 'Status de cada spec ao longo do tempo'),
-      h('div', {class:'sub'}, 'Uma raia por spec, da criação até hoje (ou até o arquivamento). Cada trecho tem a cor do status vigente. Ordem: data de criação.')), tbtn));
-    const lg = h('div', {class:'legend'});
-    stLegend(lg);
-    card.appendChild(lg);
-    tlHost = h('div', {class:'tl'});
-    card.appendChild(tlHost);
-    const hi = D.resumo.historico_inicio;
-    card.appendChild(h('p', {class:'caption'}, 'O histórico vem dos commits da cópia do vault no repositório' + (hi ? ' (desde ' + br(hi) + ')' : '') +
-      '; trecho hachurado = a spec já existia, mas antes da 1ª versão no histórico. Criação de quem já existia no início do histórico: a linha "Data:" da própria spec; sem ela, o dia 01 do mês no nome ("≈").'));
-    card.appendChild(tlTable);
-    host.appendChild(card);
-  }
-  drawTimeline();
-}
-function segSeq(L, s){
-  return L.segs.map(g => brc(g.a) + ' ' + stm(g.st).l.toLowerCase()).join(' → ') + (s.arquivada ? ' · arquivada em ' + br(s.arquivado_em) : ' · hoje');
-}
-function drawTimeline(){
-  if (!tlHost) return;
+  if (!linhaRender) linhaRender = ilhaDeLinha(document.getElementById('p-linha'));
   hideTip();
-  tlHost.replaceChildren();
-  const list = D.specs.filter(s => {
-    if (!L.arq && s.arquivada) return false;
-    if (L.st){ const g = GROUPS.find(g => g.k === L.st); if (g && !g.st.includes(s.status)) return false; }
-    if (L.q && !fold(s.slug + ' ' + s.titulo).includes(fold(L.q))) return false;
-    return true;
-  }).map(s => ({s, L: laneSegs(s)}))
-    .sort((a, b) => a.L.ini.localeCompare(b.L.ini) || a.s.slug.localeCompare(b.s.slug));
-  tlCount.textContent = plural(list.length, 'spec', 'specs');
-  // tabela (mesmo recorte): sequência de status por spec
-  const tt = h('table', {class:'rows'});
-  tt.appendChild(h('thead', null, h('tr', null, ['Spec', 'Criada em', 'Status ao longo do tempo'].map(c => h('th', {scope:'col'}, c)))));
-  const ttb = h('tbody');
-  list.forEach(r => ttb.appendChild(h('tr', null, h('td', {class:'t'}, shortTitle(r.s.titulo)),
-    h('td', {class:'num', style:'text-align:left'}, br(r.s.criada_em) + (r.s.criada_aproximada ? ' ≈' : '')), h('td', {class:'t'}, segSeq(r.L, r.s)))));
-  tt.appendChild(ttb);
-  tlTable.replaceChildren(h('div', {class:'scroll-x'}, tt));
-  if (!list.length){ tlHost.appendChild(h('p', {class:'empty'}, 'Nenhuma spec com esses filtros.')); return; }
-  // no celular o título vai acima da raia (raia com a largura toda) em vez de uma coluna estreita
-  const W = tlHost.clientWidth, narrow = W < 640;
-  const lblW = narrow ? 0 : 260, laneW = narrow ? Math.max(120, W) : Math.max(120, W - lblW - 6);
-  const minIni = list.reduce((m, r) => r.L.ini < m ? r.L.ini : m, HOJE);
-  const x = d3.scaleUtc().domain([pd(minIni), addD(pd(HOJE), 1)]).range([1, laneW - 1]);
-  const grid = narrow ? laneW + 'px' : lblW + 'px ' + laneW + 'px';
-  const span = dias(minIni, HOJE);
-  const ticks = span > 75 ? x.ticks(d3.utcMonth.every(1)) : x.ticks(d3.utcMonday.every(span > 30 ? 2 : 1));
-  const tfmt = (t, i) => span > 75 ? MESES[t.getUTCMonth()] + ((t.getUTCMonth() === 0 || i === 0) && laneW > 420 ? ' ' + t.getUTCFullYear() : '') : brc(ds(t));
-  const hdr = document.querySelector('header.top');
-  const stickyTop = hdr && getComputedStyle(hdr).position === 'sticky' ? hdr.offsetHeight : 0;
-  const ax = h('div', {class:'tl-axis', style:'grid-template-columns:' + grid + ';top:' + stickyTop + 'px'});
-  if (!narrow) ax.appendChild(h('div', {class:'flabel', style:'padding:0 0 var(--spacing-xs)'}, 'Spec'));
-  const asvg = sv('svg', {width:laneW, height:26, 'aria-hidden':'true'});
-  const xHoje = x(pd(HOJE));
-  let lastX = -1e9;
-  ticks.forEach((t, i) => {
-    const xx = x(t), lbl = tfmt(t, i), wlab = lbl.length * 6.2;
-    const left = xx < wlab / 2 ? xx : xx - wlab / 2;
-    if (left < lastX + 8 || xx + wlab / 2 > xHoje - 30) return;
-    const tx = sv('text', {x:xx, y:16, 'text-anchor': xx < wlab / 2 ? 'start' : 'middle', class:'tick'}); tx.textContent = lbl; asvg.appendChild(tx);
-    lastX = left + wlab;
-  });
-  const th = sv('text', {x:xHoje, y:16, 'text-anchor':'end', class:'tick'}); th.textContent = 'hoje'; asvg.appendChild(th);
-  ax.appendChild(asvg);
-  tlHost.appendChild(ax);
-  const rows = h('div', {class:'tl-rows'});
-  if (!narrow){
-    ticks.forEach(t => rows.appendChild(h('div', {class:'tl-over grid', style:'left:' + (lblW + x(t)) + 'px'})));
-    rows.appendChild(h('div', {class:'tl-over today', style:'left:' + (lblW + x(pd(HOJE))) + 'px'}));
-  }
-  const rh = narrow ? 18 : 24, ry = narrow ? 3 : 6;
-  for (const r of list){
-    const s = r.s;
-    const row = h('div', {class:'tl-row' + (narrow ? ' narrow' : ''), style: narrow ? null : 'grid-template-columns:' + grid});
-    row.appendChild(h('div', {class:'lbl'}, h('button', {type:'button', class:'link', title: shortTitle(s.titulo) + ' · ' + s.slug,
-      onclick: e => openSpec(s.slug, e.currentTarget)}, shortTitle(s.titulo))));
-    const svg = sv('svg', {width:laneW, height:rh, role:'img', 'aria-label': shortTitle(s.titulo) + ': ' + r.L.segs.map(g => stm(g.st).l + ' desde ' + br(g.a)).join(', ')});
-    if (narrow){  // grade e "hoje" dentro de cada raia (sem sobrepor o título)
-      ticks.forEach(t => svg.appendChild(sv('line', {x1:x(t), x2:x(t), y1:0, y2:rh, style:'stroke:var(--grid);stroke-width:1'})));
-      svg.appendChild(sv('line', {x1:xHoje, x2:xHoje, y1:0, y2:rh, style:'stroke:var(--ink-2);stroke-width:1'}));
-    }
-    drawLaneSegs(svg, s, x, ry, 12, r.L.segs);
-    if (s.arquivada){
-      const xe = x(pd(r.L.endX));
-      svg.appendChild(sv('line', {x1:xe + 2, x2:xe + 2, y1:ry - 3, y2:ry + 15, style:'stroke:var(--st-arquivada);stroke-width:2;stroke-linecap:round'}));
-    }
-    row.appendChild(svg);
-    rows.appendChild(row);
-  }
-  tlHost.appendChild(rows);
+  linhaRender({specs: D.specs, historicoInicio: D.resumo.historico_inicio, abrirSpec: openSpec});
 }
 
 /* recarrega as opções de um <select> preservando a escolha (se a opção sumiu, ela fica, marcada) */
@@ -2012,8 +1858,7 @@ hdrMeasure();
 if (LIVE) liveIniciar();
 addEventListener('resize', debounce(() => {
   hdrMeasure();
-  if (active === 'linha') drawTimeline();
-  else if (active === 'grafo'){ gSize(); cosRequest(); }
+  if (active === 'grafo'){ gSize(); cosRequest(); }
   drawDrawerCharts();
 }, 160));
 show((location.hash || '').slice(1) || 'grafo');

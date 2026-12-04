@@ -2,6 +2,7 @@
 // dados atuais. O estado dos filtros fica no componente e sobrevive aos redesenhos.
 import { Adrs, type PropsAdrs } from './Adrs'
 import { montarIlha } from './comum'
+import { LinhaDoTempo, type PropsLinha } from './Linha'
 import { Notas, type PropsNotas } from './Notas'
 
 export function ilhaDeNotas(host: Element): (p: PropsNotas) => void {
@@ -12,4 +13,9 @@ export function ilhaDeNotas(host: Element): (p: PropsNotas) => void {
 export function ilhaDeAdrs(host: Element): (p: PropsAdrs) => void {
   const ilha = montarIlha(host)
   return p => ilha.render(<Adrs {...p} />)
+}
+
+export function ilhaDeLinha(host: Element): (p: PropsLinha) => void {
+  const ilha = montarIlha(host)
+  return p => ilha.render(<LinhaDoTempo {...p} />)
 }

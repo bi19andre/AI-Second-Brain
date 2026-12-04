@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom'
 import { obsHref } from '../lib/obsidian'
 import { debounce } from '../lib/texto'
 import { icoNos } from '../ui/icons'
+import { stm } from '../ui/status'
 import type { Opcao } from '../ui/controls'
 
 /** ilha React num contêiner do legado: render() desenha já (síncrono), como as funções antigas */
@@ -89,4 +90,11 @@ export function ChipsDeSpecs({ slugs, abrirSpec }: { slugs: string[] | null | un
       ))}
     </div>
   )
+}
+
+/** amostra da cor de um status ('sem-historico' hachurado, 'desconhecido' contorno tracejado) */
+export function Amostra({ k, classe = 'dot' }: { k: string; classe?: string }) {
+  if (k === 'sem-historico') return <span className={classe + ' hatch'} />
+  if (k === 'desconhecido') return <span className={classe + ' outline'} />
+  return <span className={classe} style={{ background: stm(k).c }} />
 }
