@@ -1,4 +1,4 @@
-// Ilhas React que o legado monta nos seus contêineres (etapa 4e): cada uma devolve a função que redesenha com os
+// Ilhas React que app/ monta nos contêineres das abas: cada uma devolve a função que redesenha com os
 // dados atuais. O estado dos filtros fica no componente e sobrevive aos redesenhos.
 import { Adrs, type PropsAdrs } from './Adrs'
 import { BuscaDoMapa } from './Busca'

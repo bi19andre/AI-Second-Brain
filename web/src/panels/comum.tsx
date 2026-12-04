@@ -9,7 +9,7 @@ import { icoNos } from '../ui/icons'
 import { stm } from '../ui/status'
 import type { Opcao } from '../ui/controls'
 
-/** ilha React num contêiner do legado: render() desenha já (síncrono), como as funções antigas */
+/** ilha React num contêiner da página: render() desenha já (síncrono), como as funções antigas */
 export interface Ilha { render(el: ReactNode): void; desmontar(): void }
 export function montarIlha(host: Element): Ilha {
   let root: Root | null = null

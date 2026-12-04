@@ -1,7 +1,0 @@
-{
-  // Só para scripts/checar-legado.mjs: o tsc lendo o JS do legado (checkJs). Ele tem milhares de erros de tipo
-  // (é JS sem tipo), e o script só barra os que quebram em tempo de execução.
-  "extends": "./tsconfig.json",
-  "compilerOptions": { "checkJs": true, "noEmit": true },
-  "include": ["src"]
-}

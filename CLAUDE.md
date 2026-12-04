@@ -19,22 +19,22 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
   `vault_mcp.py`, que põem `server/` no `sys.path`): os lançadores reconhecem o processo pelo nome `vault_status.py` e as configs de MCP dos usuários
   apontam para `vault_mcp.py` — **não remova**. `pip install ./server` dá os comandos `secondbrain` e
   `secondbrain-mcp`. O venv continua na raiz (`.venv`, os lançadores procuram lá).
-- **Front (`web/`, Vite + TypeScript; painéis em React 19/TSX, migrando na etapa 4e):** `web/index.html`, `web/src/main.ts`
-  (entrada), `web/src/styles/`, `web/src/vendor/d3.ts` (só os submódulos usados, expostos em `window.d3` para o
-  legado; o motor e o universo importam `d3-*` direto, inclusive `d3-transition`), `web/src/lib/` (datas, texto e números, sem DOM), `web/src/ui/` (DOM `h`/`sv`, ícones Lucide, status,
+- **Front (`web/`, Vite + TypeScript; painéis em React 19/TSX):** `web/index.html`, `web/src/main.ts`
+  (entrada: CSS + `iniciarPagina()`), `web/src/styles/`, `web/src/app/` (`app.ts`, a página: abas com teclado e
+  endereço `#aba`, o que cada aba desenha, gaveta da spec, cabeçalho, indicador ao vivo e a partida; `abaGrafo.ts`,
+  a cola da aba Grafo: lateral, mapa, seleção, isolamento, filtros, cores e os objetos de ações das ilhas; o motor e o
+  universo importam `d3-*` direto, inclusive `d3-transition`), `web/src/lib/` (datas, texto e números, sem DOM), `web/src/ui/` (DOM `h`/`sv`, ícones Lucide, status,
   tooltip, controles), `web/src/data/` (carga embutida, status e índices, grafo da tela, projeto aberto e o
   protocolo do modo ao vivo: SSE, versões, buscas sem sobreposição; a tela entra por ganchos), `web/src/graph/`
   (config e preferências do mapa, modelo e recorte, forças próprias, nós fixados, cores dos projetos e projetos
   ocultos, `motor.ts`, dono do estado do mapa: modelo `G`, recorte aplicado, simulação, zoom, arraste e ponteiro, e
   `universo.ts`, o desenho 3D: laço de quadros, giro, estrelas, anéis, círculos, rótulos, nó sob o ponteiro e
   enquadramento. O universo se registra no motor ao ser importado (`registrarUniverso`); a tela entra por ganchos
-  via `registrarMotor`), `web/src/panels/` (painéis em React: cada aba migrada é uma ilha montada no contêiner
-  dela pelo legado, via `panels/ilhas.tsx`; `comum.tsx` tem a ilha, os controles e o link do Obsidian com o mesmo DOM
-  e as mesmas classes dos antigos; `graficos/` tem períodos, barras, calor, linhas e o cartão de gráfico; `raias.ts`/`Raias.tsx`, a raia de status de
+  via `registrarMotor`), `web/src/panels/` (painéis em React: cada aba é uma ilha montada no contêiner
+  dela por `app/`, via `panels/ilhas.tsx`; `comum.tsx` tem a ilha, os controles e o link do Obsidian; `graficos/` tem períodos, barras, calor, linhas e o cartão de gráfico; `raias.ts`/`Raias.tsx`, a raia de status de
   uma spec, da Linha do tempo e da gaveta; as cores editáveis dos status ficam em `ui/coresDeStatus.ts`; `Gaveta.tsx` é a gaveta modal da spec e do
-  Método, com API imperativa para o legado: `abrirSpec`, `abrirMetodo`, `fecharGaveta`; `Tema.tsx`, o menu de tema e textura do pé da lateral; `PainelDoNo.tsx`, o detalhe do nó selecionado no mapa; `Legenda.tsx`, a legenda da lateral e a seção Filtros; `Configuracoes.tsx`, a caixa Configurações sobre o mapa; `Ferramentas.tsx`, os botões sobre o mapa e a barra de isolamento; `sobreOMapa.ts`, a dica e o alvo de soltar; `Busca.tsx`, a busca do mapa na lateral; `Cabecalho.tsx`, título com o seletor de projeto, resumo e rodapé; `AoVivo.tsx`, o indicador ao vivo do cabeçalho e da gaveta; `engrenagem.ts`, a engrenagem que puxa o título), `web/src/contract/` e
-  `web/src/legacy/panel.js` (o JS antigo, que importa os módulos já
-  tipados e encolhe a cada etapa). O motor do grafo (simulação, layouts, canvas, interação) fica em TS puro, fora do React.
+  Método, com API imperativa: `abrirSpec`, `abrirMetodo`, `fecharGaveta`; `Tema.tsx`, o menu de tema e textura do pé da lateral; `PainelDoNo.tsx`, o detalhe do nó selecionado no mapa; `Legenda.tsx`, a legenda da lateral e a seção Filtros; `Configuracoes.tsx`, a caixa Configurações sobre o mapa; `Ferramentas.tsx`, os botões sobre o mapa e a barra de isolamento; `sobreOMapa.ts`, a dica e o alvo de soltar; `Busca.tsx`, a busca do mapa na lateral; `Cabecalho.tsx`, título com o seletor de projeto, resumo e rodapé; `AoVivo.tsx`, o indicador ao vivo do cabeçalho e da gaveta; `engrenagem.ts`, a engrenagem que puxa o título), `web/src/contract/`. Não há mais JS solto: tudo é TS/TSX
+  checado pelo `tsc` (sem `allowJs`). O motor do grafo (simulação, layouts, canvas, interação) fica em TS puro, fora do React.
 - **O build gera UM HTML** (`server/secondbrain/static/panel.html`, com JS, CSS, fonte e ícone embutidos) e **ele fica no git**: quem
   usa a ferramenta não precisa de Node. O Python só injeta os dados (`__DATA__`) e o nome do lançador.
 
@@ -43,7 +43,7 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
 | 1 | HTML/CSS/JS saem do `.py` para `web/`, sem mudar comportamento | feita (04/12/2026) |
 | 2 | back quebrado no pacote `server/secondbrain/` | feita (04/12/2026) |
 | 3 | tipos do contrato (zod) + fixture gerada pelo Python a partir de um vault sintético | feita (04/12/2026) |
-| 4 | JS → TS/TSX por área: 4a d3 por import (sem CDN) · 4b utilitários (`lib/`, `ui/`) · 4c dados e modo ao vivo · 4d motor do grafo · 4e painéis em TSX | 4a–4d e 4e.1–4e.9 (Anotações, ADRs, Linha do tempo, página Specs, gavetas, menu de tema, painel do nó, legenda e filtros, caixa Configurações, ferramentas e isolamento, busca do mapa; o painel 2D oculto saiu, cabeçalho, rodapé e indicador ao vivo) feitas (04/12/2026); abas e a cola da aba Grafo a seguir |
+| 4 | JS → TS/TSX por área: 4a d3 por import (sem CDN) · 4b utilitários (`lib/`, `ui/`) · 4c dados e modo ao vivo · 4d motor do grafo · 4e painéis em TSX | feita (04/12/2026): 4a–4d e 4e.1–4e.14 (Anotações, ADRs, Linha do tempo, página Specs, gavetas, menu de tema, painel do nó, legenda e filtros, caixa Configurações, ferramentas e isolamento, busca do mapa; o painel 2D oculto saiu; cabeçalho, rodapé e indicador ao vivo; abas e a cola da aba Grafo em `src/app/`, o `legacy/panel.js` saiu) |
 | 5 | tokens do design system bi19 | — |
 
 ## Comandos
@@ -51,11 +51,9 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
 - Testes Python: `cd server && python3 -m unittest discover -s tests -v`. No Windows: `cd server; ..\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
 - Build do front: `cd web && npm install && npm run build` → grava `server/secondbrain/static/panel.html` (sem esvaziar a
   pasta: o `graph_report.html` mora lá). **Mudou algo em `web/`, rode o build e commite o `panel.html` junto**: `server/tests/test_panel_html.py` barra HTML desatualizado.
-- Testes do front: `cd web && npm test` (vitest) e `npm run typecheck`. O `typecheck` e o `build` rodam também o
-  `npm run check:legado` (`web/scripts/checar-legado.mjs`): o tsc com checkJs no `legacy/panel.js`, barrando só nome
-  não definido e atribuição a import/const — no JS isso passa no build e quebra em tempo de execução.
+- Testes do front: `cd web && npm test` (vitest) e `npm run typecheck` (o `build` roda o `tsc --noEmit` antes do Vite).
 - **Painel em React:** a ilha desenha síncrona (`flushSync`), como as funções antigas; o estado dos filtros vive no
-  componente e o legado só repassa os dados novos. Teste de componente (`test/*.test.tsx`, happy-dom) precisa do
+  componente e `app/` só repassa os dados novos. Teste de componente (`test/*.test.tsx`, happy-dom) precisa do
   `#tip` no documento antes de importar (o tooltip o pega ao carregar; sem ele a ilha sai vazia, sem erro) e de um
   `await` depois do clique (o React aplica no fim do evento). Callback passado ao `showTip` deve ser ESTÁVEL
   (`useCallback`): a dica chama o `off` anterior quando ele muda, e uma função nova a cada movimento apaga o realce.
@@ -87,7 +85,7 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
 - Back sem dependência além de networkx/scipy; front sem nada de CDN (tudo no bundle; a CSP não abre exceção).
 - Estado compartilhado do front mora em `src/data/` como binding vivo de ES (`export let D`): quem importa lê o
   valor atual, e só o setter do módulo troca (`setStatus`, `setGrafo`, `setEstadoDoGrafo`, `setProj`). Importado não
-  aceita atribuição: `D = x` no legado é TypeError em tempo de execução, não erro de build.
+  aceita atribuição (`D = x` fora do módulo: o tsc barra).
 - A versão do grafo que o aviso do SSE traz é a do `/graph.json` de cima (`GR_VERSAO`), nunca a do universo, que não
   tem versão: comparar com `GR.versao` baixava o grafo inteiro a cada aviso.
 - Front novo em `src/` tem teste vitest (`web/test/`; DOM com `// @vitest-environment happy-dom` no topo do arquivo).

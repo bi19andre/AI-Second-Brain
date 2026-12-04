@@ -57,7 +57,7 @@ describe('ferramentas do mapa', () => {
     expect(document.documentElement.classList.contains('tela-cheia')).toBe(false)
     expect(btn('Tela cheia').getAttribute('aria-pressed')).toBe('false')
   })
-  it('reserva das configurações chama o legado', () => {
+  it('reserva das configurações chama a página', () => {
     btn('Configurações').click()
     expect(acoes.configuracoes).toHaveBeenCalled()
   })
@@ -76,7 +76,7 @@ describe('barra de isolamento', () => {
     ferr.className = 'gtools'; ferr.innerHTML = '<button type="button">Aproximar</button>'; barra.className = 'giso'
     area.append(ferr, barra); document.body.append(area)
     ferr.firstElementChild!.getClientRects = () => [{}] as unknown as DOMRectList   // happy-dom não mede layout
-    const r2 = I.ilhaDoIsolamento(barra); r2(n, false, () => { barra.hidden = true })   // como o legado: a barra some
+    const r2 = I.ilhaDoIsolamento(barra); r2(n, false, () => { barra.hidden = true })   // como a página: a barra some
     barra.querySelector<HTMLButtonElement>('.btn.primary')!.click()
     expect(document.activeElement).toBe(ferr.firstElementChild)   // o botão sumiu: foco na 1ª ferramenta
     expect(iso.querySelector('.fgroup')!.getAttribute('title')).toContain('Até quantos saltos')

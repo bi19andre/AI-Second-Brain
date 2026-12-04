@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Aba Anotações em React (src/panels/Notas.tsx) e as barras por período (src/panels/graficos/): recorte, baldes,
 // filtros, tabela do recorte, pendências fora do gráfico, "Ver como tabela" e o clique na spec, sobre a fixture do
-// contrato montada numa ilha como o legado faz.
+// contrato montada numa ilha como a página faz.
 // Execução: cd web && npx vitest run test/notas.test.tsx
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'

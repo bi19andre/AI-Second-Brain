@@ -1,6 +1,6 @@
 // Legenda lateral do universo: projetos (mostrar/ocultar e cor), chave dos símbolos, comunidades (cor por projeto
 // ou comunidade, ver só uma) e pontes; e a seção Filtros do painel de configurações (anexos, ADRs que ninguém cita,
-// citações). As seções abertas valem até recarregar. O que mexe no mapa chega por um objeto de ações do legado.
+// citações). As seções abertas valem até recarregar. O que mexe no mapa chega por um objeto de ações (app/abaGrafo.ts).
 import { useLayoutEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { GR } from '../data/grafo'
 import { comNome } from '../graph/comunidades'

@@ -1,7 +1,7 @@
 // Caixa "Configurações" sobre o mapa (como a do Obsidian): Filtros, Tela (vista, aparência, rótulos, tamanhos,
 // luz e movimento, soltar os fixados), Camadas e Círculos (traço, espessura, opacidades e a grade de cores de cada
 // anel) e Forças da simulação. Cada escolha vale na hora e fica salva. O contêiner (#g-config) e quem o abre e
-// fecha são do legado; minimizar, trocar a vista e soltar os fixados chegam por um objeto de ações.
+// fecha são de app/abaGrafo.ts; minimizar, trocar a vista e soltar os fixados chegam por um objeto de ações.
 import { Fragment, useLayoutEffect, useState, type ReactNode } from 'react'
 import type { ForceLink, ForceManyBody, ForceX, ForceY } from 'd3-force'
 import { pjCor, pjNome } from '../graph/cores'

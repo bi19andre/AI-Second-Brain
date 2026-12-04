@@ -1,6 +1,6 @@
 // Busca do mapa na lateral (combobox): até 8 docs mais centrais (PageRank) que casam com todas as palavras. Setas
 // marcam e acendem o doc no mapa, Enter (ou clique) leva o doc à tela, Esc fecha. Levar à tela (desfazer o que o
-// esconde, selecionar e centralizar) é do legado e chega como `revelar`.
+// esconde, selecionar e centralizar) é de app/abaGrafo.ts e chega como `revelar`.
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { kindL, type NoG } from '../graph/modelo'
 import { G, gHover, setHover } from '../graph/motor'

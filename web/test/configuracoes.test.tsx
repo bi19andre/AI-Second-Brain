@@ -44,7 +44,7 @@ beforeAll(async () => {
 })
 
 describe('configurações do mapa', () => {
-  it('seções na ordem; Camadas e Círculos fora da vista livre; minimizar chama o legado', () => {
+  it('seções na ordem; Camadas e Círculos fora da vista livre; minimizar chama a página', () => {
     expect([...host.querySelectorAll('section.gfsec')].map(s => s.getAttribute('aria-label'))).toEqual(['Filtros', 'Tela', 'Camadas', 'Círculos', 'Forças'])
     expect(secao('Camadas').hidden).toBe(true); expect(secao('Círculos').hidden).toBe(true)
     host.querySelector<HTMLButtonElement>('.gfhead [aria-label="Minimizar as configurações"]')!.click()
@@ -74,7 +74,7 @@ describe('configurações do mapa', () => {
     F.PIN.set(M.G!.nodes[0].id, [0, 0]); render(acoes)
     expect(b().hidden).toBe(false)
     expect(b().textContent).toBe('Soltar 1 nó fixado')
-    acoes.soltarFixados.mockImplementationOnce(() => { F.PIN.clear(); render(acoes) })   // como o legado: redesenha na hora
+    acoes.soltarFixados.mockImplementationOnce(() => { F.PIN.clear(); render(acoes) })   // como a página: redesenha na hora
     b().focus(); b().click(); expect(acoes.soltarFixados).toHaveBeenCalled()
     expect(b().hidden).toBe(true)
     expect(document.activeElement).toBe(regua('Movimento'))   // o botão sumiu: foco na régua de cima

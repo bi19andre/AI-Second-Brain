@@ -1,6 +1,6 @@
 // Ferramentas sobre o mapa: recolher a lateral, zoom, enquadrar, reorganizar, a reserva das configurações (visível
 // com a lateral recolhida ou em tela cheia) e a tela cheia; e a barra de isolamento (voltar, quem está isolado,
-// saltos e copiar o recorte como pacote de contexto). O que é do legado (abrir as configurações, voltar do
+// saltos e copiar o recorte como pacote de contexto). O que é de app/abaGrafo.ts (abrir as configurações, voltar do
 // isolamento) chega por um objeto de ações; tela cheia e lateral vêm de ui/tela.ts.
 import { useEffect, useState } from 'react'
 import { GF } from '../graph/config'
