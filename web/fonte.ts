@@ -1,4 +1,4 @@
-// Carimbo das fontes do front: o mesmo cálculo do tests/test_panel_html.py (Python), que barra um
+// Carimbo das fontes do front: o mesmo cálculo do server/tests/test_panel_html.py (Python), que barra um
 // static/panel.html compilado de fontes que já mudaram. Mudou a regra aqui, mude lá.
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'

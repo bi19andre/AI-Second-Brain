@@ -1,5 +1,5 @@
 # Pacote de contexto e consultas ao grafo (vault_context) sobre um vault temporário.
-# Execução: python3 -m unittest discover -s tests -v   (na raiz do repo; precisa de networkx)
+# Execução: cd server && python3 -m unittest discover -s tests -v   (precisa de networkx)
 import os
 import sys
 import tempfile
@@ -8,8 +8,8 @@ import unittest
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(AQUI))
 
-import vault_context  # noqa: E402
-import vault_graph  # noqa: E402
+from secondbrain import context as vault_context  # noqa: E402
+from secondbrain import graph as vault_graph  # noqa: E402
 
 
 def escreve(raiz, rel, texto):

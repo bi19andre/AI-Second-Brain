@@ -1,0 +1,129 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Vault graph</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#16181d;color:#ccc;font:13px sans-serif}
+canvas{display:block;cursor:grab}canvas:active{cursor:grabbing}
+#legend{position:fixed;bottom:8px;left:8px;background:#22252bd0;padding:7px 11px;border-radius:6px;z-index:9;pointer-events:none}
+#legend span{display:inline-block;margin-right:10px}#legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+#tip{position:fixed;display:none;background:#22252bee;border:1px solid #444;padding:5px 9px;border-radius:5px;z-index:10;pointer-events:none;max-width:480px}
+#panel{position:fixed;top:8px;right:8px;width:238px;background:#1d2026ee;border:1px solid #333;border-radius:8px;z-index:9;user-select:none}
+#panel h4{margin:0;padding:8px 12px;cursor:pointer;font-size:13px;color:#dde}
+#panel .body{padding:2px 12px 10px;display:none}#panel.open .body{display:block}
+#panel h5{margin:10px 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#8a93a5}
+#panel label{display:flex;align-items:center;justify-content:space-between;margin:5px 0;font-size:12px;gap:8px}
+#panel input[type=range]{width:120px;accent-color:#4c9be8}
+#panel select,#panel input[type=text]{width:100%;background:#14161b;color:#ccc;border:1px solid #3a3f4a;border-radius:4px;padding:4px 6px;margin:3px 0;font-size:12px;box-sizing:border-box}
+#count{font-size:11px;color:#8a93a5;margin-top:4px}</style>
+</head><body>
+<div id="legend">__LEGEND__</div><div id="tip"></div>
+<div id="panel" class="open"><h4 onclick="panel.classList.toggle('open')">⚙ Filtros e exibição</h4><div class="body">
+ <h5>Filtro</h5>
+ <select id="fArea"><option value="">todas as áreas</option></select>
+ <input id="fBusca" type="text" placeholder="buscar módulo/feature… (ex.: login)">
+ <label><span>incluir vizinhos do recorte</span><input id="fViz" type="checkbox" checked></label>
+ <div id="count"></div>
+ <h5>Nós e linhas</h5>
+ <label><span>tamanho dos nós</span><input id="sNode" type="range" min="0.3" max="3" step="0.1" value="1"></label>
+ <label><span>espessura da linha</span><input id="sLw" type="range" min="0.2" max="3" step="0.1" value="0.7"></label>
+ <label><span>opacidade da linha</span><input id="sLo" type="range" min="0.05" max="1" step="0.05" value="0.5"></label>
+ <label><span>setas</span><input id="sArrow" type="checkbox"></label>
+ <h5>Texto</h5>
+ <label><span>quantidade</span><input id="sTxt" type="range" min="0" max="1" step="0.05" value="0.45"></label>
+ <label><span>tamanho</span><input id="sTs" type="range" min="6" max="20" step="1" value="11"></label>
+ <h5>Forças</h5>
+ <label><span>repulsão</span><input id="sRep" type="range" min="5" max="200" step="5" value="42"></label>
+ <label><span>distância do link</span><input id="sDist" type="range" min="20" max="220" step="5" value="70"></label>
+ <label><span>força central</span><input id="sCen" type="range" min="0" max="0.08" step="0.005" value="0.015"></label>
+</div></div>
+<canvas id="c"></canvas><script>
+const N=__NODES__,L=__LINKS__;
+const links=L.map(([s,t])=>({source:s,target:t}));
+const adj=N.map(()=>new Set());links.forEach((l,j)=>{adj[l.source].add(l.target);adj[l.target].add(l.source)});
+const cv=document.getElementById('c'),tip=document.getElementById('tip'),panel=document.getElementById('panel'),dpr=devicePixelRatio||1;
+let W,H;function size(){W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px'}
+size();addEventListener('resize',()=>{size();draw()});
+const ctx=cv.getContext('2d');
+N.forEach((n,i)=>{n.index=i;n.r0=3+Math.sqrt(n.v)*1.35});
+const S={node:1,lw:.7,lo:.5,arrow:false,txt:.45,ts:11,rep:42,dist:70,cen:.015};
+let tf=d3.zoomIdentity.translate(innerWidth/2,innerHeight/2).scale(.35),hover=null;
+let vis=N.map(()=>true),vlinks=links,vnodes=N;
+const sim=d3.forceSimulation(N)
+ .force('link',d3.forceLink(links).distance(S.dist).strength(.4))
+ .force('charge',d3.forceManyBody().strength(-S.rep).theta(.9).distanceMax(700))
+ .force('x',d3.forceX(0).strength(S.cen)).force('y',d3.forceY(0).strength(S.cen))
+ .velocityDecay(.55).alpha(.25).alphaDecay(.028).on('tick',draw);
+function applyFilter(){
+ const area=fArea.value,q=fBusca.value.trim().toLowerCase(),viz=fViz.checked;
+ if(!area&&!q){vis=N.map(()=>true)}
+ else{
+  const base=N.map(n=>(!area||n.a===area)&&(!q||n.l.toLowerCase().includes(q)||n.t.toLowerCase().includes(q)));
+  vis=base.slice();
+  if(viz)N.forEach((n,i)=>{if(base[i])adj[i].forEach(j=>vis[j]=true)});
+ }
+ vnodes=N.filter((n,i)=>vis[i]);
+ vlinks=links.filter(l=>vis[l.source.index]&&vis[l.target.index]);
+ sim.nodes(vnodes);sim.force('link').links(vlinks);
+ sim.alpha(.35).restart();
+ count.textContent=vnodes.length+' nós · '+vlinks.length+' arestas';
+}
+function applyForces(){
+ sim.force('link').distance(S.dist);
+ sim.force('charge').strength(-S.rep);
+ sim.force('x').strength(S.cen);sim.force('y').strength(S.cen);
+ sim.alpha(.3).restart();
+}
+function draw(){
+ ctx.save();ctx.clearRect(0,0,cv.width,cv.height);ctx.scale(dpr,dpr);
+ ctx.translate(tf.x,tf.y);ctx.scale(tf.k,tf.k);
+ const hl=hover!=null&&vis[hover],nb=hl?adj[hover]:null;
+ ctx.lineWidth=S.lw/tf.k;
+ ctx.beginPath();
+ for(const l of vlinks){if(hl&&l.source.index!==hover&&l.target.index!==hover)continue;
+  ctx.moveTo(l.source.x,l.source.y);ctx.lineTo(l.target.x,l.target.y)}
+ ctx.strokeStyle=hl?'#8b93a3':'#3a3f4a';ctx.globalAlpha=hl?.9:S.lo;ctx.stroke();
+ if(hl){ctx.beginPath();
+  for(const l of vlinks){if(l.source.index===hover||l.target.index===hover)continue;
+   ctx.moveTo(l.source.x,l.source.y);ctx.lineTo(l.target.x,l.target.y)}
+  ctx.strokeStyle='#3a3f4a';ctx.globalAlpha=Math.min(.12,S.lo);ctx.stroke()}
+ if(S.arrow){ctx.globalAlpha=hl?.9:S.lo;ctx.fillStyle=hl?'#8b93a3':'#3a3f4a';
+  for(const l of vlinks){if(hl&&l.source.index!==hover&&l.target.index!==hover)continue;
+   const dx=l.target.x-l.source.x,dy=l.target.y-l.source.y,dd=Math.hypot(dx,dy)||1;
+   const tx=l.target.x-dx/dd*(l.target.r0*S.node+3),ty=l.target.y-dy/dd*(l.target.r0*S.node+3);
+   const a=Math.atan2(dy,dx),s=4/tf.k+1.5;
+   ctx.beginPath();ctx.moveTo(tx,ty);
+   ctx.lineTo(tx-s*Math.cos(a-.4),ty-s*Math.sin(a-.4));
+   ctx.lineTo(tx-s*Math.cos(a+.4),ty-s*Math.sin(a+.4));ctx.fill()}}
+ for(const n of vnodes){const i=n.index,dim=hl&&i!==hover&&!nb.has(i);
+  ctx.globalAlpha=dim?.15:1;ctx.beginPath();
+  ctx.arc(n.x,n.y,n.r0*S.node,0,6.2832);ctx.fillStyle=n.c;ctx.fill();
+  if(i===hover){ctx.lineWidth=2/tf.k;ctx.strokeStyle='#fff';ctx.stroke()}}
+ const zk=tf.k,thr=2.2*(1-S.txt);
+ ctx.fillStyle='#cfd3da';ctx.textAlign='center';ctx.font=(S.ts/zk)+'px sans-serif';
+ for(const n of vnodes){const i=n.index;
+  const effZ=zk+Math.sqrt(n.v)/9;
+  const rel=hl&&(i===hover||nb.has(i));
+  if(!rel&&(hl||effZ<thr))continue;
+  ctx.globalAlpha=rel?1:Math.max(0,Math.min(1,(effZ-thr)*2.5));
+  ctx.fillText(n.l,n.x,n.y+n.r0*S.node+S.ts/zk+2/zk)}
+ ctx.restore()}
+function pick(ev){const p=tf.invert(d3.pointer(ev,cv));const n=sim.find(p[0],p[1],18/tf.k);return n&&vis[n.index]?n:null}
+d3.select(cv).call(d3.drag().container(cv)
+ .subject(ev=>pick(ev.sourceEvent||ev))
+ .on('start',ev=>{if(!ev.active)sim.alphaTarget(.28).restart();ev.subject.fx=ev.subject.x;ev.subject.fy=ev.subject.y})
+ .on('drag',ev=>{const p=tf.invert(d3.pointer(ev.sourceEvent,cv));ev.subject.fx=p[0];ev.subject.fy=p[1]})
+ .on('end',ev=>{if(!ev.active)sim.alphaTarget(0);ev.subject.fx=null;ev.subject.fy=null}))
+ .call(d3.zoom().scaleExtent([.05,8]).filter(ev=>ev.type==='wheel'||!pick(ev))
+ .on('zoom',ev=>{tf=ev.transform;draw()}));
+cv.addEventListener('mousemove',ev=>{const n=pick(ev);const i=n?n.index:null;
+ if(i!==hover){hover=i;draw()}
+ if(n){tip.style.display='block';tip.style.left=(ev.clientX+14)+'px';tip.style.top=(ev.clientY+10)+'px';tip.textContent=n.t}
+ else tip.style.display='none'});
+cv.addEventListener('mouseleave',()=>{hover=null;tip.style.display='none';draw()});
+[...new Set(N.map(n=>n.a))].sort().forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a;fArea.appendChild(o)});
+fArea.onchange=applyFilter;fViz.onchange=applyFilter;
+let deb;fBusca.oninput=()=>{clearTimeout(deb);deb=setTimeout(applyFilter,220)};
+const bind=(el,k,fn)=>{el.oninput=()=>{S[k]=el.type==='checkbox'?el.checked:+el.value;(fn||draw)()}};
+bind(sNode,'node');bind(sLw,'lw');bind(sLo,'lo');bind(sArrow,'arrow');bind(sTxt,'txt');bind(sTs,'ts');
+bind(sRep,'rep',applyForces);bind(sDist,'dist',applyForces);bind(sCen,'cen',applyForces);
+count.textContent=N.length+' nós · '+links.length+' arestas';
+draw();
+</script></body></html>

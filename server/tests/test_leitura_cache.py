@@ -1,6 +1,6 @@
 # Cache de leitura do grafo (vault_graph.ler_texto): relê só o que mudou, usa a assinatura das varreduras quando
 # existe e esquece o que saiu do vault; a reconstrução segue enxergando link novo e arquivo apagado.
-# Execução: python3 -m unittest discover -s tests -v   (na raiz do repo; precisa de networkx)
+# Execução: cd server && python3 -m unittest discover -s tests -v   (precisa de networkx)
 import os
 import sys
 import tempfile
@@ -10,7 +10,7 @@ from unittest import mock
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(AQUI))
 
-import vault_graph  # noqa: E402
+from secondbrain import graph as vault_graph  # noqa: E402
 
 
 def escreve(p, texto, mtime_ns=None):

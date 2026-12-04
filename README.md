@@ -94,14 +94,14 @@ Linux / macOS / WSL:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -r server/requirements.txt
 ```
 
 Windows (PowerShell):
 
 ```powershell
 py -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\pip install -r server\requirements.txt
 ```
 
 `vault-panel.sh` picks `./.venv/bin/python3` and `vault-panel.ps1` picks `.venv\Scripts\python.exe` automatically.
@@ -260,10 +260,10 @@ reads files that are nodes of the graph, inside the vault or the memory folder, 
 ## Tests
 
 ```bash
-python3 -m unittest discover -s tests -v
+cd server && python3 -m unittest discover -s tests -v
 ```
 
-On Windows: `.venv\Scripts\python.exe -m unittest discover -s tests -v`.
+On Windows: `cd server; ..\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
 
 They build a small temporary vault (needs networkx) and check the context pack, the graph queries, the read cache, the
 "Open in Obsidian" path on each platform and the MCP server end to end (a real process speaking JSON-RPC over stdio,
@@ -271,15 +271,37 @@ in UTF-8 both ways). Checked on Linux (WSL) and on Windows.
 
 ## Development
 
-The page lives in `web/` (Vite + TypeScript) and is built into a single file, `static/panel.html` (scripts, styles,
-font and icon inlined). That file is committed, so running the panel needs only Python; the Python side fills in the
-data. After changing anything in `web/`:
+```
+server/                   back end: Python, standard library + networkx
+  secondbrain/            the package
+    cli.py                command line (python3 -m secondbrain = python3 vault_status.py)
+    config.py             vault paths (they change with --vault: always read config.X)
+    parsers.py            frontmatter, titles, status, checkboxes, ADR citations
+    history.py            git history
+    model/                specs, ADRs, notes, the panel model (/data.json) and the graph model (/graph.json)
+    graph.py              the vault graph (networkx) and the standalone _graph.html report
+    context.py, mcp.py    context packs and the MCP server
+    live/                 vault watcher (polling), debounced jobs, live state
+    server.py, render.py  local HTTP server (SSE) and the page with its embedded data
+    static/               panel.html (built from web/) and graph_report.html
+  tests/
+  pyproject.toml, requirements.txt
+web/                      front end: the page, Vite + TypeScript (TSX panels next)
+vault_status.py, vault_graph.py, vault_mcp.py   entry points kept for existing commands and MCP configs
+vault-panel.sh, vault-panel.ps1                 launchers of the live panel
+```
+
+`pip install ./server` also works and adds the `secondbrain` and `secondbrain-mcp` commands.
+
+The page lives in `web/` (Vite + TypeScript) and is built into a single file, `server/secondbrain/static/panel.html` (scripts,
+styles, font and icon inlined). That file is committed, so running the panel needs only Python; the Python side fills
+in the data. After changing anything in `web/`:
 
 ```bash
 cd web && npm install && npm run build
 ```
 
-and commit `static/panel.html` with it: `tests/test_panel_html.py` fails when the built page is older than its sources.
+and commit `server/secondbrain/static/panel.html` with it: `server/tests/test_panel_html.py` fails when the built page is older than its sources.
 The refactoring plan (Python package + TSX panels) is in `CLAUDE.md`.
 
 ## Troubleshooting

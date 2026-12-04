@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-second-brain"
+version = "0.2.0"
+description = "Live dashboard and 3D graph of an Obsidian vault used as the memory of an AI coding agent"
+license = "MIT"
+requires-python = ">=3.9"
+dependencies = ["networkx>=3.0", "scipy>=1.10"]
+
+[project.scripts]
+secondbrain = "secondbrain.cli:main"
+secondbrain-mcp = "secondbrain.mcp:main"
+
+[project.urls]
+Homepage = "https://github.com/bi19andre/AI-Second-Brain"
+
+[tool.setuptools.packages.find]
+include = ["secondbrain*"]
+
+[tool.setuptools.package-data]
+secondbrain = ["static/*.html"]

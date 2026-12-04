@@ -1,7 +1,7 @@
-# O front (web/) compila para UM HTML versionado (static/panel.html) que o Python serve com os dados embutidos.
+# O front (web/) compila para UM HTML versionado (server/secondbrain/static/panel.html) que o Python serve com os dados embutidos.
 # Barra o HTML compilado de fontes que já mudaram (carimbo fontes-sha256, mesmo cálculo do web/fonte.ts) e confere
-# os marcadores que o Python troca. Mudou algo em web/: cd web && npm run build, e commite o static/panel.html.
-# Execução: python3 -m unittest tests.test_panel_html -v   (na raiz do repo)
+# os marcadores que o Python troca. Mudou algo em web/: cd web && npm run build, e commite o server/secondbrain/static/panel.html.
+# Execução: cd server && python3 -m unittest tests.test_panel_html -v
 import hashlib
 import json
 import os
@@ -10,11 +10,11 @@ import sys
 import unittest
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-RAIZ = os.path.dirname(AQUI)
-WEB = os.path.join(RAIZ, "web")
-sys.path.insert(0, RAIZ)
+SERVER = os.path.dirname(AQUI)
+WEB = os.path.join(os.path.dirname(SERVER), "web")
+sys.path.insert(0, SERVER)
 
-import vault_status  # noqa: E402
+from secondbrain import config, render  # noqa: E402
 
 FIXOS = ["index.html", "vite.config.ts", "fonte.ts", "package-lock.json"]
 
@@ -33,14 +33,14 @@ def hash_das_fontes():
 
 class PanelHtml(unittest.TestCase):
     def setUp(self):
-        with open(vault_status.PANEL_HTML, encoding="utf-8") as f:
+        with open(render.PANEL_HTML, encoding="utf-8") as f:
             self.html = f.read()
 
     def test_compilado_das_fontes_atuais(self):
         m = re.search(r"fontes-sha256: ([0-9a-f]{64})", self.html)
-        self.assertIsNotNone(m, "static/panel.html sem carimbo: gere com 'cd web && npm run build'")
+        self.assertIsNotNone(m, "server/secondbrain/static/panel.html sem carimbo: gere com 'cd web && npm run build'")
         self.assertEqual(m.group(1), hash_das_fontes(),
-                         "static/panel.html desatualizado em relação ao web/: rode 'cd web && npm run build' e commite")
+                         "server/secondbrain/static/panel.html desatualizado em relação ao web/: rode 'cd web && npm run build' e commite")
 
     def test_arquivo_unico_sem_asset_externo(self):
         self.assertEqual(self.html.count("__DATA__"), 1)
@@ -51,12 +51,12 @@ class PanelHtml(unittest.TestCase):
 
     def test_render_injeta_dados_e_lancador(self):
         meta = {"modo": "retrato", "grafo_estado": "ausente", "grafo_msg": None}
-        status = vault_status.embed_json({"marca": "x</script>y"})
-        page = vault_status.render_page(status, "null", meta)
+        status = render.embed_json({"marca": "x</script>y"})
+        page = render.render_page(status, "null", meta)
         self.assertNotIn("__DATA__", page)
         bloco = re.search(r'<script type="application/json" id="dados">(.*?)</script>', page, re.S).group(1)
         self.assertEqual(json.loads(bloco)["status"]["marca"], "x</script>y")
-        self.assertIn(vault_status.LANCADOR, page)
+        self.assertIn(config.LANCADOR, page)
 
 
 if __name__ == "__main__":

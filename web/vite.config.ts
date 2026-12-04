@@ -1,4 +1,4 @@
-// Build do painel: UM HTML só (JS, CSS, fonte e ícone embutidos) em ../static/panel.html, que vai para o git —
+// Build do painel: UM HTML só (JS, CSS, fonte e ícone embutidos) em ../server/secondbrain/static/panel.html, que vai para o git —
 // quem usa a ferramenta roda só o Python. O Python injeta os dados no lugar de __DATA__.
 // Execução: npm run build (nesta pasta)
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -7,7 +7,7 @@ import { defineConfig, type Plugin } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import { hashDasFontes } from './fonte.ts'
 
-const SAIDA = join(import.meta.dirname, '..', 'static')
+const SAIDA = join(import.meta.dirname, '..', 'server', 'secondbrain', 'static')
 
 // O singlefile não embute o ícone da aba (asset do <link>): vai em base64, como era no vault_status.py.
 function iconeEmbutido(): Plugin {
@@ -42,5 +42,5 @@ function carimbo(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [iconeEmbutido(), viteSingleFile(), carimbo()],
-  build: { outDir: SAIDA, emptyOutDir: true },
+  build: { outDir: SAIDA, emptyOutDir: false },   // a pasta tem também o graph_report.html
 })

@@ -1,5 +1,5 @@
 # Servidor MCP (vault_mcp.py) de ponta a ponta: processo de verdade, JSON-RPC por stdio, vault temporário.
-# Execução: python3 -m unittest discover -s tests -v   (na raiz do repo; precisa de networkx)
+# Execução: cd server && python3 -m unittest discover -s tests -v   (precisa de networkx)
 import json
 import os
 import subprocess
@@ -11,7 +11,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 from test_context import vault_de_teste  # noqa: E402
 
-SERVIDOR = os.path.join(os.path.dirname(AQUI), "vault_mcp.py")
+SERVIDOR = os.path.join(os.path.dirname(os.path.dirname(AQUI)), "vault_mcp.py")   # entrada da raiz do repo
 
 
 class TestServidorMCP(unittest.TestCase):
