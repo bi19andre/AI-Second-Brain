@@ -4,7 +4,8 @@ import { Adrs, type PropsAdrs } from './Adrs'
 import { montarIlha } from './comum'
 import { LinhaDoTempo, type PropsLinha } from './Linha'
 import { Notas, type PropsNotas } from './Notas'
-import { FiltrosDoMapa, Legenda, type AcoesDaLegenda } from './Legenda'
+import { Configuracoes, type AcoesDasConfiguracoes } from './Configuracoes'
+import { Legenda, type AcoesDaLegenda } from './Legenda'
 import { PainelDoNo, type AcoesDoNo } from './PainelDoNo'
 import type { NoG } from '../graph/modelo'
 import { Specs, type PropsSpecs } from './Specs'
@@ -34,12 +35,13 @@ export function ilhaDoNo(host: Element): (n: NoG | null, acoes: AcoesDoNo) => vo
   return (n, acoes) => ilha.render(<PainelDoNo n={n} acoes={acoes} />)
 }
 
-/** legenda lateral e seção Filtros: redesenhar = chamar de novo (os dados vêm do motor) */
+/** legenda lateral: redesenhar = chamar de novo (os dados vêm do motor) */
 export function ilhaDaLegenda(host: Element): (acoes: AcoesDaLegenda) => void {
   const ilha = montarIlha(host)
   return acoes => ilha.render(<Legenda acoes={acoes} />)
 }
-export function ilhaDosFiltros(host: Element): (acoes: AcoesDaLegenda) => void {
+/** caixa Configurações do mapa (#g-config) */
+export function ilhaDasConfiguracoes(host: Element): (acoes: AcoesDasConfiguracoes) => void {
   const ilha = montarIlha(host)
-  return acoes => ilha.render(<FiltrosDoMapa acoes={acoes} />)
+  return acoes => ilha.render(<Configuracoes acoes={acoes} />)
 }

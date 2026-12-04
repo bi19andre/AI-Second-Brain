@@ -38,7 +38,9 @@ beforeAll(async () => {
   M = await import('../src/graph/motor'); C = await import('../src/graph/config'); Cr = await import('../src/graph/cores')
   const I = await import('../src/panels/ilhas')
   M.registrarMotor(ganchos); M.registrarUniverso(ganchos); M.gBuild(); M.gApply(0)
-  lateral = I.ilhaDaLegenda(hl) as typeof lateral; filtros = I.ilhaDosFiltros(hf) as typeof filtros
+  lateral = I.ilhaDaLegenda(hl) as typeof lateral
+  const { montarIlha } = await import('../src/panels/comum'), { FiltrosDoMapa } = await import('../src/panels/Legenda')
+  const ilhaF = montarIlha(hf); filtros = a => ilhaF.render(<FiltrosDoMapa acoes={a as never} />)
   desenha()
 })
 

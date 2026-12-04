@@ -15,22 +15,22 @@ import { conexao as liveConn, ultimoAviso as lastV, ultimoContato as lastMsg, re
   iniciar as liveIniciar, buscar as liveFetch, ocupado as liveOcupado } from '../data/aoVivo';
 // Grafo (etapa 4d.1–2): configuração, modelo e recorte, forças, fixados.
 import { prefSet } from '../lib/prefs';
-import { GF, FIS_PADRAO, FIS_K, REP_K, GGROUPS, KIND_L, CAMADAS, ANEL, ANEL_PADRAO, ANEL_K, CIR, CIR_PADRAO, CIR_K, CIR_COR, CAM_COR, cirCorSave, camCorSave, gEmCamadas } from '../graph/config';
+import { GF, GGROUPS, KIND_L } from '../graph/config';
 import { kindL, gRadius, gIsOrphanAdr, gConjIds, gIsoSet } from '../graph/modelo';
-import { linkStr, gCentroStr } from '../graph/forcas';
-import { PIN, pinSave, pinConta } from '../graph/fixados';
+import '../graph/forcas';
+import { PIN, pinSave } from '../graph/fixados';
 // Painéis em React (etapa 4e): ilhas montadas nos contêineres das abas.
 import { obsHref } from '../lib/obsidian';
-import { ilhaDeNotas, ilhaDeAdrs, ilhaDeLinha, ilhaDeSpecs, ilhaDoNo, ilhaDaLegenda, ilhaDosFiltros } from '../panels/ilhas';
+import { ilhaDeNotas, ilhaDeAdrs, ilhaDeLinha, ilhaDeSpecs, ilhaDoNo, ilhaDaLegenda, ilhaDasConfiguracoes } from '../panels/ilhas';
 import { copiarPacote } from '../lib/pacote';
 import { comNome } from '../graph/comunidades';
 import { montarMenuDeTema } from '../panels/Tema';
 import { abrirSpec as abrirSpecNaGaveta, abrirMetodo as abrirMetodoNaGaveta, fecharGaveta, specDaGaveta, liveDaGaveta } from '../panels/Gaveta';
 // Motor do mapa (etapa 4d.3): estado, recorte aplicado, simulação, zoom, arraste e ponteiro.
-import { GTOUCH, RM, G, gSim, gHover, gSel, gAutoFit, gVis, gBase, gVN, gVL, gRec, ISO, setHover, setAutoFit, selecionarNo, tamanhoInicial, gBuild, gApply, forcasDaVista, gKick, gPause, gResume, gSize, gZoomBy, iniciarCanvas, registrarMotor } from '../graph/motor';
+import { GTOUCH, RM, G, gSim, gHover, gSel, gVis, gBase, gVN, gVL, gRec, ISO, setHover, setAutoFit, selecionarNo, tamanhoInicial, gBuild, gApply, forcasDaVista, gKick, gPause, gResume, gSize, gZoomBy, iniciarCanvas, registrarMotor } from '../graph/motor';
 // Universo 3D e cores dos projetos (etapa 4d.4): o desenho, o laço de quadros, o ponteiro na tela girada e o enquadramento.
-import { PC, PJ_OFF, pcCor, pcSaveSoon, pjSave, pcLimpar, pjNome, pcPadrao, pjCor } from '../graph/cores';
-import { LUZ, MOV, setLuz, setMov, definirHostDaPaleta, paletaMudou, temaMudou, recentrar, cosPalette, cosCor, cosRequest, cosCenter, cosFit } from '../graph/universo';
+import { PC, PJ_OFF, pcCor, pcSaveSoon, pjSave, pcLimpar, pcPadrao } from '../graph/cores';
+import { definirHostDaPaleta, temaMudou, recentrar, cosCor, cosRequest, cosCenter, cosFit } from '../graph/universo';
 (function(){
 'use strict';
 const PANEL = document.getElementById('panel');     // quem rola é o painel (moldura do bi19), não a janela
@@ -114,7 +114,6 @@ function renderNotas(){
 function gVistaForcas(){
   if (!gSim) return;
   forcasDaVista();
-  if (gUI && gUI.sepRow) gUI.sepRow.hidden = gEmCamadas();   // nas camadas cada doc tem o raio do seu anel: a separação não vale
 }
 let gUI = null, gHintT = null;   /* painéis do mapa e a dica de toque; o estado do motor está em graph/motor.ts */
 /* fixar/soltar: o anel dos órfãos fica fora da física, então órfão não fixa */
@@ -122,17 +121,11 @@ function pinToggle(n){
   if (!n || n.orf) return;
   if (PIN.has(n.id)){ PIN.delete(n.id); n.fx = null; n.fy = null; }
   else { PIN.set(n.id, [n.x, n.y]); n.fx = n.x; n.fy = n.y; }
-  pinSave(); gPinRender(); gPanelRender(); gKick(0.08); cosRequest();
+  pinSave(); cfgRedesenha(); gPanelRender(); gKick(0.08); cosRequest();
 }
 function pinTodos(){
   for (const id of PIN.keys()){ const n = G && G.byId.get(id); if (n){ n.fx = null; n.fy = null; } }
-  PIN.clear(); pinSave(); gPinRender(); gPanelRender(); gKick(0.2); cosRequest();
-}
-function gPinRender(){
-  if (!gUI || !gUI.pinAll) return;
-  const c = pinConta(G);
-  gUI.pinAll.hidden = !c;
-  gUI.pinAll.lastChild.textContent = 'Soltar ' + plural(c, 'nó fixado', 'nós fixados');
+  PIN.clear(); pinSave(); cfgRedesenha(); gPanelRender(); gKick(0.2); cosRequest();
 }
 function gIsoRender(){
   if (!gUI || !gUI.iso) return;
@@ -357,6 +350,17 @@ const ACOES_DA_LEGENDA = {
     else { GF.cit = on; prefSet('vault-panel:citacoes', on ? 1 : 0); gApply(0.8, true); }
   },
 };
+const ACOES_DAS_CONFIGURACOES = {
+  minimizar: () => gUI.cfgSet(false),
+  vista: v => {
+    GF.vista = v; try { localStorage.setItem('vault-panel:vista', v); } catch (e) {}
+    gVistaForcas(); recentrar(); gApply(0.9, true);
+  },
+  soltarFixados: () => pinTodos(),
+  filtros: ACOES_DA_LEGENDA,
+};
+/* caixa Configurações (filtros, tela, camadas, círculos, forças): redesenhar = chamar de novo */
+function cfgRedesenha(){ if (gUI && gUI.cfgRender) gUI.cfgRender(ACOES_DAS_CONFIGURACOES); }
 function legendaLateral(){
   if (!fUI.legRender) fUI.legRender = ilhaDaLegenda(fUI.leg);
   fUI.legRender(ACOES_DA_LEGENDA);
@@ -365,10 +369,7 @@ function cosLegend(){
   if (!fUI || !fUI.leg || !G) return;
   fUI.sub.textContent = plural(gVN.length, 'estrela', 'estrelas') + ' no mapa · ' + plural(gVL.length, 'ligação', 'ligações');
   legendaLateral();
-  if (gUI && gUI.filt){
-    if (!gUI.filtRender) gUI.filtRender = ilhaDosFiltros(gUI.filt);
-    gUI.filtRender(ACOES_DA_LEGENDA);
-  }
+  cfgRedesenha();
 }
 function gLegendRender(){
   if (!gUI || !gUI.legend) return;
@@ -491,41 +492,6 @@ function renderGrafo(){
       h('button', {type:'button', class:'btn ic', title:'Afastar', 'aria-label':'Afastar', onclick: () => gZoomBy(1 / 1.4)}, ico('minus')),
       h('button', {type:'button', class:'btn', onclick: cosFit}, ico('scan'), 'Enquadrar'),
       h('button', {type:'button', class:'btn', title:'Solta as forças de novo', onclick: () => gKick(0.6)}, ico('shuffle'), 'Reorganizar'));
-    const slRow = (label, title, min, max, val, onchange, step, fmt) => {
-      fmt = fmt || (v => v + '%');
-      const out = h('output', {class:'gfval'}, fmt(val));
-      const inp = h('input', {type:'range', min:String(min), max:String(max), step:String(step || 1), value:String(val), 'aria-label':label,
-        'aria-valuetext': fmt(val)});
-      inp.addEventListener('input', () => {
-        const v = +inp.value; out.textContent = fmt(v); inp.setAttribute('aria-valuetext', fmt(v)); onchange(v);
-      });
-      const row = h('label', {class:'gfrow', title:title}, h('span', null, label), inp, out);
-      row._set = v => { inp.value = String(v); out.textContent = fmt(v); inp.setAttribute('aria-valuetext', fmt(v)); };
-      return row;
-    };
-    const linkKick = debounce(() => {                       // força/distância dos links: reacomoda e reenquadra
-      if (!gSim) return;
-      gSim.force('link').distance(GF.ld).strength(linkStr);
-      gSim.force('charge').strength(-GF.rep * REP_K);
-      gSim.force('x').strength(gCentroStr()); gSim.force('y').strength(gCentroStr());
-      recentrar(); cosRequest();
-      gKick(0.5);           // sem gAutoFit: o reenquadramento devolvia o grafo ao mesmo tamanho e a mudança sumia
-    }, 120);
-    const fisSave = (k, v) => { try { localStorage.setItem(FIS_K[k], String(v)); } catch (e) {} };
-    const num = d => v => v.toFixed(d).replace('.', ',');
-    const rCen = slRow('Força central', 'Puxa tudo para o centro: contra a repulsão, forma o disco de densidade uniforme do Obsidian', 0, 1, GF.cent,
-      v => { GF.cent = v; fisSave('cent', v); linkKick(); }, 0.01, num(2));
-    const rLf = slRow('Força dos links', 'Quanto cada ligação puxa os dois docs um para o outro (0 = solta)', 0, 1, GF.lf,
-      v => { GF.lf = v; fisSave('lf', v); linkKick(); }, 0.01, num(2));
-    const rLd = slRow('Distância dos links', 'Comprimento de repouso de cada ligação', 30, 500, GF.ld,
-      v => { GF.ld = v; fisSave('ld', v); linkKick(); }, 1, num(0));
-    const rRep = slRow('Força de repulsão', 'Quanto cada doc empurra os outros: alta espalha o mapa por igual e forma os cachos em volta dos hubs', 0, 20, GF.rep,
-      v => { GF.rep = v; fisSave('rep', v); linkKick(); }, 0.5, num(1));
-    const rSep = slRow('Separação dos projetos', 'Afasta os projetos uns dos outros no mesmo mapa. Vista Livre: repulsão a mais entre docs de projetos diferentes (0 = todos no mesmo disco). Vista Projetos: folga entre os círculos', 0, 5, GF.sep,
-      v => { GF.sep = v; fisSave('sep', v); linkKick(); }, 0.1, num(1));
-    gUI.sepRow = rSep;
-    rSep.hidden = gEmCamadas();
-    gUI.filt = h('div');
     const cfgAberto = (() => {
       try { const v = localStorage.getItem('vault-panel:config-aberta'); return v == null ? !matchMedia('(max-width: 760px)').matches : v === '1'; }
       catch (e) { return true; }
@@ -549,18 +515,9 @@ function renderGrafo(){
     tools.appendChild(gUI.cheia = h('button', {type:'button', class:'btn ic', onclick: () => telaCheia(!TELA.cheia)}));
     telaBotoes();
     gUI.cfgSet = cfgSet;
-    gUI.force = h('div', {class:'gforce', id:'g-config', role:'region', 'aria-label':'Configurações do grafo', hidden: !cfgAberto || null},
-      h('div', {class:'gfhead'}, h('h2', null, 'Configurações'),
-        h('button', {type:'button', class:'btn ic', title:'Minimizar', 'aria-label':'Minimizar as configurações', onclick: () => cfgSet(false)}, ico('minus'))),
-      gUI.filt, telaSec(), gUI.camSec = camSec(), gUI.cirSec = cirSec(),
-      h('section', {class:'gfsec', 'aria-label':'Forças'}, h('h3', null, 'Forças'), h('div', {class:'gfgrid'}, rCen, rLf, rLd, rRep, rSep),
-      h('button', {type:'button', class:'btn gfreset', title:'Volta as forças aos valores do grafo do Obsidian (separação dos projetos desligada)',
-        onclick: () => {
-          Object.assign(GF, FIS_PADRAO);
-          ['cent', 'lf', 'ld', 'rep', 'sep'].forEach(k => fisSave(k, FIS_PADRAO[k]));
-          rCen._set(GF.cent); rLf._set(GF.lf); rLd._set(GF.ld); rRep._set(GF.rep); rSep._set(GF.sep);
-          linkKick();
-        }}, ico('rotate-ccw'), 'Padrão')));
+    gUI.force = h('div', {class:'gforce', id:'g-config', role:'region', 'aria-label':'Configurações do grafo', hidden: !cfgAberto || null});
+    gUI.cfgRender = ilhaDasConfiguracoes(gUI.force);
+    cfgRedesenha();
     gUI.dropTxt = h('span');
     gUI.drop = h('div', {class:'gdrop', 'aria-hidden':'true'}, ico('focus'), gUI.dropTxt);
     gUI.isoTxt = h('span');
@@ -626,7 +583,7 @@ function applyGraph(ng){
 function pjToggle(p, on){ if (on) PJ_OFF.delete(p); else PJ_OFF.add(p); pjSave(); gApply(0.3, true); }
 function pjTodos(){ PJ_OFF.clear(); pjSave(); gApply(0.3, true); }
 /* troca de cor: repinta as estrelas sem redesenhar a legenda (o seletor de cor aberto fecharia) */
-function pcMudou(){ if (G) G.nodes.forEach(n => { n._c = null; }); pcSaveSoon(); gPanelRender(); cirCoresRender(true); cosRequest(); }
+function pcMudou(){ if (G) G.nodes.forEach(n => { n._c = null; }); pcSaveSoon(); gPanelRender(); cfgRedesenha(); cosRequest(); }
 function pcTrocar(p, c){ c = pcCor(c); if (!c) return; if (c === pcPadrao(p)) delete PC[p]; else PC[p] = c; pcMudou(); }
 function pcRestaurar(){ pcLimpar(); pcMudou(); gLegendRender(); }
 function corPor(v){ GF.cor = v; prefSet('vault-panel:cor-por', v); if (G) G.nodes.forEach(n => { n._c = null; }); gLegendRender(); gPanelRender(); cosRequest(); }
@@ -645,124 +602,6 @@ let fUI = null;
 /* seção de aparência dos anéis (Camadas) ou dos círculos (Projetos): traço, espessura e opacidade da borda, opacidade
    do fundo e a grade de cores. o = {titulo, A (valores), PAD (padrão), K (chaves), rot (rótulos e dicas), box (grade
    de cores), cores (redesenha a grade), limpa (cores de volta ao padrão), dicaPadrao, visivel} */
-function aneisSec(o){
-  const row = (label, title, min, max, val, step, fmt, on) => {
-    const out = h('output', {class:'gfval'}, fmt(val));
-    const inp = h('input', {type:'range', min:String(min), max:String(max), step:String(step), value:String(val), 'aria-label':label, 'aria-valuetext':fmt(val)});
-    inp.addEventListener('input', () => { const v = +inp.value; out.textContent = fmt(v); inp.setAttribute('aria-valuetext', fmt(v)); on(v); });
-    const r = h('label', {class:'tlrow', title:title}, h('span', null, label), inp, out);
-    r._set = v => { inp.value = String(v); out.textContent = fmt(v); inp.setAttribute('aria-valuetext', fmt(v)); };
-    return r;
-  };
-  const A = o.A, salva = (k, v) => prefSet('vault-panel:' + o.K[k], v);
-  const pct = v => Math.round(v * 100) + '%', x2 = v => v.toFixed(2).replace('.', ',');
-  const traco = () => seg('Traço', [{v:'tracejado', l:'Traços'}, {v:'pontilhado', l:'Pontos'}, {v:'continuo', l:'Linha'}, {v:'nenhum', l:'Sem'}], A.traco,
-    v => { A.traco = v; salva('traco', v); cosRequest(); });
-  const rEsp = row(o.rot.esp[0], o.rot.esp[1], 0.5, 4, A.esp, 0.25, x2, v => { A.esp = v; salva('esp', v); cosRequest(); });
-  const rOp = row(o.rot.op[0], o.rot.op[1], 0.1, 1, A.op, 0.05, pct, v => { A.op = v; salva('op', v); cosRequest(); });
-  const rFundo = row(o.rot.fundo[0], o.rot.fundo[1], 0, 0.6, A.fundo, 0.01, pct, v => { A.fundo = v; salva('fundo', v); cosRequest(); });
-  const segBox = h('div', {class:'tlgrid'});
-  segBox.appendChild(traco());
-  const sec = h('section', {class:'gfsec', 'aria-label':o.titulo, hidden: !o.visivel || null}, h('h3', null, o.titulo),
-    segBox, h('div', {class:'tlgrid'}, rEsp, rOp, rFundo), o.box,
-    h('button', {type:'button', class:'btn gfreset', title:o.dicaPadrao,
-      onclick: () => {
-        Object.assign(A, o.PAD);
-        Object.values(o.K).forEach(k => { try { localStorage.removeItem('vault-panel:' + k); } catch (e) {} });
-        o.limpa();
-        segBox.replaceChildren(traco()); rEsp._set(A.esp); rOp._set(A.op); rFundo._set(A.fundo);
-        o.cores(true); cosRequest();
-      }}, ico('rotate-ccw'), 'Padrão'));
-  o.cores(true);
-  return sec;
-}
-function camSec(){
-  gUI.camCores = h('div', {class:'camcores', role:'group', 'aria-label':'Cores de cada camada'});
-  return aneisSec({titulo:'Camadas', A:ANEL, PAD:ANEL_PADRAO, K:ANEL_K, box:gUI.camCores, cores:camCoresRender, visivel: GF.vista === 'camadas',
-    rot:{esp:['Espessura do anel', 'Grossura da borda de cada camada'], op:['Opacidade do anel', 'Quanto a borda aparece sobre o mapa'],
-         fundo:['Fundo das camadas', 'Opacidade do fundo de cada camada (0 % = sem fundo)']},
-    dicaPadrao:'Volta traço, espessura, opacidades e cores das camadas ao padrão',
-    limpa: () => { for (let i = 0; i < 5; i++){ CAM_COR.anel[i] = null; CAM_COR.fundo[i] = null; CAM_COR.off[i] = false; } }});
-}
-function cirSec(){
-  gUI.cirCores = h('div', {class:'camcores', role:'group', 'aria-label':'Cores do círculo de cada projeto'});
-  return aneisSec({titulo:'Círculos', A:CIR, PAD:CIR_PADRAO, K:CIR_K, box:gUI.cirCores, cores:cirCoresRender, visivel: GF.vista === 'projetos',
-    rot:{esp:['Espessura do círculo', 'Grossura da borda do círculo de cada projeto'], op:['Opacidade do círculo', 'Quanto a borda aparece sobre o mapa'],
-         fundo:['Fundo dos círculos', 'Opacidade do fundo de cada círculo (0 % = sem fundo)']},
-    dicaPadrao:'Volta traço, espessura, opacidades e cores dos círculos ao padrão',
-    limpa: () => { for (const k of ['anel', 'fundo', 'off']) for (const p of Object.keys(CIR_COR[k])) delete CIR_COR[k][p]; }});
-}
-/* grade de cores (anéis ou círculos): nome, cor da borda, cor do fundo e olho do fundo; sem escolha, a amostra mostra
-   o padrão (contorno tracejado = automático). itens = [{key, l, anel, fundo}] (anel/fundo = a cor automática) */
-function coresGrade(box, itens, COR, salva, redesenha){
-  box.replaceChildren(h('span'), h('span', {class:'cab'}, 'Borda'), h('span', {class:'cab'}, 'Fundo'), h('span'));
-  for (const it of itens){
-    const k = it.key;
-    const cor = (tipo, auto, nome) => h('input', {type:'color', class:'lgcor' + (COR[tipo][k] ? '' : ' auto') + (tipo === 'fundo' && COR.off[k] ? ' off' : ''),
-      value: COR[tipo][k] || auto, title: COR[tipo][k] ? 'Trocar a cor ' + nome + ' de ' + it.l : 'Cor ' + nome + ' de ' + it.l + ' (padrão) — clique para escolher outra',
-      'aria-label':'Cor ' + nome + ' de ' + it.l,
-      oninput: e => { COR[tipo][k] = e.target.value; e.target.classList.remove('auto'); salva(); cosRequest(); }});
-    const on = !COR.off[k];
-    box.append(h('span', {class:'nm', title:it.l}, it.l), cor('anel', it.anel, 'da borda'), cor('fundo', it.fundo, 'do fundo'),
-      h('button', {type:'button', class:'lgeye', 'aria-pressed':String(on), 'aria-label':'Fundo de ' + it.l,
-        title: on ? 'Esconder o fundo de ' + it.l : 'Mostrar o fundo de ' + it.l,
-        onclick: () => { COR.off[k] = on; salva(); redesenha(true); cosRequest(); }}, ico(on ? 'eye' : 'eye-off')));
-  }
-}
-/* projetos visíveis, do maior para o menor; sem mudança na lista nem pedido (força), a grade fica (um seletor de cor
-   aberto fecharia) */
-function cirCoresRender(forca){
-  if (!gUI || !gUI.cirCores) return;
-  const cnt = new Map();
-  for (const n of gVN) if (n.projeto) cnt.set(n.projeto, (cnt.get(n.projeto) || 0) + 1);
-  const ps = [...cnt.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR')).map(e => e[0]);
-  const sig = ps.join('|');
-  if (!forca && gUI.cirCores._sig === sig) return;
-  gUI.cirCores._sig = sig;
-  coresGrade(gUI.cirCores, ps.map(p => ({key:p, l:pjNome(p), anel:pjCor(p), fundo:pjCor(p)})), CIR_COR, cirCorSave, cirCoresRender);
-}
-/* grade de cores por camada; sem escolha, a amostra mostra o padrão do tema (contorno tracejado = automático) */
-function camCoresRender(){
-  if (!gUI || !gUI.camCores) return;
-  paletaMudou();
-  const P = cosPalette();
-  coresGrade(gUI.camCores, CAMADAS.map((c, k) => ({key:k, l:c.l, anel:P.edgeFlat, fundo:P.cam[k]})), CAM_COR, camCorSave, camCoresRender);
-}
-/* seção "Tela" do painel lateral (como a do Obsidian): aparência e desenho; as forças ficam na caixa do mapa */
-function telaSec(){
-  const row = (label, title, min, max, val, step, fmt, on) => {
-    const out = h('output', {class:'gfval'}, fmt(val));
-    const inp = h('input', {type:'range', min:String(min), max:String(max), step:String(step), value:String(val), 'aria-label':label, 'aria-valuetext':fmt(val)});
-    inp.addEventListener('input', () => { const v = +inp.value; out.textContent = fmt(v); inp.setAttribute('aria-valuetext', fmt(v)); on(v); });
-    return h('label', {class:'tlrow', title:title}, h('span', null, label), inp, out);
-  };
-  const x2 = v => v.toFixed(2).replace('.', ','), pct = v => Math.round(v * 100) + '%';
-  const guarda = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
-  return h('section', {class:'gfsec', 'aria-label':'Tela'}, h('h3', null, 'Tela'),
-    h('div', {class:'tlgrid'},
-    seg('Vista', [{v:'livre', l:'Livre'}, {v:'camadas', l:'Camadas'}, {v:'projetos', l:'Projetos'}], GF.vista,
-      v => {
-        GF.vista = v; guarda('vault-panel:vista', v);
-        if (gUI.camSec) gUI.camSec.hidden = v !== 'camadas';
-        if (gUI.cirSec) gUI.cirSec.hidden = v !== 'projetos';
-        gVistaForcas(); recentrar(); gApply(0.9, true);
-      }),
-    seg('Aparência', [{v:'estrelas', l:'Estrelas'}, {v:'pontos', l:'Pontos'}], GF.apar,
-      v => { GF.apar = v; guarda('vault-panel:aparencia', v); cosRequest(); }),
-    seg('Rótulos', [{v:'nenhum', l:'Sem'}, {v:'foco', l:'No foco'}, {v:'principais', l:'Principais'}], GF.rot,
-      v => { GF.rot = v; guarda('vault-panel:rotulos', v); cosRequest(); }),
-      row('Tamanho dos nós', 'Multiplica o tamanho de cada nó (em Pontos, o tamanho segue o número de ligações, como no Obsidian)',
-        0.3, 4, GF.tam, 0.05, x2, v => { GF.tam = v; guarda('vault-panel:tamanho-nos', v); cosRequest(); }),
-      row('Tamanho dos rótulos', 'Tamanho do texto dos nomes no mapa', 8, 20, GF.rotTam, 1, v => v + ' px',
-        v => { GF.rotTam = v; guarda('vault-panel:rotulos-tam', v); cosRequest(); }),
-      row('Grossura dos links', 'Espessura das ligações no estado normal (as do doc sob o ponteiro ou selecionado não mudam)', 0.2, 5, GF.gross, 0.05, x2,
-        v => { GF.gross = v; guarda('vault-panel:grossura-links', v); cosRequest(); }),
-      row('Luminosidade', 'Brilho das estrelas, dos filamentos e do fundo', 0.2, 2, LUZ, 0.01, pct,
-        v => { setLuz(v); prefSet('vault-panel:luz', Math.round(v * 100)); }),
-      row('Movimento', 'Velocidade do giro, do balanço, da respiração e da cintilação (0 % = parado)', 0, 2, MOV, 0.01, pct,
-        v => { setMov(v); prefSet('vault-panel:mov', Math.round(v * 100)); })),
-    gUI.pinAll = h('button', {type:'button', class:'btn tlpin', hidden:true, onclick: pinTodos}, ico('rotate-ccw'), h('span')));
-}
 /* busca do universo (combobox): até 8 docs mais centrais (PageRank) que casam com todas as palavras */
 function cosBusca(){
   const st = {res: [], k: -1};
@@ -819,7 +658,7 @@ function gRevelar(n){
   requestAnimationFrame(() => requestAnimationFrame(() => cosCenter(n)));
 }
 /* menu de tema (panels/Tema.tsx): ao trocar, redesenha o que pinta pelo tema */
-montarMenuDeTema(() => { temaMudou(); if (G) G.nodes.forEach(n => { n._c = null; }); camCoresRender(); cirCoresRender(true); cosRequest(); });
+montarMenuDeTema(() => { temaMudou(); if (G) G.nodes.forEach(n => { n._c = null; }); cfgRedesenha(); cosRequest(); });
 /* tela cheia (some o menu, a moldura e a lateral; pede também a tela cheia do navegador) e lateral recolhida (guardada) */
 const TELA = {cheia:false, recolhida: (() => { try { return localStorage.getItem('vault-panel:lateral-recolhida') === '1'; } catch (e) { return false; } })()};
 function telaBotoes(){
@@ -1084,7 +923,7 @@ liveRegistrar({
 });
 registrarMotor({
   abaAberta: () => active === 'grafo',
-  aoRecortar: () => { cirCoresRender(); gCountRender(); gLegendRender(); gTableRender(); gIsoRender(); gPinRender(); },
+  aoRecortar: () => { cfgRedesenha(); gCountRender(); gLegendRender(); gTableRender(); gIsoRender(); },
   selecionar: id => gSelect(id), fixar: pinToggle, dica: gHint, alvoDeSoltar: gDropUI, sobreOAlvo: gDropOver, isolar: gIsoPush,
 });
 if (GR) gBuild();
