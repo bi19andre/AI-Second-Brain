@@ -3,7 +3,7 @@ import { h, add, sv } from '../ui/dom';
 import { ico } from '../ui/icons';
 import { warnIcon } from '../ui/status';
 import { hideTip } from '../ui/tooltip';
-import { seg, selectEl, searchEl } from '../ui/controls';
+import { selectEl, searchEl } from '../ui/controls';
 import { br } from '../lib/datas';
 import { nfmt, plural, fold, debounce, fmtPr } from '../lib/texto';
 // Dados e modo ao vivo (etapa 4c): bindings vivos, trocados só pelos setters dos módulos.
@@ -16,18 +16,20 @@ import { conexao as liveConn, ultimoAviso as lastV, ultimoContato as lastMsg, re
 // Grafo (etapa 4d.1–2): configuração, modelo e recorte, forças, fixados.
 import { prefSet } from '../lib/prefs';
 import { GF, GGROUPS, KIND_L } from '../graph/config';
-import { kindL, gRadius, gIsOrphanAdr, gConjIds, gIsoSet } from '../graph/modelo';
+import { kindL, gRadius, gIsOrphanAdr, gConjIds } from '../graph/modelo';
 import '../graph/forcas';
 import { PIN, pinSave } from '../graph/fixados';
 // Painéis em React (etapa 4e): ilhas montadas nos contêineres das abas.
 import { obsHref } from '../lib/obsidian';
-import { ilhaDeNotas, ilhaDeAdrs, ilhaDeLinha, ilhaDeSpecs, ilhaDoNo, ilhaDaLegenda, ilhaDasConfiguracoes } from '../panels/ilhas';
-import { copiarPacote } from '../lib/pacote';
+import { ilhaDeNotas, ilhaDeAdrs, ilhaDeLinha, ilhaDeSpecs, ilhaDoNo, ilhaDaLegenda, ilhaDasConfiguracoes, ilhaDasFerramentas, ilhaDoIsolamento } from '../panels/ilhas';
+import { criarDica, criarAlvo } from '../panels/sobreOMapa';
+import { TELA } from '../ui/tela';
+import '../lib/pacote';
 import { comNome } from '../graph/comunidades';
 import { montarMenuDeTema } from '../panels/Tema';
 import { abrirSpec as abrirSpecNaGaveta, abrirMetodo as abrirMetodoNaGaveta, fecharGaveta, specDaGaveta, liveDaGaveta } from '../panels/Gaveta';
 // Motor do mapa (etapa 4d.3): estado, recorte aplicado, simulação, zoom, arraste e ponteiro.
-import { GTOUCH, RM, G, gSim, gHover, gSel, gVis, gBase, gVN, gVL, gRec, ISO, setHover, setAutoFit, selecionarNo, tamanhoInicial, gBuild, gApply, forcasDaVista, gKick, gPause, gResume, gSize, gZoomBy, iniciarCanvas, registrarMotor } from '../graph/motor';
+import { GTOUCH, RM, G, gSim, gHover, gSel, gVis, gBase, gVN, gVL, gRec, ISO, setHover, setAutoFit, selecionarNo, tamanhoInicial, gBuild, gApply, forcasDaVista, gKick, gPause, gResume, gSize, iniciarCanvas, registrarMotor } from '../graph/motor';
 // Universo 3D e cores dos projetos (etapa 4d.4): o desenho, o laço de quadros, o ponteiro na tela girada e o enquadramento.
 import { PC, PJ_OFF, pcCor, pcSaveSoon, pjSave, pcLimpar, pcPadrao } from '../graph/cores';
 import { definirHostDaPaleta, temaMudou, recentrar, cosCor, cosRequest, cosCenter, cosFit } from '../graph/universo';
@@ -115,7 +117,7 @@ function gVistaForcas(){
   if (!gSim) return;
   forcasDaVista();
 }
-let gUI = null, gHintT = null;   /* painéis do mapa e a dica de toque; o estado do motor está em graph/motor.ts */
+let gUI = null;   /* painéis do mapa; o estado do motor está em graph/motor.ts */
 /* fixar/soltar: o anel dos órfãos fica fora da física, então órfão não fixa */
 function pinToggle(n){
   if (!n || n.orf) return;
@@ -131,10 +133,7 @@ function gIsoRender(){
   if (!gUI || !gUI.iso) return;
   const id = ISO[ISO.length - 1], n = id && G ? G.byId.get(id) : null;
   gUI.iso.hidden = !n;
-  if (!n) return;
-  const q = gIsoSet(G, n, GF.isoProf).size - 1, sx = GF.isoProf > 1 ? ' (até ' + GF.isoProf + ' saltos)' : '';
-  gUI.isoBack.title = ISO.length > 1 ? 'Volta ao isolamento anterior' : 'Volta ao mapa inteiro';
-  gUI.isoTxt.replaceChildren('Só ', h('strong', null, n.lab), ' e ' + nfmt(q) + (q === 1 ? ' relacionado' : ' relacionados') + sx);
+  if (n) gUI.isoRender(n, LIVE, gIsoBack);
 }
 function gIsoPush(id){
   if (ISO[ISO.length - 1] === id) return;
@@ -150,28 +149,6 @@ function gIsoBack(){
   gApply(0.4, true);
   if (ISO.length) gSelect(ISO[ISO.length - 1]);
   setTimeout(cosFit, RM ? 0 : 700);
-}
-/* quadrado do canto: '' = some · 'on' = hover num nó (convite) · 'ativo' = arrastando */
-function gDropUI(st){
-  if (!gUI || !gUI.drop) return;
-  const d = gUI.drop;
-  d.classList.toggle('on', !!st); d.classList.toggle('ativo', st === 'ativo');
-  if (st !== 'ativo') d.classList.remove('alvo');
-  gUI.dropTxt.textContent = st === 'ativo' ? 'Solte aqui para ver só este doc e os relacionados' : 'Arraste o nó até aqui para isolá-lo';
-}
-function gDropOver(src){
-  if (!gUI || !gUI.drop || !src) return false;
-  const p = src.changedTouches ? src.changedTouches[0] : src;
-  if (!p) return false;
-  const r = gUI.drop.getBoundingClientRect();
-  const on = p.clientX >= r.left && p.clientX <= r.right && p.clientY >= r.top && p.clientY <= r.bottom;
-  gUI.drop.classList.toggle('alvo', on);
-  return on;
-}
-/* o universo desenha no próprio laço (cosFrame): desenhar = pedir o próximo quadro */
-function gHint(){
-  gUI.hint.classList.add('show'); clearTimeout(gHintT);
-  gHintT = setTimeout(() => gUI.hint.classList.remove('show'), 1400);
 }
 /* seleção: painel de detalhe + foco no mapa; opt.center = veio de uma lista (centraliza e rola até o mapa) */
 function gSelect(id, opt){
@@ -359,6 +336,10 @@ const ACOES_DAS_CONFIGURACOES = {
   soltarFixados: () => pinTodos(),
   filtros: ACOES_DA_LEGENDA,
 };
+const ACOES_DAS_FERRAMENTAS = {
+  configuracoes: () => gUI.cfgSet(gUI.force.hidden),
+  cfgAberta: () => !!(gUI && gUI.force && !gUI.force.hidden),
+};
 /* caixa Configurações (filtros, tela, camadas, círculos, forças): redesenhar = chamar de novo */
 function cfgRedesenha(){ if (gUI && gUI.cfgRender) gUI.cfgRender(ACOES_DAS_CONFIGURACOES); }
 function legendaLateral(){
@@ -485,57 +466,34 @@ function renderGrafo(){
     gUI.wrap = h('div', {class:'gwrap'});
     gUI.canvas = h('canvas', {role:'img', 'aria-label':'Mapa de força do vault: cada nó é um doc e cada aresta um link. "Ver como tabela" e as listas abaixo trazem os mesmos dados.'});
     gUI.msg = h('div', {class:'gmsg', hidden:true, role:'status'});
-    gUI.hint = h('div', {class:'ghint', 'aria-hidden':'true'}, GTOUCH ? 'Use dois dedos para mover o mapa' : 'Ctrl + rolagem (ou pinça) para dar zoom');
-    gUI.lateral = h('button', {type:'button', class:'btn ic g-lateral', 'aria-controls':'f-lateral', onclick: () => lateralRecolher(!TELA.recolhida)});
-    const tools = h('div', {class:'gtools'}, gUI.lateral, h('span', {class:'gsep', 'aria-hidden':'true'}),
-      h('button', {type:'button', class:'btn ic', title:'Aproximar', 'aria-label':'Aproximar', onclick: () => gZoomBy(1.4)}, ico('plus')),
-      h('button', {type:'button', class:'btn ic', title:'Afastar', 'aria-label':'Afastar', onclick: () => gZoomBy(1 / 1.4)}, ico('minus')),
-      h('button', {type:'button', class:'btn', onclick: cosFit}, ico('scan'), 'Enquadrar'),
-      h('button', {type:'button', class:'btn', title:'Solta as forças de novo', onclick: () => gKick(0.6)}, ico('shuffle'), 'Reorganizar'));
+    gUI.dica = criarDica(GTOUCH);
+    gUI.alvo = criarAlvo();
     const cfgAberto = (() => {
       try { const v = localStorage.getItem('vault-panel:config-aberta'); return v == null ? !matchMedia('(max-width: 760px)').matches : v === '1'; }
       catch (e) { return true; }
     })();
     /* quem abre as configurações é a engrenagem do cabeçalho da lateral (fUI.gear); sobre o mapa fica só a reserva,
        visível com a lateral recolhida ou em tela cheia (CSS .gcfg-reserva) */
-    const cfgBtn = h('button', {type:'button', class:'btn ic gcfg-reserva', 'aria-controls':'g-config', 'aria-expanded':String(cfgAberto),
-      title:'Configurações do grafo: filtros, tela e forças', 'aria-label':'Configurações'}, ico('sliders-horizontal'));
     const gear = fUI && fUI.gear;
     if (gear) gear.setAttribute('aria-expanded', String(cfgAberto));
     const cfgSet = open => {
-      gUI.force.hidden = !open; cfgBtn.setAttribute('aria-expanded', String(open));
+      gUI.force.hidden = !open; gUI.toolsRender(ACOES_DAS_FERRAMENTAS);
       if (gear) gear.setAttribute('aria-expanded', String(open));
       gUI.wrap.classList.toggle('cfg-aberta', open);   // aberta: os botões sobre o grafo saem
       try { localStorage.setItem('vault-panel:config-aberta', open ? '1' : '0'); } catch (e) {}
       if (open) gUI.force.querySelector('.gfhead .btn').focus({preventScroll:true});
-      else (gear && gear.getClientRects().length ? gear : cfgBtn).focus({preventScroll:true});
+      else (gear && gear.getClientRects().length ? gear : gUI.tools.querySelector('.gcfg-reserva')).focus({preventScroll:true});
     };
-    cfgBtn.addEventListener('click', () => cfgSet(gUI.force.hidden));
-    tools.appendChild(cfgBtn);
-    tools.appendChild(gUI.cheia = h('button', {type:'button', class:'btn ic', onclick: () => telaCheia(!TELA.cheia)}));
-    telaBotoes();
     gUI.cfgSet = cfgSet;
     gUI.force = h('div', {class:'gforce', id:'g-config', role:'region', 'aria-label':'Configurações do grafo', hidden: !cfgAberto || null});
+    gUI.tools = h('div', {class:'gtools'});
+    gUI.toolsRender = ilhaDasFerramentas(gUI.tools);
+    gUI.toolsRender(ACOES_DAS_FERRAMENTAS);
     gUI.cfgRender = ilhaDasConfiguracoes(gUI.force);
     cfgRedesenha();
-    gUI.dropTxt = h('span');
-    gUI.drop = h('div', {class:'gdrop', 'aria-hidden':'true'}, ico('focus'), gUI.dropTxt);
-    gUI.isoTxt = h('span');
-    gUI.isoBack = h('button', {type:'button', class:'btn primary', onclick: gIsoBack}, ico('arrow-left'), 'Voltar');
-    gUI.isoProf = seg('Saltos', [1, 2, 3].map(v => ({v, l:String(v)})), GF.isoProf, v => {
-      GF.isoProf = v; prefSet('vault-panel:isolamento-saltos', v);
-      recentrar();
-      gApply(0.4, true); setTimeout(cosFit, RM ? 0 : 700);
-    });
-    gUI.isoProf.title = 'Até quantos saltos do doc entram no recorte (1 = só os ligados direto)';
-    gUI.isoCtx = h('button', {type:'button', class:'btn', title:'Copia o recorte (doc e relacionados até os saltos escolhidos) como pacote de contexto em markdown',
-      hidden: !LIVE, onclick: () => {
-        const b = gUI.isoCtx, out = {set textContent(v){ b.title = v; b.lastChild.textContent = /^Copiado/.test(v) ? 'Copiado' : /^Não/.test(v) ? 'Falhou' : 'Copiando…';
-          clearTimeout(b._t); b._t = setTimeout(() => { b.lastChild.textContent = 'Copiar pacote'; }, 2500); }};
-        copiarPacote(ISO[ISO.length - 1], GF.isoProf, out);
-      }}, h('span', null, 'Copiar pacote'));
-    gUI.iso = h('div', {class:'giso', role:'status', hidden:true}, gUI.isoBack, gUI.isoTxt, gUI.isoProf, gUI.isoCtx);
-    gUI.wrap.append(gUI.canvas, gUI.msg, gUI.hint, tools, gUI.force, gUI.drop, gUI.iso);
+    gUI.iso = h('div', {class:'giso', role:'status', hidden:true});
+    gUI.isoRender = ilhaDoIsolamento(gUI.iso);
+    gUI.wrap.append(gUI.canvas, gUI.msg, gUI.dica.el, gUI.tools, gUI.force, gUI.alvo.el, gUI.iso);
     gUI.wrap.classList.toggle('cfg-aberta', cfgAberto);
     gUI.panel = h('aside', {class:'gpanel', 'aria-label':'Detalhe do nó selecionado'});
     lay.append(gUI.wrap, gUI.panel);
@@ -660,41 +618,6 @@ function gRevelar(n){
 /* menu de tema (panels/Tema.tsx): ao trocar, redesenha o que pinta pelo tema */
 montarMenuDeTema(() => { temaMudou(); if (G) G.nodes.forEach(n => { n._c = null; }); cfgRedesenha(); cosRequest(); });
 /* tela cheia (some o menu, a moldura e a lateral; pede também a tela cheia do navegador) e lateral recolhida (guardada) */
-const TELA = {cheia:false, recolhida: (() => { try { return localStorage.getItem('vault-panel:lateral-recolhida') === '1'; } catch (e) { return false; } })()};
-function telaBotoes(){
-  if (!gUI) return;
-  if (gUI.cheia){
-    const t = TELA.cheia ? 'Sair da tela cheia (Esc)' : 'Tela cheia';
-    gUI.cheia.replaceChildren(ico(TELA.cheia ? 'minimize' : 'maximize'));
-    gUI.cheia.title = t; gUI.cheia.setAttribute('aria-label', t); gUI.cheia.setAttribute('aria-pressed', String(TELA.cheia));
-  }
-  if (gUI.lateral){
-    const t = TELA.recolhida ? 'Mostrar a coluna lateral' : 'Recolher a coluna lateral';
-    gUI.lateral.replaceChildren(ico(TELA.recolhida ? 'panel-left-open' : 'panel-left-close'));
-    gUI.lateral.title = t; gUI.lateral.setAttribute('aria-label', t); gUI.lateral.setAttribute('aria-expanded', String(!TELA.recolhida));
-  }
-}
-function telaCheia(on){
-  TELA.cheia = !!on;
-  document.documentElement.classList.toggle('tela-cheia', TELA.cheia);
-  const de = document.documentElement;
-  if (TELA.cheia && !document.fullscreenElement && de.requestFullscreen) de.requestFullscreen().catch(() => {});
-  if (!TELA.cheia && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-  telaBotoes();
-}
-function lateralRecolher(on){
-  TELA.recolhida = !!on;
-  const f = document.getElementById('foco');
-  if (f) f.classList.toggle('recolhida', TELA.recolhida);
-  try { localStorage.setItem('vault-panel:lateral-recolhida', TELA.recolhida ? '1' : '0'); } catch (e) {}
-  telaBotoes();
-}
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && TELA.cheia) telaCheia(false); });
-document.addEventListener('keydown', e => {   // Esc sai da tela cheia quando o navegador não entrou nela (gaveta aberta tem prioridade)
-  if (e.key !== 'Escape' || !TELA.cheia || document.fullscreenElement || document.documentElement.classList.contains('noscroll')) return;
-  if (e.target.closest && e.target.closest('input, select, textarea')) return;
-  telaCheia(false);
-});
 function renderFoco(){
   if (!fUI){
     const col = h('aside', {class:'fcol', id:'f-lateral', 'aria-label':'Legenda do mapa'});
@@ -924,7 +847,7 @@ liveRegistrar({
 registrarMotor({
   abaAberta: () => active === 'grafo',
   aoRecortar: () => { cfgRedesenha(); gCountRender(); gLegendRender(); gTableRender(); gIsoRender(); },
-  selecionar: id => gSelect(id), fixar: pinToggle, dica: gHint, alvoDeSoltar: gDropUI, sobreOAlvo: gDropOver, isolar: gIsoPush,
+  selecionar: id => gSelect(id), fixar: pinToggle, dica: () => { if (gUI) gUI.dica.mostrar(); }, alvoDeSoltar: st => { if (gUI) gUI.alvo.estado(st); }, sobreOAlvo: src => !!(gUI && gUI.alvo.sobre(src)), isolar: gIsoPush,
 });
 if (GR) gBuild();
 drawChrome();

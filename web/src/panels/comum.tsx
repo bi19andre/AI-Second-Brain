@@ -34,10 +34,10 @@ export function Icone({ nome, rotulo, classe }: { nome: string; rotulo?: string;
 }
 
 /** grupo segmentado (um botão por opção, aria-pressed no escolhido) */
-export function Seg<V extends string | number>({ rotulo, opcoes, valor, aoEscolher }:
-  { rotulo: string; opcoes: Opcao<V>[]; valor: V; aoEscolher: (v: V) => void }) {
+export function Seg<V extends string | number>({ rotulo, opcoes, valor, aoEscolher, dica }:
+  { rotulo: string; opcoes: Opcao<V>[]; valor: V; aoEscolher: (v: V) => void; dica?: string }) {
   return (
-    <div className="fgroup">
+    <div className="fgroup" title={dica}>
       <span className="flabel">{rotulo}</span>
       <div className="seg" role="group" aria-label={rotulo}>
         {opcoes.map(o => (

@@ -32,7 +32,7 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
   dela pelo legado, via `panels/ilhas.tsx`; `comum.tsx` tem a ilha, os controles e o link do Obsidian com o mesmo DOM
   e as mesmas classes dos antigos; `graficos/` tem períodos, barras, calor, linhas e o cartão de gráfico; `raias.ts`/`Raias.tsx`, a raia de status de
   uma spec, da Linha do tempo e da gaveta; as cores editáveis dos status ficam em `ui/coresDeStatus.ts`; `Gaveta.tsx` é a gaveta modal da spec e do
-  Método, com API imperativa para o legado: `abrirSpec`, `abrirMetodo`, `fecharGaveta`; `Tema.tsx`, o menu de tema e textura do pé da lateral; `PainelDoNo.tsx`, o detalhe do nó selecionado no mapa; `Legenda.tsx`, a legenda da lateral e a seção Filtros; `Configuracoes.tsx`, a caixa Configurações sobre o mapa), `web/src/contract/` e
+  Método, com API imperativa para o legado: `abrirSpec`, `abrirMetodo`, `fecharGaveta`; `Tema.tsx`, o menu de tema e textura do pé da lateral; `PainelDoNo.tsx`, o detalhe do nó selecionado no mapa; `Legenda.tsx`, a legenda da lateral e a seção Filtros; `Configuracoes.tsx`, a caixa Configurações sobre o mapa; `Ferramentas.tsx`, os botões sobre o mapa e a barra de isolamento; `sobreOMapa.ts`, a dica e o alvo de soltar), `web/src/contract/` e
   `web/src/legacy/panel.js` (o JS antigo, que importa os módulos já
   tipados e encolhe a cada etapa). O motor do grafo (simulação, layouts, canvas, interação) fica em TS puro, fora do React.
 - **O build gera UM HTML** (`server/secondbrain/static/panel.html`, com JS, CSS, fonte e ícone embutidos) e **ele fica no git**: quem
@@ -43,7 +43,7 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
 | 1 | HTML/CSS/JS saem do `.py` para `web/`, sem mudar comportamento | feita (04/12/2026) |
 | 2 | back quebrado no pacote `server/secondbrain/` | feita (04/12/2026) |
 | 3 | tipos do contrato (zod) + fixture gerada pelo Python a partir de um vault sintético | feita (04/12/2026) |
-| 4 | JS → TS/TSX por área: 4a d3 por import (sem CDN) · 4b utilitários (`lib/`, `ui/`) · 4c dados e modo ao vivo · 4d motor do grafo · 4e painéis em TSX | 4a–4d e 4e.1–4e.9 (Anotações, ADRs, Linha do tempo, página Specs, gavetas, menu de tema, painel do nó, legenda e filtros, caixa Configurações) feitas (04/12/2026); ferramentas do mapa, busca e tabelas a seguir |
+| 4 | JS → TS/TSX por área: 4a d3 por import (sem CDN) · 4b utilitários (`lib/`, `ui/`) · 4c dados e modo ao vivo · 4d motor do grafo · 4e painéis em TSX | 4a–4d e 4e.1–4e.9 (Anotações, ADRs, Linha do tempo, página Specs, gavetas, menu de tema, painel do nó, legenda e filtros, caixa Configurações, ferramentas e isolamento) feitas (04/12/2026); busca, tabelas e cabeçalho a seguir |
 | 5 | tokens do design system bi19 | — |
 
 ## Comandos
