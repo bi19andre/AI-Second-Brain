@@ -1,7 +1,8 @@
 // Motor do mapa: guarda o modelo da tela e o recorte aplicado, roda a simulação (d3-force) e trata zoom, arraste e
 // ponteiro no canvas. Estado em binding vivo de ES (quem importa lê o valor atual); o que o universo e os painéis
-// ainda trocam passa pelos setters. Desenhar, achar o nó sob o ponteiro, enquadrar e o giro são do universo 3D;
-// soltar para isolar, dica, seleção e fixar são da tela: entram pelos ganchos (registrarMotor).
+// ainda trocam passa pelos setters. Desenhar, achar o nó sob o ponteiro, enquadrar e o giro são do universo 3D
+// (universo.ts, que se registra ao ser importado: registrarUniverso); soltar para isolar, dica, seleção e fixar são
+// da tela (registrarMotor).
 import { drag, type D3DragEvent } from 'd3-drag'
 import { forceLink, forceManyBody, forceSimulation, forceX, forceY, type ForceLink, type ForceManyBody, type ForceX, type ForceY, type Simulation } from 'd3-force'
 import { forceRadial } from 'd3-force'
@@ -12,6 +13,7 @@ import { GR } from '../data/grafo'
 import { fmtPr, nfmt } from '../lib/texto'
 import { hideTip, leaveTip, showTip, tipEDe } from '../ui/tooltip'
 import { GF, REP_K, gEmCamadas, gEmProjetos, gPlano } from './config'
+import { PJ_OFF, projetosDoModelo } from './cores'
 import { PIN, pinAplicar, pinSave } from './fixados'
 import { gCentroStr, gForcaCirculos, gForcaProjetos, gParedeCamadas, linkStr } from './forcas'
 import { gCamadasCalc, gCirculosCalc, gCompute, kindL, montarModelo, type Anel, type Circulo, type LigacaoG, type Modelo, type NoG } from './modelo'
@@ -23,19 +25,22 @@ export const RM = matchMedia('(prefers-reduced-motion: reduce)').matches
 export type Simulacao = Simulation<NoG, LigacaoG>
 type Ponteiro = MouseEvent | TouchEvent | PointerEvent
 
-export interface GanchosDoMotor {
-  /** pede o próximo quadro do universo */
+export interface GanchosDoUniverso {
+  /** pede o próximo quadro */
   desenhar(): void
-  /** nó sob o ponteiro (no universo, na tela girada) */
+  /** nó sob o ponteiro (na tela girada) */
   escolher(ev: Ponteiro): NoG | null
   /** enquadra o recorte */
   enquadrar(): void
-  /** giro atual do universo (rad): o arraste volta ao plano da física desfazendo-o */
+  /** giro atual (rad): o arraste volta ao plano da física desfazendo-o */
   giro(): number
+  /** modelo novo montado (profundidade de cada doc) */
+  aoMontar(): void
+}
+
+export interface GanchosDoMotor {
   /** a aba do mapa está à vista (fora dela a simulação só acumula o "aquecimento") */
   abaAberta(): boolean
-  /** modelo novo montado (profundidade e cores padrão do universo) */
-  aoMontar(): void
   /** recorte aplicado: redesenhar painéis (contagem, legenda, tabela, isolamento, fixados, cores dos círculos) */
   aoRecortar(): void
   selecionar(id: string | null): void
@@ -50,7 +55,11 @@ export interface GanchosDoMotor {
 }
 
 let ganchos: GanchosDoMotor
+let universo: GanchosDoUniverso
 export function registrarMotor(g: GanchosDoMotor): void { ganchos = g }
+export function registrarUniverso(u: GanchosDoUniverso): void { universo = u }
+/** a aba do mapa está à vista (o universo só anima com ela aberta) */
+export function abaDoMapaAberta(): boolean { return !!ganchos && ganchos.abaAberta() }
 
 export let G: Modelo | null = null
 export let gSim: Simulacao | null = null
@@ -95,7 +104,8 @@ export function tamanhoInicial(w: number, h: number): void {
 export function gBuild(): void {
   if (!GR) { G = null; return }
   G = montarModelo(GR as Parameters<typeof montarModelo>[0], G ? G.byId : null)
-  ganchos.aoMontar()
+  projetosDoModelo(G)   // projetos podem ter mudado: refaz as cores padrão
+  universo.aoMontar()
   gHover = null
   if (gSel && !G.byId.has(gSel)) gSel = null
   pinAplicar(G)
@@ -105,7 +115,7 @@ export function gBuild(): void {
    (fica só o anel) — senão o resultado do filtro some sob o foco antigo */
 export function gApply(alpha: number, fit?: boolean): void {
   if (!G || !GR) return
-  const r = gCompute(G, GR.metricas, ISO, ocultos()); gVis = r.vis; gBase = r.base; gRec = r.recorte && GF.viz
+  const r = gCompute(G, GR.metricas, ISO, PJ_OFF); gVis = r.vis; gBase = r.base; gRec = r.recorte && GF.viz
   gVN = G.nodes.filter(n => gVis[n.i])
   gVL = G.links.filter(l => gVis[l.source.i] && gVis[l.target.i] && (GF.cit || l.ex))   // citação só com o interruptor
   /* sem ligação VISÍVEL = órfão → anel em volta do núcleo (como no Obsidian), fora da física; nas vistas planas não
@@ -124,12 +134,8 @@ export function gApply(alpha: number, fit?: boolean): void {
     gKick(alpha)
   }
   ganchos.aoRecortar()
-  ganchos.desenhar()
+  universo.desenhar()
 }
-
-/** projetos desligados na legenda do universo (o universo os guarda; até a 4d.4, a tela informa) */
-let ocultos: () => Set<string> = () => new Set()
-export function fonteDosOcultos(f: () => Set<string>): void { ocultos = f }
 
 /** liga as forças da vista atual (o centro do Obsidian sai nas vistas planas: a força radial ou o círculo segura) */
 export function forcasDaVista(): void {
@@ -157,7 +163,7 @@ export function gResume(): void {
   if (!wrap) return
   gSize()
   if (gSim && gRun > 0) { gSim.alpha(Math.max(gSim.alpha(), gRun)).restart(); gRun = 0 }
-  ganchos.desenhar()
+  universo.desenhar()
 }
 export function hideGHover(): void { if (gHover) gHover = null; if (tipEDe(gCv)) hideTip() }
 
@@ -205,7 +211,7 @@ function gDragMove(ev: Arraste): void {
   const m = pointer(ev.sourceEvent, gCv)
   let dx = (m[0] - d.last[0]) / gTf!.k, dy = (m[1] - d.last[1]) / gTf!.k
   d.last = m
-  const th = ganchos.giro() || 0, c = Math.cos(th), s = Math.sin(th), f = (d.n.sf as number) || 1
+  const th = universo.giro() || 0, c = Math.cos(th), s = Math.sin(th), f = d.n.sf || 1
   const wx = (dx * c + dy * s) / f, wy = (-dx * s + dy * c) / f
   dx = wx; dy = wy
   if (!d.n.orf) {
@@ -213,7 +219,7 @@ function gDragMove(ev: Arraste): void {
     for (const o of d.viz) { o.x! += dx; o.y! += dy }
   }
   ganchos.sobreOAlvo(ev.sourceEvent)
-  ganchos.desenhar()
+  universo.desenhar()
 }
 function gDragEnd(ev: Arraste): void {
   const d = gDrag
@@ -238,8 +244,8 @@ export function iniciarCanvas(canvas: HTMLCanvasElement, area: HTMLElement): voi
     .force('x', forceX<NoG>(0).strength(gCentroStr())).force('y', forceY<NoG>(0).strength(gCentroStr()))
     .force('projetos', gForcaProjetos())
     .velocityDecay(0.55).alphaDecay(0.028)
-    .on('tick', () => ganchos.desenhar())
-    .on('end', () => { if (gAutoFit) { gAutoFit = false; ganchos.enquadrar() } })
+    .on('tick', () => universo.desenhar())
+    .on('end', () => { if (gAutoFit) { gAutoFit = false; universo.enquadrar() } })
   forcasDaVista()
   gSim.stop()
   const cv = gCv
@@ -247,11 +253,11 @@ export function iniciarCanvas(canvas: HTMLCanvasElement, area: HTMLElement): voi
     /* rolagem dá zoom no mapa. No toque (GTOUCH), um dedo é da página — o gesto do mapa só começa com dois dedos */
     .filter((ev: Ponteiro & { type: string; button?: number }) => ev.type === 'wheel' ? true
       : ev.type.slice(0, 5) === 'touch' ? (!GTOUCH || (ev as TouchEvent).touches.length >= 2)
-      : (!ev.button && !ganchos.escolher(ev)))
-    .on('zoom', (ev: D3ZoomEvent<HTMLCanvasElement, unknown>) => { gTf = ev.transform; if (ev.sourceEvent) gAutoFit = false; ganchos.desenhar() })
+      : (!ev.button && !universo.escolher(ev)))
+    .on('zoom', (ev: D3ZoomEvent<HTMLCanvasElement, unknown>) => { gTf = ev.transform; if (ev.sourceEvent) gAutoFit = false; universo.desenhar() })
   const arraste = drag<HTMLCanvasElement, unknown, NoG>().container(cv)      /* o giro do universo para enquanto arrasta */
     .filter((ev: Ponteiro & { type: string; button?: number; ctrlKey?: boolean }) => ev.type.slice(0, 5) === 'touch' ? !GTOUCH : (!ev.ctrlKey && !ev.button))
-    .subject((ev: { sourceEvent?: Ponteiro } & Ponteiro) => ganchos.escolher(ev.sourceEvent || ev) as NoG)
+    .subject((ev: { sourceEvent?: Ponteiro } & Ponteiro) => universo.escolher(ev.sourceEvent || ev) as NoG)
     .on('start', gDragStart).on('drag', gDragMove).on('end', gDragEnd)
   select(cv).call(arraste).call(gZoom).on('dblclick.zoom', null)
   /* o d3-drag grava touch-action:none inline; no toque a página precisa receber o gesto de um dedo */
@@ -259,17 +265,17 @@ export function iniciarCanvas(canvas: HTMLCanvasElement, area: HTMLElement): voi
   select(cv).call(gZoom.transform, gTf!)
   cv.addEventListener('pointermove', ev => {
     if (cv.classList.contains('drag')) return
-    const n = ganchos.escolher(ev)
-    if (n !== gHover) { gHover = n; cv.classList.toggle('hit', !!n); ganchos.alvoDeSoltar(n && !GTOUCH ? 'on' : ''); ganchos.desenhar() }
+    const n = universo.escolher(ev)
+    if (n !== gHover) { gHover = n; cv.classList.toggle('hit', !!n); ganchos.alvoDeSoltar(n && !GTOUCH ? 'on' : ''); universo.desenhar() }
     if (n) gTipFor(ev, n); else if (tipEDe(cv)) hideTip()
   })
   cv.addEventListener('pointerleave', ev => {
     if (gDrag) return
-    if (gHover) { gHover = null; cv.classList.remove('hit'); ganchos.alvoDeSoltar(''); ganchos.desenhar() }
+    if (gHover) { gHover = null; cv.classList.remove('hit'); ganchos.alvoDeSoltar(''); universo.desenhar() }
     leaveTip(ev)
   })
-  cv.addEventListener('click', ev => { const n = ganchos.escolher(ev); ganchos.selecionar(n ? n.id : null) })
-  cv.addEventListener('dblclick', ev => { const n = ganchos.escolher(ev); if (n) ganchos.fixar(n) })   // duplo clique fixa/solta
+  cv.addEventListener('click', ev => { const n = universo.escolher(ev); ganchos.selecionar(n ? n.id : null) })
+  cv.addEventListener('dblclick', ev => { const n = universo.escolher(ev); if (n) ganchos.fixar(n) })   // duplo clique fixa/solta
   if (GTOUCH) cv.addEventListener('touchmove', ev => { if (ev.touches.length === 1) ganchos.dica() }, { passive: true })
-  if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (ganchos.abaAberta()) { gSize(); ganchos.desenhar() } }).observe(area)
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => { if (ganchos.abaAberta()) { gSize(); universo.desenhar() } }).observe(area)
 }

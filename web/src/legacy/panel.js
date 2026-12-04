@@ -24,15 +24,14 @@ import { PIN, pinSave, pinAplicar, pinConta } from '../graph/fixados';
 // Motor do mapa (etapa 4d.3): estado, recorte aplicado, simulação, zoom, arraste e ponteiro.
 import { GTOUCH, RM, G, gSim, gZoom, gCv, gCtx, gW, gH, gDpr, gTf, gHover, gSel, gAutoFit, gVis, gBase, gVN, gVL, gSelDim, gRec,
   gDrag, ISO, CAM, PJC, setHover, setAutoFit, selecionarNo, tamanhoInicial, gBuild, gApply, forcasDaVista, gKick, gPause,
-  gResume, hideGHover, gSize, gTipFor, gZoomBy, iniciarCanvas, registrarMotor, fonteDosOcultos } from '../graph/motor';
+  gResume, hideGHover, gSize, gTipFor, gZoomBy, iniciarCanvas, registrarMotor } from '../graph/motor';
+// Universo 3D e cores dos projetos (etapa 4d.4): o desenho, o laço de quadros, o ponteiro na tela girada e o enquadramento.
+import { PC, PJ_OFF, PC_PALETA, PC_NEUTRO, pcCor, pcSaveSoon, pjSave, pcLimpar, pjNome, pjLista, pcPadrao, pjCor, comCor } from '../graph/cores';
+import { LUZ, MOV, setLuz, setMov, definirHostDaPaleta, paletaMudou, temaMudou, recentrar, temaPlano, cosRgb, cosTint, cosPalette,
+  cosVis, cosCorBase, cosCor, cosRequest, cosPick, cosCenter, cosFit } from '../graph/universo';
 (function(){
 'use strict';
-/* a aba Grafo é o universo (o vault inteiro do Obsidian, em 3D) + a coluna das specs abertas — o que era a página
-   única "/" antes de o painel completo virar a página só ("/", "/foco" e "/completo" servem a mesma). FOCO segue
-   como constante porque o motor do grafo pergunta por ela */
-const FOCO = true;
 const PANEL = document.getElementById('panel');     // quem rola é o painel (moldura do bi19), não a janela
-const HAS_D3 = typeof window.d3 !== 'undefined';
 
 /* ── "Abrir no Obsidian": obsidian://open?path=<caminho absoluto como o Obsidian o vê> (o servidor manda a base:
    Windows, Linux e Mac o próprio caminho; WSL o caminho do Windows) ── */
@@ -55,11 +54,6 @@ function obsLink(rel, what, withText){
 /* nota de sessão já consolidada saiu do inbox: o arquivo não existe mais no vault */
 function notaRel(n){ return n.tipo === 'sessao' && n.consolidada ? null : n.arquivo; }
 
-
-function noD3(ctx){
-  return h('p', {class:'empty'}, 'Gráfico indisponível: a biblioteca d3 (cdnjs) não carregou. ' +
-    (ctx || 'Use "Ver como tabela" e a lista abaixo.'));
-}
 
 /* ════════════════ aba 1 — andamento das specs ════════════════ */
 const S = {q:'', st:'', arq:false};
@@ -484,7 +478,6 @@ function drawLaneSegs(svg, s, x, y, hgt, segs){
 function laneChart(host, s){
   hideTip();
   host.replaceChildren();
-  if (!HAS_D3){ host.appendChild(noD3('A sequência de status logo abaixo continua válida.')); return; }
   const L = laneSegs(s);
   const W = Math.max(260, host.clientWidth), H = 50;
   const x = d3.scaleUtc().domain([pd(L.ini), pd(L.endX)]).range([1, W - 1]);
@@ -511,7 +504,6 @@ function burnup(host, s){
   const base = s.criterios.base === 'secoes' ? BURN_BASE : 'arquivo';
   const pts = critSeries(s, base);
   if (!pts.some(p => p.t > 0)){ host.appendChild(h('p', {class:'empty'}, 'Esta spec não tem caixas de critério ("- [ ]" / "- [x]") em nenhuma versão do histórico.')); return; }
-  if (!HAS_D3){ host.appendChild(noD3('Os números de critérios acima continuam válidos.')); return; }
   host.appendChild(h('div', {class:'legend'},
     h('span', null, h('span', {class:'lkey', style:'background:var(--accent)'}), 'Feitos'),
     h('span', null, h('span', {class:'lkey', style:'background:var(--muted)'}), 'Total'),
@@ -658,7 +650,6 @@ function drawTimeline(){
   tt.appendChild(ttb);
   tlTable.replaceChildren(h('div', {class:'scroll-x'}, tt));
   if (!list.length){ tlHost.appendChild(h('p', {class:'empty'}, 'Nenhuma spec com esses filtros.')); return; }
-  if (!HAS_D3){ tlHost.appendChild(noD3('A tabela ("Ver como tabela") continua válida.')); return; }
   // no celular o título vai acima da raia (raia com a largura toda) em vez de uma coluna estreita
   const W = tlHost.clientWidth, narrow = W < 640;
   const lblW = narrow ? 0 : 260, laneW = narrow ? Math.max(120, W) : Math.max(120, W - lblW - 6);
@@ -745,7 +736,6 @@ function barPath(x, y, w, hh, r){
 function stackedChart(host, buckets, series, grao, aria){
   hideTip();
   host.replaceChildren();
-  if (!HAS_D3){ host.appendChild(noD3()); return; }
   const W = Math.max(280, host.clientWidth), H = 250, m = {t:22, r:8, b:28, l:36};
   const x = d3.scaleBand().domain(buckets.map(b => b.key)).range([m.l, W - m.r]).paddingInner(buckets.length > 60 ? 0.2 : 0.3).paddingOuter(0.1);
   const bw = Math.max(1, Math.min(24, x.bandwidth())), off = (x.bandwidth() - bw) / 2;
@@ -835,7 +825,6 @@ function heatChart(host, items, series, keyOf, ini){
 function lineChart(host, buckets, series, grao, acum){
   hideTip();
   host.replaceChildren();
-  if (!HAS_D3){ host.appendChild(noD3()); return; }
   const used = series.filter(se => buckets.some(b => b.values[se.k]));
   const val = {};
   used.forEach(se => { let c = 0; val[se.k] = buckets.map(b => { const v = b.values[se.k] || 0; c += v; return acum ? c : v; }); });
@@ -1124,8 +1113,6 @@ function drawNotas(){
    contorno vazio (forma, não só cor). */
 /* a aba Grafo mostra o UNIVERSO (vault inteiro, todos os projetos); sem ele, o grafo do projeto principal: data/grafo.ts */
 /* universo (página única): luminosidade 20–200 % e movimento 0–200 % (0 = parado) */
-let LUZ = prefGet('vault-panel:luz', 100, 20, 200) / 100;
-let MOV = prefGet('vault-panel:mov', 100, 0, 200) / 100;
 /* liga/desliga a força das camadas na simulação (o centro do Obsidian sai: a força radial já segura o disco) */
 function gVistaForcas(){
   if (!gSim) return;
@@ -1138,11 +1125,11 @@ function pinToggle(n){
   if (!n || n.orf) return;
   if (PIN.has(n.id)){ PIN.delete(n.id); n.fx = null; n.fy = null; }
   else { PIN.set(n.id, [n.x, n.y]); n.fx = n.x; n.fy = n.y; }
-  pinSave(); gPinRender(); gPanelRender(); gKick(0.08); gDraw();
+  pinSave(); gPinRender(); gPanelRender(); gKick(0.08); cosRequest();
 }
 function pinTodos(){
   for (const id of PIN.keys()){ const n = G && G.byId.get(id); if (n){ n.fx = null; n.fy = null; } }
-  PIN.clear(); pinSave(); gPinRender(); gPanelRender(); gKick(0.2); gDraw();
+  PIN.clear(); pinSave(); gPinRender(); gPanelRender(); gKick(0.2); cosRequest();
 }
 function gPinRender(){
   if (!gUI || !gUI.pinAll) return;
@@ -1178,17 +1165,17 @@ function gIsoRender(){
 function gIsoPush(id){
   if (ISO[ISO.length - 1] === id) return;
   ISO.push(id);
-  if (FOCO) COS.n = 0;     // recalcula o centro do universo já no próximo quadro
+  recentrar();     // recalcula o centro do universo já no próximo quadro
   gApply(0.5, true); gSelect(id);
-  setTimeout(gFit, RM ? 0 : 700);   // enquadra cedo; o fim da simulação enquadra de novo
+  setTimeout(cosFit, RM ? 0 : 700);   // enquadra cedo; o fim da simulação enquadra de novo
 }
 function gIsoBack(){
   if (!ISO.length) return;
   ISO.pop();
-  if (FOCO) COS.n = 0;
+  recentrar();
   gApply(0.4, true);
   if (ISO.length) gSelect(ISO[ISO.length - 1]);
-  setTimeout(gFit, RM ? 0 : 700);
+  setTimeout(cosFit, RM ? 0 : 700);
 }
 /* quadrado do canto: '' = some · 'on' = hover num nó (convite) · 'ativo' = arrastando */
 function gDropUI(st){
@@ -1208,24 +1195,20 @@ function gDropOver(src){
   return on;
 }
 /* o universo desenha no próprio laço (cosFrame): desenhar = pedir o próximo quadro */
-function gDraw(){ cosRequest(); }
-function gPick(ev){ return cosPick(ev); }
 function gHint(){
   gUI.hint.classList.add('show'); clearTimeout(gHintT);
   gHintT = setTimeout(() => gUI.hint.classList.remove('show'), 1400);
 }
-function gFit(){ cosFit(); }
-function gCenter(n){ cosCenter(n); }
 /* seleção: painel de detalhe + foco no mapa; opt.center = veio de uma lista (centraliza e rola até o mapa) */
 function gSelect(id, opt){
   selecionarNo(id);
   gPanelRender();
   if (opt && opt.center && gSel){
     const n = G.byId.get(gSel);
-    if (gVis[n.i]) gCenter(n);
+    if (gVis[n.i]) cosCenter(n);
     if (opt.scroll && gUI) gUI.card.scrollIntoView({block:'start', behavior: RM ? 'auto' : 'smooth'});
   }
-  gDraw();
+  cosRequest();
 }
 function gShowNode(id){ gSelect(id, {center:true, scroll:true}); }
 function gClearFilters(){
@@ -1249,7 +1232,7 @@ function gPanelRender(){
   const host = gUI.panel, keep = host.scrollTop;
   host.replaceChildren();
   const n = gSel && G ? G.byId.get(gSel) : null;
-  if (FOCO) host.hidden = !n;
+  host.hidden = !n;
   if (!n){
     host.appendChild(h('h3', null, 'Detalhe'));
     host.appendChild(h('p', {class:'empty'}, 'Clique num nó do mapa, ou num doc das listas, para ver caminho, grau e vizinhos.'));
@@ -1282,7 +1265,7 @@ function gPanelRender(){
   const slug = nodeSpecSlug(n);
   const acts = h('div', {class:'acts'}, obsLink(n.id, n.lab, true),
     slug && SPEC.has(slug) ? h('button', {type:'button', class:'btn', onclick: e => openSpec(slug, e.currentTarget)}, 'Ver andamento da spec') : null,
-    gVis[n.i] ? h('button', {type:'button', class:'btn', onclick: () => gCenter(n)}, 'Centralizar') : null,
+    gVis[n.i] ? h('button', {type:'button', class:'btn', onclick: () => cosCenter(n)}, 'Centralizar') : null,
     gVis[n.i] && !n.orf ? h('button', {type:'button', class:'btn', 'aria-pressed':String(PIN.has(n.id)),
       title: PIN.has(n.id) ? 'Devolve o nó à física' : 'Prende o nó onde está (também por duplo clique)', onclick: () => pinToggle(n)},
       PIN.has(n.id) ? 'Soltar posição' : 'Fixar posição') : null);
@@ -1545,11 +1528,11 @@ function cosLegend(){
 }
 function gLegendRender(){
   if (!gUI || !gUI.legend) return;
-  if (FOCO && GR && GR.universo){ cosLegend(); return; }
+  if (GR && GR.universo){ cosLegend(); return; }
   const cnt = {}; G.nodes.forEach(n => { cnt[n.grp] = (cnt[n.grp] || 0) + 1; });
   gUI.legend.replaceChildren(...GGROUPS.map(g => h('span', {title: g.d || null}, h('span', {class:'sw round', style:'background:' + g.c}), g.l, ' ', h('b', null, nfmt(cnt[g.k] || 0)))),
     h('span', null, h('span', {class:'sw round ringk'}), 'em construção'),
-    h('span', null, h('span', {class:'sw round hollowk'}), FOCO ? 'arquivado (estrela apagada)' : 'arquivado (contorno vazio)'));
+    h('span', null, h('span', {class:'sw round hollowk'}), 'arquivado (estrela apagada)'));
   if (gRec) gUI.legend.appendChild(h('span', null, h('span', {class:'sw round', style:'background:var(--c-outros);opacity:.35'}), 'esmaecido = vizinho do recorte'));
 }
 function gStateRender(){
@@ -1640,7 +1623,7 @@ function renderGrafo(){
     const chk = (label, key, fn) => { const i = h('input', {type:'checkbox', onchange: e => { GF[key] = e.target.checked; fn(); }}); i.checked = GF[key]; return [h('label', {class:'chk'}, i, label), i]; };
     const [l1] = chk('Incluir vizinhos do recorte', 'viz', () => gApply(0.3, true));
     const [l2, i2] = chk('Incluir ADRs órfãos', 'orfaos', () => gApply(0.3, true));
-    const [l3] = chk('Tamanho por PageRank', 'pr', () => { G.nodes.forEach(n => { n.r = gRadius(n, G); }); gTitleRender(); gKick(0.15); gDraw(); });
+    const [l3] = chk('Tamanho por PageRank', 'pr', () => { G.nodes.forEach(n => { n.r = gRadius(n, G); }); gTitleRender(); gKick(0.15); cosRequest(); });
     gUI.orfBox = i2;
     filt.append(l1, l2, l3);
     gUI.count = h('span', {class:'count', 'aria-live':'polite'});
@@ -1662,7 +1645,7 @@ function renderGrafo(){
     const tools = h('div', {class:'gtools'}, gUI.lateral, h('span', {class:'gsep', 'aria-hidden':'true'}),
       h('button', {type:'button', class:'btn ic', title:'Aproximar', 'aria-label':'Aproximar', onclick: () => gZoomBy(1.4)}, ico('plus')),
       h('button', {type:'button', class:'btn ic', title:'Afastar', 'aria-label':'Afastar', onclick: () => gZoomBy(1 / 1.4)}, ico('minus')),
-      h('button', {type:'button', class:'btn', onclick: gFit}, ico('scan'), 'Enquadrar'),
+      h('button', {type:'button', class:'btn', onclick: cosFit}, ico('scan'), 'Enquadrar'),
       h('button', {type:'button', class:'btn', title:'Solta as forças de novo', onclick: () => gKick(0.6)}, ico('shuffle'), 'Reorganizar'));
     const slRow = (label, title, min, max, val, onchange, step, fmt) => {
       fmt = fmt || (v => v + '%');
@@ -1681,7 +1664,7 @@ function renderGrafo(){
       gSim.force('link').distance(GF.ld).strength(linkStr);
       gSim.force('charge').strength(-GF.rep * REP_K);
       gSim.force('x').strength(gCentroStr()); gSim.force('y').strength(gCentroStr());
-      if (FOCO){ COS.n = 0; cosRequest(); }
+      recentrar(); cosRequest();
       gKick(0.5);           // sem gAutoFit: o reenquadramento devolvia o grafo ao mesmo tamanho e a mudança sumia
     }, 120);
     const fisSave = (k, v) => { try { localStorage.setItem(FIS_K[k], String(v)); } catch (e) {} };
@@ -1740,8 +1723,8 @@ function renderGrafo(){
     gUI.isoBack = h('button', {type:'button', class:'btn primary', onclick: gIsoBack}, ico('arrow-left'), 'Voltar');
     gUI.isoProf = seg('Saltos', [1, 2, 3].map(v => ({v, l:String(v)})), GF.isoProf, v => {
       GF.isoProf = v; prefSet('vault-panel:isolamento-saltos', v);
-      if (FOCO) COS.n = 0;
-      gApply(0.4, true); setTimeout(gFit, RM ? 0 : 700);
+      recentrar();
+      gApply(0.4, true); setTimeout(cosFit, RM ? 0 : 700);
     });
     gUI.isoProf.title = 'Até quantos saltos do doc entram no recorte (1 = só os ligados direto)';
     gUI.isoCtx = h('button', {type:'button', class:'btn', title:'Copia o recorte (doc e relacionados até os saltos escolhidos) como pacote de contexto em markdown',
@@ -1753,7 +1736,6 @@ function renderGrafo(){
     gUI.iso = h('div', {class:'giso', role:'status', hidden:true}, gUI.isoBack, gUI.isoTxt, gUI.isoProf, gUI.isoCtx);
     gUI.wrap.append(gUI.canvas, gUI.msg, gUI.hint, tools, gUI.force, gUI.drop, gUI.iso);
     gUI.wrap.classList.toggle('cfg-aberta', cfgAberto);
-    if (!HAS_D3) gUI.wrap.replaceChildren(noD3('As métricas, a tabela e as listas continuam válidas.'));
     gUI.panel = h('aside', {class:'gpanel', 'aria-label':'Detalhe do nó selecionado'});
     lay.append(gUI.wrap, gUI.panel);
     card.appendChild(lay);
@@ -1796,42 +1778,13 @@ function applyGraph(ng){
    Padrão: os 8 maiores projetos na ordem categórica validada (≥ 3:1 no céu, separação para daltonismo); do 9º em diante,
    cinza neutro até alguém escolher — não há 9ª cor distinguível. A cor segue o projeto, nunca a posição na lista: ocultar
    um não repinta os outros. Cores escolhidas e projetos ocultos ficam salvos neste navegador (localStorage). */
-const PC_KEY = 'vault-panel:cores-dos-projetos', PJ_KEY = 'vault-panel:projetos-ocultos';
-const PC_PALETA = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767'];
-const PC_NEUTRO = '#b9ad9f';
-let PC = pcLoad(), pcPadraoCache = null, pcSaveT = null;
-let PJ_OFF = new Set(pjLoad());
-try { ['vault-panel:grupos-de-cor', 'vault-panel:grupos-ocultos', 'vault-panel:cor'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
-function pcCor(c){ return /^#[0-9a-f]{6}$/i.test(c || '') ? c.toLowerCase() : null; }
-function pcLoad(){
-  try {
-    const o = JSON.parse(localStorage.getItem(PC_KEY) || '{}'), r = {};
-    if (o && typeof o === 'object') for (const k in o){ const c = pcCor(o[k]); if (c) r[String(k)] = c; }
-    return r;
-  } catch (e) { return {}; }
-}
-function pcSaveSoon(){ clearTimeout(pcSaveT); pcSaveT = setTimeout(() => { try { localStorage.setItem(PC_KEY, JSON.stringify(PC)); } catch (e) {} }, 300); }
-function pjLoad(){ try { const a = JSON.parse(localStorage.getItem(PJ_KEY) || '[]'); return Array.isArray(a) ? a.map(String) : []; } catch (e) { return []; } }
-function pjSave(){ try { localStorage.setItem(PJ_KEY, JSON.stringify([...PJ_OFF])); } catch (e) {} }
-function pjNome(p){ return p === '(raiz)' ? 'raiz do vault' : p === 'memoria-agente' ? 'memória do agente' : p; }
-function pjLista(){
-  const c = new Map();
-  if (G) G.nodes.forEach(n => { if (n.projeto) c.set(n.projeto, (c.get(n.projeto) || 0) + (n.tipo === 'anexo' ? 1e-6 : 1)); });
-  return [...c.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR')).map(([p, n]) => ({p, n: Math.round(n)}));
-}
+/* cores dos projetos e projetos desligados: graph/cores.ts; o desenho: graph/universo.ts. Aqui, o que mexe na tela */
 function pjToggle(p, on){ if (on) PJ_OFF.delete(p); else PJ_OFF.add(p); pjSave(); gApply(0.3, true); }
 function pjTodos(){ PJ_OFF.clear(); pjSave(); gApply(0.3, true); }
-function pcPadrao(p){
-  if (!pcPadraoCache){ pcPadraoCache = new Map(); pjLista().forEach((x, k) => pcPadraoCache.set(x.p, PC_PALETA[k] || PC_NEUTRO)); }
-  return pcPadraoCache.get(p) || PC_NEUTRO;
-}
-function pjCor(p){ return PC[p] || pcPadrao(p); }
 /* troca de cor: repinta as estrelas sem redesenhar a legenda (o seletor de cor aberto fecharia) */
 function pcMudou(){ if (G) G.nodes.forEach(n => { n._c = null; }); pcSaveSoon(); gPanelRender(); cirCoresRender(true); cosRequest(); }
 function pcTrocar(p, c){ c = pcCor(c); if (!c) return; if (c === pcPadrao(p)) delete PC[p]; else PC[p] = c; pcMudou(); }
-function pcRestaurar(){ PC = {}; pcMudou(); gLegendRender(); }
-function cosCor(n){ return cosVis(cosCorBase(n)); }
-function comCor(c){ return c >= 0 && c < PC_PALETA.length ? PC_PALETA[c] : PC_NEUTRO; }   // 8 maiores: paleta; resto neutro
+function pcRestaurar(){ pcLimpar(); pcMudou(); gLegendRender(); }
 function comNome(c){
   const M = GR && GR.metricas, x = M && M.comunidades ? M.comunidades.find(k => k.id === c) : null;
   const n = x && x.top.length && G ? G.byId.get(x.top[0]) : null;
@@ -1840,506 +1793,8 @@ function comNome(c){
 function corPor(v){ GF.cor = v; prefSet('vault-panel:cor-por', v); if (G) G.nodes.forEach(n => { n._c = null; }); gLegendRender(); gPanelRender(); cosRequest(); }
 function comIsolar(c){
   GF.com = GF.com === c ? null : c;
-  if (FOCO) COS.n = 0;
-  gApply(0.4, true); setTimeout(gFit, RM ? 0 : 700);
-}
-function cosCorBase(n){
-  if (GF.cor === 'comunidade' && n.com != null) return comCor(n.com);
-  if (GR && GR.universo) return n.tipo === 'anexo' && PC.__anexos ? PC.__anexos : pjCor(n.projeto);   // anexo: cor própria, se escolhida
-  const P = cosPalette(); return P.grp[n.grp] || P.grp.mem;
-}
-/* mistura com branco (t = 0..1) */
-function cosTint(hex, t){
-  const [r, g, b] = cosRgb(hex), to = x => Math.round(x + (255 - x) * t).toString(16).padStart(2, '0');
-  return '#' + to(r) + to(g) + to(b);
-}
-/* cor legível no espaço: clareia as muito escuras (um azul-marinho escolhido para um projeto, por exemplo) */
-const VIS_CACHE = new Map();
-function cosVis(hex){
-  let v = VIS_CACHE.get(hex);
-  if (v) return v;
-  const [r, g, b] = cosRgb(hex), L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  const [fr, fg, fb] = cosRgb(cosPalette().flat), FL = (0.2126 * fr + 0.7152 * fg + 0.0722 * fb) / 255;
-  if (temaPlano() && FL > 0.5){
-    const t = L <= 0.5 ? 0 : Math.min(0.6, (L - 0.5) / L + 0.1), to = x => Math.round(x * (1 - t) + 23 * t).toString(16).padStart(2, '0');
-    v = '#' + to(r) + to(g) + to(b);   // fundo claro: mistura com a tinta (#17212B) até sair do fundo
-  } else v = L >= 0.42 ? hex : cosTint(hex, Math.min(0.6, (0.42 - L) / (1 - L) + 0.08));
-  VIS_CACHE.set(hex, v);
-  return v;
-}
-function cosSprite(hex){
-  let spr = COS.spr.get(hex);
-  if (spr) return spr;
-  const [r, g, b] = cosRgb(hex), S = 64, cv = document.createElement('canvas');
-  cv.width = cv.height = S;
-  const c = cv.getContext('2d'), gr = c.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
-  const [cr, cg, cb] = cosRgb(cosTint(hex, 0.55));
-  gr.addColorStop(0, 'rgba(' + cr + ',' + cg + ',' + cb + ',1)');        // centro: a cor clareada (não branco)
-  gr.addColorStop(0.14, 'rgba(' + r + ',' + g + ',' + b + ',0.95)');
-  gr.addColorStop(0.34, 'rgba(' + r + ',' + g + ',' + b + ',0.4)');
-  gr.addColorStop(0.62, 'rgba(' + r + ',' + g + ',' + b + ',0.09)');
-  gr.addColorStop(1, 'rgba(' + r + ',' + g + ',' + b + ',0)');
-  c.fillStyle = gr; c.fillRect(0, 0, S, S);
-  COS.spr.set(hex, cv);
-  return cv;
-}
-const COS = {spr: new Map(), tv: 0, lastNow: 0, t0: performance.now(), last: 0, dirty: true, raf: 0, n: 0, R: 300, cx: 0, cy: 0, ms: 12,
-             sky: null, skyKey: '', pal: null, order: [], orderSrc: null, th: 0};
-function cosDepth(){
-  const N = G.nodes.length, z = new Float64Array(N), nz = new Float64Array(N);
-  G.nodes.forEach(n => { z[n.i] = cosHash(n.id, 7) * 2 - 1; });
-  for (let it = 0; it < 6; it++){
-    G.nodes.forEach(n => {
-      const a = G.adj[n.i]; let sm = 0, c = 0;
-      a.forEach(j => { sm += z[j]; c++; });
-      nz[n.i] = c ? 0.45 * z[n.i] + 0.55 * sm / c : z[n.i];
-    });
-    z.set(nz);
-  }
-  let m = 0, v = 0;
-  for (let i = 0; i < N; i++) m += z[i];
-  m /= N || 1;
-  for (let i = 0; i < N; i++) v += (z[i] - m) * (z[i] - m);
-  const sd = Math.sqrt(v / (N || 1)) || 1;
-  G.nodes.forEach(n => {
-    n.z3 = Math.max(-1.7, Math.min(1.7, (z[n.i] - m) / sd * 0.6));
-    const u = cosHash(n.id, 31), w = cosHash(n.id, 57);
-    n.cw = {p: u * 6.2832, f1: 0.05 + 0.05 * w, f2: 0.04 + 0.05 * u, f3: 0.6 + 1.2 * w, amp: 2 + 5 * u};
-  });
-}
-function cosRgb(c){
-  const m = /^#?([0-9a-f]{6})$/i.exec((c || '').trim());
-  if (!m) return [200, 210, 255];
-  const x = parseInt(m[1], 16);
-  return [x >> 16 & 255, x >> 8 & 255, x & 255];
-}
-function cosPalette(){
-  if (COS.pal) return COS.pal;
-  const cs = getComputedStyle(fUI && fUI.map ? fUI.map : document.documentElement), v = k => cs.getPropertyValue(k).trim();
-  const P = {grp: {ctx: v('--star-ctx'), spec: v('--star-spec'), adr: v('--star-adr'), mem: v('--star-mem')},
-             fil: v('--filament') || '#8fa8ff', warn: v('--warn') || '#ffb65c', core: v('--star-core') || '#ffffff',
-             sp0: v('--space-0') || '#010205', sp1: v('--space-1') || '#070b17',
-             flat: v('--pontos-bg') || '#1c232c', edgeFlat: v('--pontos-edge') || '#8a96a3', ink: v('--ink') || '#ecf0f1',
-             cam: [1, 2, 3, 4, 5].map(i => v('--cam-' + i) || '#5d6d7e')};
-  P.rgb = {}; for (const k in P.grp) P.rgb[k] = cosRgb(P.grp[k]);
-  COS.pal = P;   /* o brilho de cada estrela vem de cosSprite(cor), criado sob demanda */
-  return P;
-}
-function cosSky(){
-  const key = gCv.width + 'x' + gCv.height;
-  if (COS.sky && COS.skyKey === key) return COS.sky;
-  const P = cosPalette(), W = gCv.width, H = gCv.height, cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
-  /* céu neutro, sem nuvens de cor: degradê + vinheta pintados numa tela 8× MENOR, desfocados e ampliados com
-     suavização (o desfoque apaga o pontilhado que o Chrome põe em cada degradê) */
-  const F = 8, w = Math.max(8, Math.ceil(W / F)), hh = Math.max(8, Math.ceil(H / F)), S = Math.min(w, hh);
-  const lo = document.createElement('canvas');
-  lo.width = w; lo.height = hh;
-  const c = lo.getContext('2d');
-  const bg = c.createRadialGradient(w * 0.5, hh * 0.45, 0, w * 0.5, hh * 0.5, Math.hypot(w, hh) * 0.65);
-  bg.addColorStop(0, P.sp1); bg.addColorStop(1, P.sp0);
-  c.fillStyle = bg; c.fillRect(0, 0, w, hh);
-  const [dR, dG, dB] = cosRgb(P.sp0);
-  const vg = c.createRadialGradient(w / 2, hh / 2, S * 0.35, w / 2, hh / 2, Math.hypot(w, hh) * 0.62);
-  vg.addColorStop(0, 'rgba(' + dR + ',' + dG + ',' + dB + ',0)'); vg.addColorStop(1, 'rgba(' + dR + ',' + dG + ',' + dB + ',0.5)');
-  c.fillStyle = vg; c.fillRect(0, 0, w, hh);
-  const lo2 = document.createElement('canvas');
-  lo2.width = w; lo2.height = hh;
-  const c2 = lo2.getContext('2d');
-  c2.filter = 'blur(3px)';
-  c2.drawImage(lo, 0, 0);
-  const o = cv.getContext('2d');
-  o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high';
-  o.drawImage(lo2, 0, 0, w, hh, 0, 0, W, H);
-  COS.sky = cv; COS.skyKey = key;
-  return cv;
-}
-function cosStats(){
-  let sx = 0, sy = 0, c = 0;
-  for (const n of gVN){ if (n.x == null || n.orf) continue; sx += n.x; sy += n.y; c++; }
-  if (!c) return;
-  const cx = sx / c, cy = sy / c;
-  let v = 0;
-  const d2 = [];
-  for (const n of gVN){
-    if (n.x == null || n.orf) continue;
-    const e = (n.x - cx) * (n.x - cx) + (n.y - cy) * (n.y - cy);
-    v += e; d2.push(e);
-  }
-  d2.sort((a, b) => a - b);
-  if (gEmCamadas()){ COS.cx = 0; COS.cy = 0; }   // camadas: o giro é em torno do centro dos anéis
-  else { COS.cx = cx; COS.cy = cy; }
-  COS.R = Math.max(60, Math.sqrt(v / c));
-  COS.R98 = Math.sqrt(d2[Math.floor((d2.length - 1) * 0.95)] || 0);   // borda do núcleo, 95 % (os satélites distantes não empurram o anel)
-}
-function cosRequest(){ COS.dirty = true; if (!COS.raf) COS.raf = requestAnimationFrame(cosFrame); }
-function cosMoving(){ return !RM && !document.hidden && MOV > 0 && active === 'grafo'; }
-function cosFrame(now){
-  COS.raf = 0;
-  if (!gUI || !gCtx || !G || !gTf || !gW) return;
-  const moving = cosMoving(), every = COS.ms > 26 ? 50 : 33;     // ~30 fps; máquina lenta cai para ~20
-  if (moving && !COS.dirty && now - COS.last < every){ COS.raf = requestAnimationFrame(cosFrame); return; }
-  const dt = COS.lastNow ? Math.min(0.25, (now - COS.lastNow) / 1000) : 0;   // aba volta do fundo: sem salto
-  COS.lastNow = now;
-  if (moving && !gDrag) COS.tv += dt * MOV;   // arrastando: o universo para de girar sob o ponteiro
-  COS.last = now; COS.dirty = false;
-  const a = performance.now();
-  cosRender(COS.tv);
-  COS.ms = COS.ms * 0.9 + (performance.now() - a) * 0.1;
-  if (moving) COS.raf = requestAnimationFrame(cosFrame);
-}
-document.addEventListener('visibilitychange', () => { if (active === 'grafo' && !document.hidden) cosRequest(); });
-function cosRender(t){
-  const ctx = gCtx, P = cosPalette(), k = gTf.k, dpr = gDpr, PONTOS = GF.apar === 'pontos', CLARO = temaPlano(), LISO = PONTOS || CLARO;   // CLARO = tema plano (Papel, Planta, Névoa, Grafite)
-  if (!(COS.n++ % 20)) cosStats();
-  const R = COS.R, cx = COS.cx, cy = COS.cy, TAU = 6.2832;
-  /* movimento: giro NO PLANO DA TELA (galáxia vista de cima, 1 volta a cada 5 min) + BALANÇO 3D LIMITADO — inclina até
-     ±26° para os lados e ±17° para cima/baixo, em ciclos lentos e diferentes. A física é 2D (como a do Obsidian): o giro
-     completo em torno do eixo vertical punha o disco de lado e as formações viravam retas; o balanço nunca chega lá */
-  const th = t * TAU / 300, yaw = 0.45 * Math.sin(t * TAU / 170), pitch = 0.30 * Math.sin(t * TAU / 240 + 1.3);
-  COS.th = th;
-  const ct = Math.cos(th), st = Math.sin(th), cyw = Math.cos(yaw), syw = Math.sin(yaw), cpt = Math.cos(pitch), spt = Math.sin(pitch);
-  const breathe = 1 + 0.024 * Math.sin(t * TAU / 9);
-  const depth = R * 0.95, D = R * 3.2, CAMV = gEmCamadas(), PLANO = gPlano();
-  /* anel dos órfãos: logo além da borda do núcleo */
-  const Rcore = COS.R98 || R * 2.2;
-  const Rh = COS.Rh = Rcore * 1.12 + 16;   // anel logo além da borda, como no Obsidian
-  for (const n of gVN){
-    if (n.x == null) continue;
-    const w = n.cw || (n.cw = {p: 0, f1: 0.07, f2: 0.06, f3: 1, amp: 3});
-    if (n.orf){
-      /* órbita: ângulo e espessura estáveis por doc; 1 volta a cada ~10 min (no Movimento 100 %), velocidades
-         um pouco diferentes — o anel "escorre" em vez de girar como peça rígida */
-      const o = n.ob || (n.ob = {a: cosHash(n.id, 71) * TAU, r: 1 + (cosHash(n.id, 72) - 0.5) * 0.16, w: 0.85 + 0.3 * cosHash(n.id, 73)});
-      const ang = o.a + t * TAU / 600 * o.w, rr = Rh * o.r * breathe;
-      n.sx = cx + Math.cos(ang) * rr; n.sy = cy + Math.sin(ang) * rr; n.sf = 1; n.sz = 0;
-      n.px = gTf.x + n.sx * k; n.py = gTf.y + n.sy * k;
-      n.pr = (PONTOS ? Math.max(1.6, 2 * k * 1.4) : Math.max(1.1, n.r * k * 0.5)) * GF.tam;   // órfão: PageRank ~0, sem piso o anel some
-      n.tw = 0.8 + 0.2 * Math.sin(t * w.f3 + w.p * 2.1);
-      continue;
-    }
-    let ox = n.x - cx, oy = n.y - cy, oz = PLANO ? 0 : (n.z3 || 0) * depth;   // camadas/projetos: disco plano, senão a profundidade tira os docs dos anéis e círculos
-    const dx = ox * breathe + w.amp * Math.sin(t * w.f1 + w.p);
-    const dy = oy * breathe + w.amp * Math.cos(t * w.f2 + w.p * 1.3);
-    const dz = oz * breathe;
-    const x1 = dx * ct - dy * st, y1 = dx * st + dy * ct;           // giro no plano
-    const x2 = x1 * cyw + dz * syw, z2 = -x1 * syw + dz * cyw;      // balanço lateral (limitado)
-    const y3 = y1 * cpt - z2 * spt, z3 = y1 * spt + z2 * cpt;       // balanço vertical (limitado)
-    const f = Math.max(0.6, Math.min(1.6, D / (D - z3)));
-    n.sx = cx + x2 * f; n.sy = cy + y3 * f; n.sf = f; n.sz = z3;
-    n.px = gTf.x + n.sx * k; n.py = gTf.y + n.sy * k;
-    /* pontos: raio pelo número de ligações visíveis (como o Obsidian), sem profundidade; estrelas: PageRank × perspectiva */
-    n.pr = (PONTOS ? Math.max(1.6, (2 + Math.sqrt(n.vd || 0)) * k * 1.4)
-      : CLARO ? Math.max(1.4, n.r * f * k * 0.8) : Math.max(0.95, n.r * f * k * 0.62)) * GF.tam;   // no Papel não há halo: o disco cresce
-    n.tw = 0.8 + 0.2 * Math.sin(t * w.f3 + w.p * 2.1);
-  }
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, gCv.width, gCv.height);
-  ctx.globalCompositeOperation = 'source-over';
-  /* fundo: estrelas distantes com paralaxe lenta (andam ~1/4 da tela por volta) */
-  if (CLARO){ /* nada: canvas transparente sobre o fundo do tema (trama do painel) */ }
-  else if (LISO){ ctx.globalAlpha = 1; ctx.fillStyle = P.flat; ctx.fillRect(0, 0, gCv.width, gCv.height); }   // fundo liso
-  else { ctx.globalAlpha = Math.min(1, 0.45 + 0.55 * LUZ); ctx.drawImage(cosSky(), 0, 0); }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (CAMV) cosAneis(ctx, P, {cx, cy, k, ct, st, cyw, syw, cpt, spt, breathe, D});
-  if (gEmProjetos()) cosCirculos(ctx, P, {cx, cy, k, ct, st, cyw, syw, cpt, spt, breathe, D});
-  const selN = gSel ? G.byId.get(gSel) : null;
-  let focus = gHover || (gSelDim ? selN : null);
-  if (focus && (!gVis[focus.i] || focus.px == null)) focus = null;
-  const nb = focus ? G.adj[focus.i] : null;
-  /* filamentos: 3 faixas de profundidade (longe = mais tênue); linha abaixo de 1 px de dispositivo (caminho rápido) */
-  /* filamentos na cor da estrela de ORIGEM (cada região fica tingida pelo seu projeto/área, como no grafo
-     nativo), agrupados por (cor, faixa de profundidade): poucas dezenas de strokes por quadro */
-  ctx.lineWidth = Math.min(0.7, 0.9 / dpr) * GF.gross;
-  /* milhares de ligações somam brilho: a linha fica mais tênue quanto mais ligações na tela (como no Obsidian) */
-  const lm = Math.max(0.4, Math.min(1, 9000 / Math.max(1, gVL.length)));
-  const eb = CLARO ? 0.85 : PONTOS ? 1.3 : 1;   // pontos: a ligação cinza aparece um pouco mais; no Papel, o fio de tinta mais ainda
-  const BANDA = focus ? [0.025, 0.035, 0.05] : [0.05 * lm * eb, 0.09 * lm * eb, 0.16 * lm * eb];
-  const paths = new Map();
-  for (const l of gVL){
-    const A = l.source, B = l.target;
-    if (A.px == null || B.px == null) continue;
-    if (focus && (A === focus || B === focus)) continue;
-    const fz = (A.sf + B.sf) * 0.5, bb = fz < 0.93 ? 0 : fz < 1.08 ? 1 : 2;
-    const key = (LISO ? P.edgeFlat : (A._c || (A._c = cosCor(A)))) + bb;
-    let pth = paths.get(key);
-    if (!pth){ pth = new Path2D(); paths.set(key, pth); }
-    pth.moveTo(A.px, A.py); pth.lineTo(B.px, B.py);
-  }
-  paths.forEach((pth, key) => {
-    ctx.globalAlpha = Math.min(1, BANDA[+key.slice(-1)] * LUZ);
-    ctx.strokeStyle = key.slice(0, -1);
-    ctx.stroke(pth);
-  });
-  ctx.globalCompositeOperation = CLARO ? 'source-over' : 'lighter';
-  if (focus){
-    const fc = focus._c || (focus._c = cosCor(focus));
-    ctx.lineWidth = 1.1; ctx.strokeStyle = fc; ctx.globalAlpha = Math.min(1, 0.55 * LUZ);
-    ctx.beginPath();
-    for (const l of gVL){
-      if (l.source !== focus && l.target !== focus) continue;
-      ctx.moveTo(l.source.px, l.source.py); ctx.lineTo(l.target.px, l.target.py);
-    }
-    ctx.stroke();
-    /* pulsos de luz percorrendo as conexões do foco (saem da estrela em foco); no claro, não há luz */
-    ctx.fillStyle = P.core;
-    if (!CLARO) for (const l of gVL){
-      if (l.source !== focus && l.target !== focus) continue;
-      const o = l.source === focus ? l.target : l.source;
-      const u = (t * 0.28 + cosHash(o.id, 3)) % 1;
-      const x = focus.px + (o.px - focus.px) * u, y = focus.py + (o.py - focus.py) * u;
-      ctx.globalAlpha = Math.min(1, 0.85 * Math.sin(u * Math.PI) * Math.max(0.6, LUZ));
-      ctx.beginPath(); ctx.arc(x, y, 1.6, 0, TAU); ctx.fill();
-    }
-  }
-  /* estrelas: de trás para frente (pontos: tinta sólida, sem somar luz) */
-  ctx.globalCompositeOperation = LISO ? 'source-over' : 'lighter';
-  if (COS.orderSrc !== gVN){ COS.order = gVN.slice(); COS.orderSrc = gVN; }   // gApply troca o array quando o recorte muda
-  const order = COS.order;
-  order.sort((p, q) => (p.sz || 0) - (q.sz || 0));
-  for (const n of order){
-    if (n.px == null || !gVis[n.i]) continue;
-    if (n.px < -40 || n.py < -40 || n.px > gW + 40 || n.py > gH + 40) continue;
-    const dim = focus && n !== focus && !nb.has(n.i) ? 0.12 : (!focus && gRec && !gBase[n.i]) ? 0.3 : 1;
-    const near = Math.max(0.22, Math.min(1, 0.25 + 0.75 * (n.sf - 0.6) / 1.0));
-    let a = near * n.tw * dim * (n.arquivado ? 0.35 : 1) * LUZ;
-    if (LISO){      // círculo sólido e opaco, como o Obsidian; no claro com Estrelas, a profundidade vira opacidade
-      ctx.globalAlpha = Math.min(1, dim * (n.arquivado ? 0.35 : 1) * Math.max(0.55, Math.min(1, LUZ)) * (PONTOS ? 1 : 0.5 + 0.5 * near));
-      ctx.fillStyle = n._c || (n._c = cosCor(n));
-      ctx.beginPath(); ctx.arc(n.px, n.py, n.pr, 0, TAU); ctx.fill();
-      if (CLARO && n.pr > 2.2){ ctx.lineWidth = 1; ctx.strokeStyle = P.flat; ctx.stroke(); }   // fio de papel: separa os vizinhos
-    } else {
-      const spr = cosSprite(n._c || (n._c = cosCor(n))), g = n.pr * 5.2 * (0.8 + 0.2 * LUZ);   // mais luz = halo maior
-      ctx.globalAlpha = Math.min(1, a);
-      ctx.drawImage(spr, n.px - g / 2, n.py - g / 2, g, g);
-      if (n.pr > 2.4 && !n.arquivado){
-        ctx.globalAlpha = Math.min(1, a * 0.8);
-        ctx.fillStyle = cosTint(n._c, 0.6);
-        ctx.beginPath(); ctx.arc(n.px, n.py, n.pr * 0.3, 0, TAU); ctx.fill();
-      }
-    }
-    if (n.working && dim === 1){      // em construção: anel tênue
-      ctx.globalAlpha = 0.32 * near;
-      ctx.strokeStyle = P.warn; ctx.lineWidth = 0.8;
-      ctx.beginPath(); ctx.arc(n.px, n.py, n.pr + 2.5, 0, TAU); ctx.stroke();
-    }
-  }
-  ctx.globalCompositeOperation = 'source-over';
-  if (PIN.size){      // fixados: anel tracejado
-    ctx.setLineDash([2, 2]); ctx.lineWidth = 1; ctx.strokeStyle = P.ink; ctx.globalAlpha = 0.8;
-    for (const id of PIN.keys()){
-      const n = G.byId.get(id);
-      if (!n || n.px == null || !gVis[n.i] || n.orf) continue;
-      ctx.beginPath(); ctx.arc(n.px, n.py, n.pr + 4, 0, TAU); ctx.stroke();
-    }
-    ctx.setLineDash([]);
-  }
-  if (selN && gVis[selN.i] && selN.px != null){
-    const pul = 0.5 + 0.5 * Math.sin(t * 2.4);
-    ctx.globalAlpha = 0.55 + 0.35 * pul;
-    ctx.strokeStyle = P.core; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(selN.px, selN.py, selN.pr + 6 + 3 * pul, 0, TAU); ctx.stroke();
-  }
-  cosLabels(ctx, P, focus, nb);
-  ctx.globalAlpha = 1;
-}
-/* rótulos em px de tela, sob a estrela. Com foco: o foco e os vizinhos mais centrais (só eles). Em "Principais",
-   sem foco: os mais centrais por PageRank — 25 no enquadramento, mais conforme o zoom. Grade de ocupação: rótulo
-   que encostaria noutro já posto não é desenhado (sem amontoado) */
-let cosGrid = null, cosNb = {id:null, v:null, list:[]};
-/* vista Camadas: a borda de cada anel (tracejada, na cor das ligações) passa pelo mesmo giro/balanço das estrelas;
-   o nome e a contagem da camada ficam no alto do anel, logo dentro da borda de fora */
-/* ponto do plano da física (relativo ao centro do giro) → tela, com o mesmo giro e balanço dos docs (z = 0) */
-function cosProjetor(T){
-  return (x, y) => {
-    const dx = x * T.breathe, dy = y * T.breathe;
-    const x1 = dx * T.ct - dy * T.st, y1 = dx * T.st + dy * T.ct;
-    const x2 = x1 * T.cyw, z2 = -x1 * T.syw;
-    const y3 = y1 * T.cpt - z2 * T.spt, z3 = y1 * T.spt + z2 * T.cpt;
-    const f = Math.max(0.6, Math.min(1.6, T.D / (T.D - z3)));
-    return [gTf.x + (T.cx + x2 * f) * T.k, gTf.y + (T.cy + y3 * f) * T.k];
-  };
-}
-/* círculo do plano da física projetado (polilinha de 120 lados), centro (ox, oy) relativo ao centro do giro */
-function cosVolta(path, proj, r, rev, ox, oy){
-  ox = ox || 0; oy = oy || 0;
-  for (let i = 0; i <= 120; i++){
-    const a = (rev ? 120 - i : i) / 120 * 6.2832, q = proj(ox + Math.cos(a) * r, oy + Math.sin(a) * r);
-    i ? path.lineTo(q[0], q[1]) : path.moveTo(q[0], q[1]);
-  }
-  path.closePath();
-}
-/* traço da borda (anéis e círculos): tracejado, pontilhado, contínuo; espessura e opacidade */
-function cosTraco(ctx, A){
-  const e = A.esp;
-  ctx.lineWidth = e;
-  ctx.lineCap = A.traco === 'pontilhado' ? 'round' : 'butt';
-  ctx.setLineDash(A.traco === 'tracejado' ? [3 + 3 * e, 3 + 2 * e] : A.traco === 'pontilhado' ? [0.01, 2 + 3 * e] : []);
-  ctx.globalAlpha = Math.min(1, A.op * Math.max(0.6, LUZ));
-}
-function cosRotulo(ctx, P, txt, x, y){
-  ctx.globalAlpha = 1;
-  ctx.lineWidth = 3.5; ctx.strokeStyle = P.sp0; ctx.strokeText(txt, x, y);
-  ctx.fillStyle = P.ink; ctx.fillText(txt, x, y);
-}
-function cosAneis(ctx, P, T){
-  const proj = cosProjetor(T), fs = GF.rotTam + 1;
-  const volta = (path, r, rev) => cosVolta(path, proj, r, rev);
-  ctx.globalCompositeOperation = 'source-over';
-  /* fundo de cada camada: a coroa entre a borda de dentro e a de fora (no miolo, o disco inteiro) */
-  if (ANEL.fundo > 0) CAM.forEach((c, k) => {
-    if (!c.n || CAM_COR.off[k]) return;
-    const pth = new Path2D();
-    volta(pth, c.rout, false);
-    if (c.rin) volta(pth, c.rin, true);
-    ctx.globalAlpha = ANEL.fundo; ctx.fillStyle = CAM_COR.fundo[k] || P.cam[k];
-    ctx.fill(pth, 'evenodd');
-  });
-  /* bordas: traço, espessura, opacidade e cor da camada */
-  if (ANEL.traco !== 'nenhum'){
-    cosTraco(ctx, ANEL);
-    CAM.forEach((c, k) => {
-      if (!c.n) return;
-      ctx.strokeStyle = CAM_COR.anel[k] || P.edgeFlat;
-      for (const r of c.rin ? [c.rin, c.rout] : [c.rout]){ const pth = new Path2D(); volta(pth, r, false); ctx.stroke(pth); }
-    });
-    ctx.setLineDash([]); ctx.lineCap = 'butt';
-  }
-  ctx.font = '600 ' + fs + 'px "Google Sans Variable", "Google Sans", system-ui, sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
-  /* de dentro para fora; anel fino demais para o rótulo caber: ele sobe o necessário para não encostar no de baixo */
-  const LH = Math.ceil(fs * 1.35), a = -Math.PI / 2 - Math.atan2(T.st, T.ct);   // desfaz o giro: rótulo sempre no alto da tela
-  let yMin = Infinity;
-  for (const c of CAM){
-    if (!c.n) continue;
-    const q = proj(Math.cos(a) * c.rout, Math.sin(a) * c.rout), txt = c.l + ' · ' + nfmt(c.n), y = Math.min(q[1] + 4, yMin - LH);
-    yMin = y;
-    cosRotulo(ctx, P, txt, q[0], y);
-  }
-}
-/* círculos da vista Projetos: fundo, borda e o nome do projeto no alto de cada um (sempre no alto da tela) */
-function cosCirculos(ctx, P, T){
-  const proj = cosProjetor(T), gs = [...PJC.entries()].filter(([, g]) => g.c);
-  const circ = g => { const pth = new Path2D(); cosVolta(pth, proj, g.R, false, g.x - T.cx, g.y - T.cy); return pth; };
-  ctx.globalCompositeOperation = 'source-over';
-  if (CIR.fundo > 0) for (const [p, g] of gs){
-    if (CIR_COR.off[p]) continue;
-    ctx.globalAlpha = CIR.fundo; ctx.fillStyle = CIR_COR.fundo[p] || pjCor(p);
-    ctx.fill(circ(g));
-  }
-  if (CIR.traco !== 'nenhum'){
-    cosTraco(ctx, CIR);
-    for (const [p, g] of gs){ ctx.strokeStyle = CIR_COR.anel[p] || pjCor(p); ctx.stroke(circ(g)); }
-    ctx.setLineDash([]); ctx.lineCap = 'butt';
-  }
-  const fs = GF.rotTam + 1, a = -Math.PI / 2 - Math.atan2(T.st, T.ct);
-  ctx.font = '600 ' + fs + 'px "Google Sans Variable", "Google Sans", system-ui, sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
-  /* do maior para o menor; cada rótulo tenta dentro do topo, acima do círculo e abaixo dele, e fica no primeiro lugar
-     livre (círculos pequenos juntos não empilham nomes); sem lugar, sai (o nome aparece ao passar sobre os docs) */
-  const LH = Math.ceil(fs * 1.35), feitos = [];
-  const livre = (x0, y0, x1, y1) => feitos.every(r => x1 < r[0] || x0 > r[2] || y1 < r[1] || y0 > r[3]);
-  for (const [p, g] of gs.sort((u, v) => v[1].c - u[1].c)){
-    const txt = pjNome(p) + ' · ' + nfmt(g.c), w = ctx.measureText(txt).width / 2 + 3;
-    const topo = proj(g.x - T.cx + Math.cos(a) * g.R, g.y - T.cy + Math.sin(a) * g.R);
-    const base = proj(g.x - T.cx - Math.cos(a) * g.R, g.y - T.cy - Math.sin(a) * g.R);
-    for (const [x, y] of [[topo[0], topo[1] + 4], [topo[0], topo[1] - LH - 2], [base[0], base[1] + 4]]){
-      if (!livre(x - w, y, x + w, y + LH)) continue;
-      feitos.push([x - w, y, x + w, y + LH]);
-      cosRotulo(ctx, P, txt, x, y);
-      break;
-    }
-  }
-}
-function cosLabels(ctx, P, focus, nb){
-  if (GF.rot === 'nenhum' || (GF.rot === 'foco' && !focus)) return;
-  const fs = GF.rotTam, LH = Math.ceil(fs * 1.25), CW = 6, cols = Math.ceil(gW / CW) + 2, rows = Math.ceil(gH / CW) + 2;
-  if (!cosGrid || cosGrid.length !== cols * rows) cosGrid = new Uint8Array(cols * rows); else cosGrid.fill(0);
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.font = '500 ' + fs + 'px "Google Sans Variable", "Google Sans", system-ui, sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
-  const put = (n, force) => {      // force = o próprio foco: nome inteiro e sem disputar espaço
-    if (n.px == null || !gVis[n.i]) return false;
-    const txt = force || n.lab.length <= 42 ? n.lab : n.lab.slice(0, 40) + '…';
-    if (n._lwF !== fs || n._lwT !== txt){ n._lw = ctx.measureText(txt).width; n._lwF = fs; n._lwT = txt; }
-    const w = n._lw + 4, sx = n.px, sy = n.py + n.pr + 3;
-    const x0 = sx - w / 2, x1 = sx + w / 2, y1 = sy + LH;
-    if (x1 < 0 || x0 > gW || y1 < 0 || sy > gH) return false;
-    const c0 = Math.max(0, Math.floor(x0 / CW)), c1 = Math.min(cols - 1, Math.floor(x1 / CW));
-    const r0 = Math.max(0, Math.floor(sy / CW)), r1 = Math.min(rows - 1, Math.floor(y1 / CW));
-    if (!force) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (cosGrid[r * cols + c]) return false;
-    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) cosGrid[r * cols + c] = 1;
-    ctx.globalAlpha = 1;
-    ctx.lineWidth = 3.5; ctx.strokeStyle = P.sp0; ctx.strokeText(txt, sx, sy);
-    ctx.fillStyle = P.ink; ctx.fillText(txt, sx, sy);
-    return true;
-  };
-  if (focus){
-    put(focus, true);
-    if (cosNb.id !== focus.id || cosNb.v !== G)
-      cosNb = {id:focus.id, v:G, list:[...nb].map(j => G.nodes[j]).sort((a, b) => b.pagerank - a.pagerank)};
-    let c = 0;
-    for (const m of cosNb.list){ if (c >= 40) break; if (put(m, false)) c++; }
-    return;
-  }
-  const k = gTf.k, cap = Math.min(150, Math.round(25 * Math.max(1, Math.pow(k / (COS.kFit || k), 2))));
-  let c = 0;
-  for (const n of G.byPr){
-    if (c >= cap) break;
-    if (n.orf || !gVis[n.i]) continue;
-    if (put(n, false)) c++;
-  }
-}
-function cosPick(ev){
-  if (!gCv) return null;
-  const src = ev.touches ? (ev.touches[0] || ev.changedTouches[0]) : ev;
-  if (!src || typeof d3 === 'undefined') return null;
-  const m = d3.pointer(src, gCv), mx = m[0], my = m[1];
-  let best = null, bd = Infinity;
-  for (const n of gVN){
-    if (n.px == null || !gVis[n.i]) continue;
-    const dx = n.px - mx, dy = n.py - my, d2 = dx * dx + dy * dy, rr = Math.max(n.pr * 1.6 + 2, 7);
-    if (d2 > rr * rr) continue;
-    if (!best || d2 < bd - 4 || (Math.abs(d2 - bd) <= 4 && n.sz > best.sz)){ best = n; bd = d2; }
-  }
-  return best;
-}
-function cosCenter(n){
-  if (!gZoom || !gW || n.sx == null) return;
-  setAutoFit(false);
-  const k = Math.max(gTf.k, 0.9);
-  const t = d3.zoomIdentity.translate(gW / 2 - n.sx * k, gH / 2 - n.sy * k).scale(k);
-  d3.select(gCv).transition().duration(RM ? 0 : 600).call(gZoom.transform, t);
-}
-function cosFit(){
-  if (!gZoom || !gVN.length || !gW) return;
-  const pts = gVN.filter(n => n.x != null);
-  if (!pts.length) return;
-  const X = n => n.sx != null ? n.sx : n.x, Y = n => n.sy != null ? n.sy : n.y;
-  const q = (arr, p) => arr[Math.max(0, Math.min(arr.length - 1, Math.round(p * (arr.length - 1))))];
-  const xs = pts.map(X).sort((a, b) => a - b), ys = pts.map(Y).sort((a, b) => a - b);
-  let x0 = q(xs, 0.02), x1 = q(xs, 0.98), y0 = q(ys, 0.02), y1 = q(ys, 0.98);
-  const camR = gEmCamadas() && CAM.length ? Math.max(...CAM.map(c => c.rout)) * 1.04 : 0;
-  if (camR){                                   // camadas: o anel de fora entra inteiro no quadro
-    x0 = Math.min(x0, -camR); x1 = Math.max(x1, camR); y0 = Math.min(y0, -camR); y1 = Math.max(y1, camR);
-  }
-  if (gEmProjetos()){                           // projetos: os círculos entram inteiros no quadro
-    const cx = COS.cx || 0, cy = COS.cy || 0;
-    for (const g of PJC.values()){
-      if (!g.c) continue;
-      const e = (Math.hypot(g.x - cx, g.y - cy) + g.R) * 1.04;
-      x0 = Math.min(x0, cx - e); x1 = Math.max(x1, cx + e); y0 = Math.min(y0, cy - e); y1 = Math.max(y1, cy + e);
-    }
-  }
-  if (COS.Rh && pts.some(n => n.orf)){         // o anel dos órfãos entra inteiro no quadro
-    const e = COS.Rh * 1.1;
-    x0 = Math.min(x0, COS.cx - e); x1 = Math.max(x1, COS.cx + e); y0 = Math.min(y0, COS.cy - e); y1 = Math.max(y1, COS.cy + e);
-  }
-  const pad = 60, w = Math.max(40, x1 - x0), hh = Math.max(40, y1 - y0);
-  const k = Math.max(0.05, Math.min(2, Math.min((gW - 2 * pad) / w, (gH - 2 * pad) / hh)));
-  const t = d3.zoomIdentity.translate(gW / 2 - (x0 + x1) / 2 * k, gH / 2 - (y0 + y1) / 2 * k).scale(k);
-  COS.kFit = k;   // zoom do enquadramento: base da quantidade de rótulos
-  d3.select(gCv).transition().duration(RM ? 0 : 500).call(gZoom.transform, t);
+  recentrar();
+  gApply(0.4, true); setTimeout(cosFit, RM ? 0 : 700);
 }
 
 /* ════════════════ aba Grafo (universo + legenda lateral) e página Specs (abertas por etapa) ════════════════ */
@@ -2437,7 +1892,7 @@ function cirCoresRender(forca){
 /* grade de cores por camada; sem escolha, a amostra mostra o padrão do tema (contorno tracejado = automático) */
 function camCoresRender(){
   if (!gUI || !gUI.camCores) return;
-  COS.pal = null;
+  paletaMudou();
   const P = cosPalette();
   coresGrade(gUI.camCores, CAMADAS.map((c, k) => ({key:k, l:c.l, anel:P.edgeFlat, fundo:P.cam[k]})), CAM_COR, camCorSave, camCoresRender);
 }
@@ -2458,7 +1913,7 @@ function telaSec(){
         GF.vista = v; guarda('vault-panel:vista', v);
         if (gUI.camSec) gUI.camSec.hidden = v !== 'camadas';
         if (gUI.cirSec) gUI.cirSec.hidden = v !== 'projetos';
-        gVistaForcas(); COS.n = 0; gApply(0.9, true);
+        gVistaForcas(); recentrar(); gApply(0.9, true);
       }),
     seg('Aparência', [{v:'estrelas', l:'Estrelas'}, {v:'pontos', l:'Pontos'}], GF.apar,
       v => { GF.apar = v; guarda('vault-panel:aparencia', v); cosRequest(); }),
@@ -2471,9 +1926,9 @@ function telaSec(){
       row('Grossura dos links', 'Espessura das ligações no estado normal (as do doc sob o ponteiro ou selecionado não mudam)', 0.2, 5, GF.gross, 0.05, x2,
         v => { GF.gross = v; guarda('vault-panel:grossura-links', v); cosRequest(); }),
       row('Luminosidade', 'Brilho das estrelas, dos filamentos e do fundo', 0.2, 2, LUZ, 0.01, pct,
-        v => { LUZ = v; prefSet('vault-panel:luz', Math.round(v * 100)); cosRequest(); }),
+        v => { setLuz(v); prefSet('vault-panel:luz', Math.round(v * 100)); }),
       row('Movimento', 'Velocidade do giro, do balanço, da respiração e da cintilação (0 % = parado)', 0, 2, MOV, 0.01, pct,
-        v => { MOV = v; prefSet('vault-panel:mov', Math.round(v * 100)); cosRequest(); })),
+        v => { setMov(v); prefSet('vault-panel:mov', Math.round(v * 100)); })),
     gUI.pinAll = h('button', {type:'button', class:'btn tlpin', hidden:true, onclick: pinTodos}, ico('rotate-ccw'), h('span')));
 }
 /* bolinha de cor dos anexos (linha "Anexos" da seção Mostrar): padrão = cor do projeto, até alguém escolher */
@@ -2536,7 +1991,7 @@ function gRevelar(n){
     setAutoFit(false);
   }
   gSelect(n.id);
-  requestAnimationFrame(() => requestAnimationFrame(() => gCenter(n)));
+  requestAnimationFrame(() => requestAnimationFrame(() => cosCenter(n)));
 }
 /* temas: Noite (padrão), Papel, Planta, Névoa, Grafite; aplicado no <head> antes de pintar, escolhido no menu do pé da lateral */
 const TEMAS = [{id:'escuro', nome:'Noite'}, {id:'claro', nome:'Papel'}, {id:'planta', nome:'Planta'}, {id:'nevoa', nome:'Névoa'}, {id:'grafite', nome:'Grafite'}];
@@ -2545,7 +2000,6 @@ const TEXTURAS = [{id:'quadriculado', nome:'Quadriculado'}, {id:'grade', nome:'G
   {id:'diagonais', nome:'Diagonais'}, {id:'linho', nome:'Linho'}, {id:'granulado', nome:'Granulado'}, {id:'liso', nome:'Liso'}];
 const TEX_PADRAO = {escuro:'liso', claro:'quadriculado', planta:'quadriculado', nevoa:'pontos', grafite:'liso'};
 function temaAtual(){ return document.documentElement.dataset.tema || 'escuro'; }
-function temaPlano(){ return temaAtual() !== 'escuro'; }
 function texturaDe(t){
   let x = null;
   try { x = localStorage.getItem('vault-panel:textura:' + t); } catch (e) {}
@@ -2562,7 +2016,7 @@ function temaAplicar(id){
   if (id === 'escuro') delete document.documentElement.dataset.tema; else document.documentElement.dataset.tema = id;
   document.documentElement.dataset.textura = texturaDe(id);
   try { localStorage.setItem('vault-panel:tema', id); } catch (e) {}
-  COS.pal = null; COS.sky = null; COS.spr.clear(); VIS_CACHE.clear();
+  temaMudou();
   if (G) G.nodes.forEach(n => { n._c = null; });
   temaBotao(); camCoresRender(); cirCoresRender(true); cosRequest();
 }
@@ -2651,6 +2105,7 @@ function renderFoco(){
       'aria-controls':'g-config', 'aria-expanded':'false', onclick: () => { if (gUI && gUI.cfgSet) gUI.cfgSet(gUI.force.hidden); }}, gsvg);
     const head = h('div', {class:'fhead marca'}, h1, gear);
     fUI = {col:col, head:head, h1:h1, htxt:htxt, gear:gear, gsvg:gsvg, sub:h('p', {class:'fsub'}), busca:cosBusca(), leg:h('div', {class:'lg'}), map:h('div', {class:'fmap'})};
+    definirHostDaPaleta(fUI.map);   // o tema pode mudar os tokens de cor no contêiner do mapa
     col.append(head, fUI.sub, fUI.busca, fUI.leg);
     document.getElementById('p-grafo').replaceChildren(h('div', {id:'foco', class: TELA.recolhida ? 'recolhida' : null}, col, fUI.map));
   }
@@ -2668,7 +2123,7 @@ function fGraphInit(){
     if (!gUI) return;
   }
   if (gUI.wrap.parentNode !== fUI.map) fUI.map.replaceChildren(gUI.wrap, gUI.panel);
-  gSize(); gPanelRender(); gLegendRender(); gDraw();
+  gSize(); gPanelRender(); gLegendRender(); cosRequest();
 }
 function fPassa(s){
   if (!FC.q) return true;
@@ -2933,12 +2388,10 @@ liveRegistrar({
   ocupacaoMudou: engSync,
 });
 registrarMotor({
-  desenhar: gDraw, escolher: gPick, enquadrar: gFit, giro: () => COS.th || 0, abaAberta: () => active === 'grafo',
-  aoMontar: () => { cosDepth(); pcPadraoCache = null; },   // projetos podem ter mudado: refaz as cores padrão
+  abaAberta: () => active === 'grafo',
   aoRecortar: () => { cirCoresRender(); gCountRender(); gLegendRender(); gTableRender(); gIsoRender(); gPinRender(); },
   selecionar: id => gSelect(id), fixar: pinToggle, dica: gHint, alvoDeSoltar: gDropUI, sobreOAlvo: gDropOver, isolar: gIsoPush,
 });
-fonteDosOcultos(() => PJ_OFF);
 if (GR) gBuild();
 drawChrome();
 liveRender();
@@ -2949,7 +2402,7 @@ addEventListener('resize', debounce(() => {
   if (active === 'linha') drawTimeline();
   else if (active === 'adrs') drawAdrs();
   else if (active === 'notas') drawNotas();
-  else if (active === 'grafo'){ gSize(); gDraw(); }
+  else if (active === 'grafo'){ gSize(); cosRequest(); }
   drawDrawerCharts();
 }, 160));
 show((location.hash || '').slice(1) || 'grafo');

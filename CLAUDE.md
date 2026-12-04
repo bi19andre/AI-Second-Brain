@@ -21,12 +21,14 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
   `secondbrain-mcp`. O venv continua na raiz (`.venv`, os lançadores procuram lá).
 - **Front (`web/`, Vite + TypeScript; painéis em React/TSX na etapa 4e):** `web/index.html`, `web/src/main.ts`
   (entrada), `web/src/styles/`, `web/src/vendor/d3.ts` (só os submódulos usados, expostos em `window.d3` para o
-  legado; o motor importa `d3-*` direto, inclusive `d3-transition`), `web/src/lib/` (datas, texto e números, sem DOM), `web/src/ui/` (DOM `h`/`sv`, ícones Lucide, status,
+  legado; o motor e o universo importam `d3-*` direto, inclusive `d3-transition`), `web/src/lib/` (datas, texto e números, sem DOM), `web/src/ui/` (DOM `h`/`sv`, ícones Lucide, status,
   tooltip, controles), `web/src/data/` (carga embutida, status e índices, grafo da tela, projeto aberto e o
   protocolo do modo ao vivo: SSE, versões, buscas sem sobreposição; a tela entra por ganchos), `web/src/graph/`
-  (config e preferências do mapa, modelo e recorte, forças próprias, nós fixados, e `motor.ts`, dono do estado do
-  mapa: modelo `G`, recorte aplicado, simulação, zoom, arraste e ponteiro; a tela entra por ganchos via
-  `registrarMotor`), `web/src/contract/` e
+  (config e preferências do mapa, modelo e recorte, forças próprias, nós fixados, cores dos projetos e projetos
+  ocultos, `motor.ts`, dono do estado do mapa: modelo `G`, recorte aplicado, simulação, zoom, arraste e ponteiro, e
+  `universo.ts`, o desenho 3D: laço de quadros, giro, estrelas, anéis, círculos, rótulos, nó sob o ponteiro e
+  enquadramento. O universo se registra no motor ao ser importado (`registrarUniverso`); a tela entra por ganchos
+  via `registrarMotor`), `web/src/contract/` e
   `web/src/legacy/panel.js` (o JS antigo, que importa os módulos já
   tipados e encolhe a cada etapa). O motor do grafo (simulação, layouts, canvas, interação) fica em TS puro, fora do React.
 - **O build gera UM HTML** (`server/secondbrain/static/panel.html`, com JS, CSS, fonte e ícone embutidos) e **ele fica no git**: quem
@@ -37,7 +39,7 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
 | 1 | HTML/CSS/JS saem do `.py` para `web/`, sem mudar comportamento | feita (04/12/2026) |
 | 2 | back quebrado no pacote `server/secondbrain/` | feita (04/12/2026) |
 | 3 | tipos do contrato (zod) + fixture gerada pelo Python a partir de um vault sintético | feita (04/12/2026) |
-| 4 | JS → TS/TSX por área: 4a d3 por import (sem CDN) · 4b utilitários (`lib/`, `ui/`) · 4c dados e modo ao vivo · 4d motor do grafo · 4e painéis em TSX | 4a, 4b, 4c, 4d.1–2 e 4d.3 feitas (04/12/2026); 4d.4 universo 3D a seguir |
+| 4 | JS → TS/TSX por área: 4a d3 por import (sem CDN) · 4b utilitários (`lib/`, `ui/`) · 4c dados e modo ao vivo · 4d motor do grafo · 4e painéis em TSX | 4a–4d feitas (04/12/2026); 4e painéis em TSX a seguir |
 | 5 | tokens do design system bi19 | — |
 
 ## Comandos

@@ -27,6 +27,21 @@ export interface NoG extends NoDoServidor, SimulationNodeDatum {
   vd?: number
   /** sem ligação visível: anel dos órfãos, fora da física */
   orf?: boolean
+  /* desenho do universo (graph/universo.ts) */
+  /** profundidade (-1,7..1,7), suavizada pelos vizinhos */
+  z3?: number
+  /** cintilação e balanço próprios do doc */
+  cw?: { p: number; f1: number; f2: number; f3: number; amp: number }
+  /** órbita no anel dos órfãos: ângulo, raio relativo, velocidade */
+  ob?: { a: number; r: number; w: number }
+  /** posição girada no plano da física, perspectiva e profundidade */
+  sx?: number; sy?: number; sf?: number; sz?: number
+  /** posição e raio na tela (px), brilho do quadro */
+  px?: number; py?: number; pr?: number; tw?: number
+  /** cor do quadro (cache: zera quando a cor muda) */
+  _c?: string | null
+  /** largura do rótulo medida, para o tamanho e o texto de então */
+  _lw?: number; _lwF?: number; _lwT?: string
   [desenho: string]: unknown
 }
 

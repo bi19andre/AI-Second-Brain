@@ -10,13 +10,13 @@ import type { Grafo } from '../src/contract/schema'
 const fixture = JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures', 'contrato.json'), 'utf8'))
 type Motor = typeof import('../src/graph/motor')
 type Config = typeof import('../src/graph/config')
-let M: Motor, C: Config
+type Cores = typeof import('../src/graph/cores')
+let M: Motor, C: Config, Cr: Cores
 const g = {
   desenhar: vi.fn(), escolher: vi.fn(() => null), enquadrar: vi.fn(), giro: () => 0, abaAberta: vi.fn(() => true),
   aoMontar: vi.fn(), aoRecortar: vi.fn(), selecionar: vi.fn(), fixar: vi.fn(), dica: vi.fn(), alvoDeSoltar: vi.fn(),
   sobreOAlvo: vi.fn(() => false), isolar: vi.fn(),
 }
-let ocultos = new Set<string>()
 
 beforeAll(async () => {
   const s = document.createElement('script')
@@ -24,11 +24,12 @@ beforeAll(async () => {
   document.body.appendChild(s)
   M = await import('../src/graph/motor')
   C = await import('../src/graph/config')
+  Cr = await import('../src/graph/cores')
   M.registrarMotor(g)
-  M.fonteDosOcultos(() => ocultos)
+  M.registrarUniverso(g)
   M.gBuild()
 })
-beforeEach(() => { vi.clearAllMocks(); C.GF.vista = 'livre'; C.GF.q = ''; C.GF.cit = false; ocultos = new Set() })
+beforeEach(() => { vi.clearAllMocks(); C.GF.vista = 'livre'; C.GF.q = ''; C.GF.cit = false; Cr.PJ_OFF.clear() })
 
 const U = (fixture.ao_vivo.grafo as Grafo).universo!
 
@@ -37,6 +38,7 @@ describe('montagem e recorte aplicado', () => {
     expect(M.G!.nodes.length).toBe(U.nos.length)
     M.gBuild()
     expect(g.aoMontar).toHaveBeenCalledOnce()
+    expect(Cr.pjLista().map(x => x.p)).toEqual(expect.arrayContaining(['Beta_dev']))   // cores padrão refeitas
   })
   it('sem citações: só ligações explícitas; órfão = visível sem ligação visível', () => {
     M.gApply(0)
@@ -62,7 +64,7 @@ describe('montagem e recorte aplicado', () => {
     expect([...M.PJC.keys()].sort()).toEqual(['(raiz)', 'Alfa_dev', 'Beta_dev', 'memoria-agente'])
   })
   it('projeto oculto na legenda sai do mapa', () => {
-    ocultos = new Set(['Beta_dev']); M.gApply(0)
+    Cr.PJ_OFF.add('Beta_dev'); M.gApply(0)
     expect(M.gVN.some(n => n.projeto === 'Beta_dev')).toBe(false)
   })
   it('recorte novo (fit) faz a seleção deixar de apagar o resto', () => {
