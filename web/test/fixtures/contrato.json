@@ -1,0 +1,3250 @@
+{
+ "ao_vivo": {
+  "modo": "ao-vivo",
+  "instancia": "fixture",
+  "grafo_estado": "pronto",
+  "grafo_msg": null,
+  "status": {
+   "gerado_em": "2026-12-01T09:00:00-03:00",
+   "hoje": "2026-12-01",
+   "fuso": "America/Sao_Paulo",
+   "com_historico": true,
+   "tempo_s": 0.0,
+   "regras": {
+    "parada_dias": 30,
+    "status_que_param": [
+     "rascunho",
+     "aprovada",
+     "em-desenvolvimento",
+     "desconhecido"
+    ],
+    "ligacao_ampla": 5,
+    "linha_em_massa": 5
+   },
+   "projeto": "Alfa_dev",
+   "projetos": [
+    "Alfa_dev",
+    "Beta_dev"
+   ],
+   "fontes": {
+    "vault": "/tmp/vault-de-teste/vault/Alfa_dev",
+    "index": "/tmp/vault-de-teste/vault/Alfa_dev/00_Context/_INDEX.md",
+    "repo": "/tmp/vault-de-teste/vault",
+    "obsidian_base": "/tmp/vault-de-teste/vault/Alfa_dev",
+    "historico_specs": "/tmp/vault-de-teste/vault:Alfa_dev/01_Specs/",
+    "historico_vault": "/tmp/vault-de-teste/vault:Alfa_dev/01_Specs/",
+    "inbox_git": "/tmp/vault-de-teste/vault:Alfa_dev/02_Memory/_inbox/"
+   },
+   "resumo": {
+    "specs_total": 5,
+    "specs_abertas": 4,
+    "specs_arquivadas": 1,
+    "specs_por_status": {
+     "arquivada": 1,
+     "desconhecido": 1,
+     "em-desenvolvimento": 1,
+     "aprovada": 1,
+     "implementada": 1
+    },
+    "specs_paradas_30d": 2,
+    "specs_com_pct_index": 1,
+    "adrs_total": 6,
+    "adrs_por_status": {
+     "aceito": 2,
+     "proposto": 1,
+     "substituído": 1,
+     "revertido": 1,
+     "outro": 1
+    },
+    "adrs_arquivados": 1,
+    "adrs_data_aproximada": 1,
+    "adrs_sem_data": 2,
+    "notas_total": 3,
+    "notas_por_tipo": {
+     "sessao": 2,
+     "anotacao": 1
+    },
+    "notas_consolidadas": 1,
+    "notas_pendencias": 1,
+    "ligacoes_spec_adr": 7,
+    "ligacoes_spec_nota": 4,
+    "historico_inicio": "2026-10-01",
+    "mudancas_mecanicas_ignoradas": 1,
+    "commits_specs_repo": 3,
+    "versoes_specs_lidas": 6,
+    "commits_specs_vault": 3,
+    "commits_inbox_repo": 2,
+    "git_erros": []
+   },
+   "specs": [
+    {
+     "slug": "busca-antiga",
+     "arquivo": "01_Specs/busca-antiga.md",
+     "titulo": "Busca antiga",
+     "status": "arquivada",
+     "status_bruto": "arquivado",
+     "status_fonte": "frontmatter",
+     "status_texto": "implementada",
+     "arquivada": true,
+     "conta_parada": false,
+     "index": {
+      "tag": "arquivada em 2026-11-20",
+      "status": "arquivada",
+      "pct": null,
+      "secao": "arquivadas"
+     },
+     "status_divergente": false,
+     "andamento_pct": null,
+     "andamento_fonte": "arquivada",
+     "checkboxes": {
+      "feitos": 1,
+      "total": 1,
+      "crit_feitos": 0,
+      "crit_total": 0
+     },
+     "criterios": {
+      "feitos": 1,
+      "total": 1,
+      "base": "arquivo",
+      "secoes": []
+     },
+     "criada_em": "2026-11-01",
+     "criada_aproximada": false,
+     "criada_fonte": "git",
+     "primeira_aparicao_git": "2026-11-01",
+     "renomeada_de": [],
+     "arquivado_em": "2026-11-20",
+     "motivo": "Entregue e documentada no módulo.",
+     "substituido_por": "00_Context/modulos/Auth.md",
+     "ultima_mudanca": "2026-11-01",
+     "historico": [
+      {
+       "data": "2026-11-01",
+       "status": "arquivada",
+       "feitos": 1,
+       "total": 1,
+       "crit_feitos": 0,
+       "crit_total": 0
+      },
+      {
+       "data": "2026-12-01",
+       "status": "arquivada",
+       "feitos": 1,
+       "total": 1,
+       "crit_feitos": 0,
+       "crit_total": 0,
+       "hoje": true
+      }
+     ],
+     "adrs": [
+      {
+       "id": "ADR-5",
+       "via": "adr"
+      }
+     ],
+     "notas": [],
+     "ultima_atividade": "2026-11-01",
+     "ultima_atividade_fonte": "spec",
+     "dias_parada": 30,
+     "parada": false
+    },
+    {
+     "slug": "ideia-solta",
+     "arquivo": "01_Specs/ideia-solta.md",
+     "titulo": "Ideia solta",
+     "status": "desconhecido",
+     "status_bruto": "",
+     "status_fonte": null,
+     "status_texto": "",
+     "arquivada": false,
+     "conta_parada": true,
+     "index": null,
+     "status_divergente": false,
+     "andamento_pct": null,
+     "andamento_fonte": null,
+     "checkboxes": {
+      "feitos": 0,
+      "total": 0,
+      "crit_feitos": 0,
+      "crit_total": 0
+     },
+     "criterios": {
+      "feitos": 0,
+      "total": 0,
+      "base": "arquivo",
+      "secoes": []
+     },
+     "criada_em": "2025-12-01",
+     "criada_aproximada": true,
+     "criada_fonte": "mtime",
+     "primeira_aparicao_git": null,
+     "renomeada_de": [],
+     "arquivado_em": null,
+     "motivo": null,
+     "substituido_por": null,
+     "ultima_mudanca": "2025-12-01",
+     "historico": [
+      {
+       "data": "2026-12-01",
+       "status": "desconhecido",
+       "feitos": 0,
+       "total": 0,
+       "crit_feitos": 0,
+       "crit_total": 0,
+       "hoje": true
+      }
+     ],
+     "adrs": [
+      {
+       "id": "ADR-5",
+       "via": "adr"
+      }
+     ],
+     "notas": [],
+     "ultima_atividade": "2025-12-01",
+     "ultima_atividade_fonte": "spec",
+     "dias_parada": 365,
+     "parada": true
+    },
+    {
+     "slug": "login-social",
+     "arquivo": "01_Specs/login-social.md",
+     "titulo": "Login social",
+     "status": "em-desenvolvimento",
+     "status_bruto": "em-desenvolvimento",
+     "status_fonte": "frontmatter",
+     "status_texto": "em desenvolvimento — Google pronto, Microsoft em teste",
+     "arquivada": false,
+     "conta_parada": true,
+     "index": {
+      "tag": "em desenvolvimento · ~60%",
+      "status": "desconhecido",
+      "pct": 60,
+      "secao": "specs"
+     },
+     "status_divergente": false,
+     "andamento_pct": 60,
+     "andamento_fonte": "_INDEX",
+     "checkboxes": {
+      "feitos": 3,
+      "total": 5,
+      "crit_feitos": 3,
+      "crit_total": 5
+     },
+     "criterios": {
+      "feitos": 3,
+      "total": 5,
+      "base": "secoes",
+      "secoes": [
+       {
+        "titulo": "Critérios de aceite",
+        "feitos": 2,
+        "total": 2
+       },
+       {
+        "titulo": "Fase 2 — contas de escola",
+        "feitos": 1,
+        "total": 3
+       }
+      ]
+     },
+     "criada_em": "2026-09-20",
+     "criada_aproximada": false,
+     "criada_fonte": "linha Data da spec (anterior ao histórico)",
+     "primeira_aparicao_git": "2026-10-01",
+     "renomeada_de": [],
+     "arquivado_em": null,
+     "motivo": null,
+     "substituido_por": null,
+     "ultima_mudanca": "2026-10-15",
+     "historico": [
+      {
+       "data": "2026-10-01",
+       "status": "rascunho",
+       "feitos": 0,
+       "total": 2,
+       "crit_feitos": 0,
+       "crit_total": 2
+      },
+      {
+       "data": "2026-10-15",
+       "status": "em-desenvolvimento",
+       "feitos": 2,
+       "total": 5,
+       "crit_feitos": 2,
+       "crit_total": 5
+      },
+      {
+       "data": "2026-12-01",
+       "status": "em-desenvolvimento",
+       "feitos": 3,
+       "total": 5,
+       "crit_feitos": 3,
+       "crit_total": 5,
+       "hoje": true
+      }
+     ],
+     "adrs": [
+      {
+       "id": "ADR-5",
+       "via": "adr"
+      },
+      {
+       "id": "ADR-3",
+       "via": "spec"
+      },
+      {
+       "id": "ADR-1",
+       "via": "ambos"
+      }
+     ],
+     "notas": [
+      "inbox/2026-11-28-sessao-login.md",
+      "inbox/2026-10-01-sessao-inicial.md",
+      "inbox/PENDENCIAS-abertas.md"
+     ],
+     "ultima_atividade": "2026-11-28",
+     "ultima_atividade_fonte": "nota",
+     "dias_parada": 3,
+     "parada": false
+    },
+    {
+     "slug": "pagamentos-2026-10",
+     "arquivo": "01_Specs/pagamentos-2026-10.md",
+     "titulo": "Pagamentos",
+     "status": "aprovada",
+     "status_bruto": "aprovada",
+     "status_fonte": "corpo",
+     "status_texto": "aprovada",
+     "arquivada": false,
+     "conta_parada": true,
+     "index": {
+      "tag": "aprovada · não iniciada",
+      "status": "aprovada",
+      "pct": null,
+      "secao": "specs"
+     },
+     "status_divergente": false,
+     "andamento_pct": 0,
+     "andamento_fonte": "_INDEX (não iniciada)",
+     "checkboxes": {
+      "feitos": 1,
+      "total": 3,
+      "crit_feitos": 0,
+      "crit_total": 0
+     },
+     "criterios": {
+      "feitos": 1,
+      "total": 3,
+      "base": "arquivo",
+      "secoes": []
+     },
+     "criada_em": "2026-10-15",
+     "criada_aproximada": false,
+     "criada_fonte": "git",
+     "primeira_aparicao_git": "2026-10-15",
+     "renomeada_de": [],
+     "arquivado_em": null,
+     "motivo": null,
+     "substituido_por": null,
+     "ultima_mudanca": "2026-10-15",
+     "historico": [
+      {
+       "data": "2026-10-15",
+       "status": "aprovada",
+       "feitos": 1,
+       "total": 3,
+       "crit_feitos": 0,
+       "crit_total": 0
+      },
+      {
+       "data": "2026-12-01",
+       "status": "aprovada",
+       "feitos": 1,
+       "total": 3,
+       "crit_feitos": 0,
+       "crit_total": 0,
+       "hoje": true
+      }
+     ],
+     "adrs": [
+      {
+       "id": "ADR-5",
+       "via": "adr"
+      }
+     ],
+     "notas": [],
+     "ultima_atividade": "2026-10-15",
+     "ultima_atividade_fonte": "spec",
+     "dias_parada": 47,
+     "parada": true
+    },
+    {
+     "slug": "relatorios-gerenciais",
+     "arquivo": "01_Specs/relatorios-gerenciais.md",
+     "titulo": "Relatórios",
+     "status": "implementada",
+     "status_bruto": "implementada · no ar",
+     "status_fonte": "_INDEX",
+     "status_texto": "",
+     "arquivada": false,
+     "conta_parada": false,
+     "index": {
+      "tag": "implementada · no ar",
+      "status": "implementada",
+      "pct": null,
+      "secao": "specs"
+     },
+     "status_divergente": false,
+     "andamento_pct": null,
+     "andamento_fonte": "no ar, caixas nunca marcadas",
+     "checkboxes": {
+      "feitos": 0,
+      "total": 2,
+      "crit_feitos": 0,
+      "crit_total": 0
+     },
+     "criterios": {
+      "feitos": 0,
+      "total": 2,
+      "base": "arquivo",
+      "secoes": []
+     },
+     "criada_em": "2026-10-01",
+     "criada_aproximada": true,
+     "criada_fonte": "início do histórico (criada nesta data ou antes)",
+     "primeira_aparicao_git": "2026-10-01",
+     "renomeada_de": [
+      "relatorios-antigos"
+     ],
+     "arquivado_em": null,
+     "motivo": null,
+     "substituido_por": null,
+     "ultima_mudanca": "2026-10-01",
+     "historico": [
+      {
+       "data": "2026-10-01",
+       "status": "implementada",
+       "feitos": 0,
+       "total": 2,
+       "crit_feitos": 0,
+       "crit_total": 0
+      },
+      {
+       "data": "2026-12-01",
+       "status": "implementada",
+       "feitos": 0,
+       "total": 2,
+       "crit_feitos": 0,
+       "crit_total": 0,
+       "hoje": true
+      }
+     ],
+     "adrs": [
+      {
+       "id": "ADR-5",
+       "via": "adr"
+      }
+     ],
+     "notas": [
+      "anotacao/ideias.md"
+     ],
+     "ultima_atividade": "2026-10-01",
+     "ultima_atividade_fonte": "spec",
+     "dias_parada": 61,
+     "parada": false
+    }
+   ],
+   "adrs": [
+    {
+     "id": "ADR-5",
+     "num": 5,
+     "arquivo": "ADR-005-auditoria-2026-11.md",
+     "titulo": "ADR-005 — Auditoria",
+     "data": "2026-11-30",
+     "data_aproximada": false,
+     "status": "aceito",
+     "arquivado": false,
+     "status_bruto": "Aceito",
+     "modulo_bruto": "",
+     "modulo": "(sem módulo)",
+     "specs": [
+      "busca-antiga",
+      "ideia-solta",
+      "login-social",
+      "pagamentos-2026-10",
+      "relatorios-gerenciais"
+     ],
+     "ampla": true
+    },
+    {
+     "id": "ADR-3",
+     "num": 3,
+     "arquivo": "ADR-003-sessao-longa.md",
+     "titulo": "ADR-003 — Sessão longa 2026-10-15",
+     "data": "2026-10-15",
+     "data_aproximada": false,
+     "status": "proposto",
+     "arquivado": false,
+     "status_bruto": "Proposto",
+     "modulo_bruto": "auth",
+     "modulo": "Authentication",
+     "specs": [
+      "login-social"
+     ],
+     "ampla": false
+    },
+    {
+     "id": "ADR-2",
+     "num": 2,
+     "arquivo": "ADR-002-sessao-curta-2026-10.md",
+     "titulo": "ADR-002 — Sessão curta",
+     "data": "2026-10-02",
+     "data_aproximada": false,
+     "status": "substituído",
+     "arquivado": true,
+     "status_bruto": "Substituído por ADR-003",
+     "modulo_bruto": "LoginSocial",
+     "modulo": "Login Social",
+     "specs": [],
+     "ampla": false
+    },
+    {
+     "id": "ADR-1",
+     "num": 1,
+     "arquivo": "ADR-001-login-social-2026-09.md",
+     "titulo": "ADR-001 — Login social",
+     "data": "2026-09-01",
+     "data_aproximada": true,
+     "status": "aceito",
+     "arquivado": false,
+     "status_bruto": "Aceito",
+     "modulo_bruto": "Login Social",
+     "modulo": "Login Social",
+     "specs": [
+      "login-social"
+     ],
+     "ampla": false
+    },
+    {
+     "id": "ADR-4",
+     "num": 4,
+     "arquivo": "ADR-004-sem-data.md",
+     "titulo": "ADR-004 — Sem data",
+     "data": null,
+     "data_aproximada": false,
+     "status": "revertido",
+     "arquivado": false,
+     "status_bruto": "Revertido",
+     "modulo_bruto": "",
+     "modulo": "(sem módulo)",
+     "specs": [],
+     "ampla": false
+    },
+    {
+     "id": "ADR-rascunho",
+     "num": null,
+     "arquivo": "ADR-rascunho.md",
+     "titulo": "Rascunho de ADR",
+     "data": null,
+     "data_aproximada": false,
+     "status": "outro",
+     "arquivado": false,
+     "status_bruto": "",
+     "modulo_bruto": "",
+     "modulo": "(sem módulo)",
+     "specs": [],
+     "ampla": false
+    }
+   ],
+   "notas": [
+    {
+     "id": "inbox/2026-11-28-sessao-login.md",
+     "arquivo": "02_Memory/_inbox/2026-11-28-sessao-login.md",
+     "titulo": "Sessão do login",
+     "data": "2026-11-28",
+     "tipo": "sessao",
+     "consolidada": false,
+     "pendencias": false,
+     "specs": [
+      "login-social"
+     ],
+     "ampla": false
+    },
+    {
+     "id": "inbox/2026-10-01-sessao-inicial.md",
+     "arquivo": "02_Memory/_inbox/2026-10-01-sessao-inicial.md",
+     "titulo": "Sessão inicial",
+     "data": "2026-10-01",
+     "tipo": "sessao",
+     "consolidada": true,
+     "pendencias": false,
+     "specs": [
+      "login-social"
+     ],
+     "ampla": false
+    },
+    {
+     "id": "anotacao/ideias.md",
+     "arquivo": "04_Anotações/ideias.md",
+     "titulo": "Ideias",
+     "data": "2026-10-01",
+     "tipo": "anotacao",
+     "consolidada": false,
+     "pendencias": false,
+     "specs": [
+      "relatorios-gerenciais"
+     ],
+     "ampla": false
+    },
+    {
+     "id": "inbox/PENDENCIAS-abertas.md",
+     "arquivo": "02_Memory/_inbox/PENDENCIAS-abertas.md",
+     "titulo": "Pendências",
+     "data": "2025-12-01",
+     "tipo": "sessao",
+     "consolidada": false,
+     "pendencias": true,
+     "specs": [
+      "login-social"
+     ],
+     "ampla": false
+    }
+   ],
+   "versao": 1,
+   "instancia": "fixture"
+  },
+  "grafo": {
+   "nos": [
+    {
+     "id": "CLAUDE.md",
+     "caminho": "CLAUDE.md",
+     "rotulo": "CLAUDE",
+     "tipo": "outro",
+     "area": "outro",
+     "grau_in": 0,
+     "grau_out": 2,
+     "pagerank": 0.007712,
+     "working": false,
+     "arquivado": false,
+     "com": 2,
+     "pc": 0.5
+    },
+    {
+     "id": "02_Memory/ADR-005-auditoria-2026-11.md",
+     "caminho": "02_Memory/ADR-005-auditoria-2026-11.md",
+     "rotulo": "ADR-005-auditoria",
+     "tipo": "adr",
+     "area": "adr",
+     "grau_in": 0,
+     "grau_out": 0,
+     "pagerank": 0.007712,
+     "working": false,
+     "arquivado": false,
+     "com": -1,
+     "pc": 0.0
+    },
+    {
+     "id": "02_Memory/ADR-001-login-social-2026-09.md",
+     "caminho": "02_Memory/ADR-001-login-social-2026-09.md",
+     "rotulo": "ADR-001-login-social",
+     "tipo": "adr",
+     "area": "adr",
+     "grau_in": 1,
+     "grau_out": 1,
+     "pagerank": 0.01099,
+     "working": false,
+     "arquivado": false,
+     "com": 1,
+     "pc": 0.0
+    },
+    {
+     "id": "02_Memory/ADR-004-sem-data.md",
+     "caminho": "02_Memory/ADR-004-sem-data.md",
+     "rotulo": "ADR-004-sem-data",
+     "tipo": "adr",
+     "area": "adr",
+     "grau_in": 0,
+     "grau_out": 0,
+     "pagerank": 0.007712,
+     "working": false,
+     "arquivado": false,
+     "com": -1,
+     "pc": 0.0
+    },
+    {
+     "id": "02_Memory/ADR-003-sessao-longa.md",
+     "caminho": "02_Memory/ADR-003-sessao-longa.md",
+     "rotulo": "ADR-003-sessao-longa",
+     "tipo": "adr",
+     "area": "adr",
+     "grau_in": 2,
+     "grau_out": 1,
+     "pagerank": 0.07503,
+     "working": false,
+     "arquivado": false,
+     "com": 3,
+     "pc": 0.0
+    },
+    {
+     "id": "02_Memory/ADR-002-sessao-curta-2026-10.md",
+     "caminho": "02_Memory/ADR-002-sessao-curta-2026-10.md",
+     "rotulo": "ADR-002-sessao-curta",
+     "tipo": "adr",
+     "area": "adr",
+     "grau_in": 1,
+     "grau_out": 1,
+     "pagerank": 0.0715,
+     "working": false,
+     "arquivado": true,
+     "com": 3,
+     "pc": 0.0
+    },
+    {
+     "id": "02_Memory/ADR-rascunho.md",
+     "caminho": "02_Memory/ADR-rascunho.md",
+     "rotulo": "ADR-rascunho",
+     "tipo": "adr",
+     "area": "adr",
+     "grau_in": 0,
+     "grau_out": 0,
+     "pagerank": 0.007712,
+     "working": false,
+     "arquivado": false,
+     "com": -1,
+     "pc": 0.0
+    },
+    {
+     "id": "04_Anotações/ideias.md",
+     "caminho": "04_Anotações/ideias.md",
+     "rotulo": "ideias",
+     "tipo": "outro",
+     "area": "outro",
+     "grau_in": 0,
+     "grau_out": 0,
+     "pagerank": 0.007712,
+     "working": false,
+     "arquivado": false,
+     "com": -1,
+     "pc": 0.0
+    },
+    {
+     "id": "00_Context/_INDEX.md",
+     "caminho": "00_Context/_INDEX.md",
+     "rotulo": "_INDEX",
+     "tipo": "contexto",
+     "area": "contexto-raiz",
+     "grau_in": 1,
+     "grau_out": 5,
+     "pagerank": 0.01099,
+     "working": false,
+     "arquivado": false,
+     "com": 2,
+     "pc": 0.444
+    },
+    {
+     "id": "00_Context/Solto.md",
+     "caminho": "00_Context/Solto.md",
+     "rotulo": "Solto",
+     "tipo": "contexto",
+     "area": "contexto-raiz",
+     "grau_in": 0,
+     "grau_out": 0,
+     "pagerank": 0.007712,
+     "working": false,
+     "arquivado": false,
+     "com": -1,
+     "pc": 0.0
+    },
+    {
+     "id": "00_Context/Painel.md",
+     "caminho": "00_Context/Painel.md",
+     "rotulo": "Painel",
+     "tipo": "contexto",
+     "area": "contexto-raiz",
+     "grau_in": 4,
+     "grau_out": 2,
+     "pagerank": 0.1133,
+     "working": false,
+     "arquivado": false,
+     "com": 0,
+     "pc": 0.375
+    },
+    {
+     "id": "00_Context/IlhaB.md",
+     "caminho": "00_Context/IlhaB.md",
+     "rotulo": "IlhaB",
+     "tipo": "contexto",
+     "area": "contexto-raiz",
+     "grau_in": 1,
+     "grau_out": 1,
+     "pagerank": 0.05141,
+     "working": false,
+     "arquivado": false,
+     "com": 4,
+     "pc": 0.0
+    },
+    {
+     "id": "00_Context/Visao.md",
+     "caminho": "00_Context/Visao.md",
+     "rotulo": "Visao",
+     "tipo": "contexto",
+     "area": "contexto-raiz",
+     "grau_in": 5,
+     "grau_out": 9,
+     "pagerank": 0.06349,
+     "working": false,
+     "arquivado": false,
+     "com": 0,
+     "pc": 0.54
+    },
+    {
+     "id": "00_Context/IlhaA.md",
+     "caminho": "00_Context/IlhaA.md",
+     "rotulo": "IlhaA",
+     "tipo": "contexto",
+     "area": "contexto-raiz",
+     "grau_in": 1,
+     "grau_out": 1,
+     "pagerank": 0.05141,
+     "working": false,
+     "arquivado": false,
+     "com": 4,
+     "pc": 0.0
+    },
+    {
+     "id": "00_Context/Antigo.md",
+     "caminho": "00_Context/Antigo.md",
+     "rotulo": "Antigo",
+     "tipo": "contexto",
+     "area": "contexto-raiz",
+     "grau_in": 0,
+     "grau_out": 0,
+     "pagerank": 0.007712,
+     "working": false,
+     "arquivado": true,
+     "com": -1,
+     "pc": 0.0
+    },
+    {
+     "id": "00_Context/componentes/Botao.md",
+     "caminho": "00_Context/componentes/Botao.md",
+     "rotulo": "Botao",
+     "tipo": "componente",
+     "area": "componentes",
+     "grau_in": 1,
+     "grau_out": 1,
+     "pagerank": 0.01371,
+     "working": false,
+     "arquivado": false,
+     "com": 0,
+     "pc": 0.0
+    },
+    {
+     "id": "00_Context/engenharia/Fluxo.md",
+     "caminho": "00_Context/engenharia/Fluxo.md",
+     "rotulo": "Fluxo",
+     "tipo": "engenharia",
+     "area": "engenharia",
+     "grau_in": 1,
+     "grau_out": 1,
+     "pagerank": 0.01371,
+     "working": false,
+     "arquivado": false,
+     "com": 0,
+     "pc": 0.0
+    },
+    {
+     "id": "00_Context/modulos/Tokens.md",
+     "caminho": "00_Context/modulos/Tokens.md",
+     "rotulo": "Tokens",
+     "tipo": "modulo",
+     "area": "modulos-core",
+     "grau_in": 3,
+     "grau_out": 3,
+     "pagerank": 0.05063,
+     "working": false,
+     "arquivado": false,
+     "com": 1,
+     "pc": 0.375
+    },
+    {
+     "id": "00_Context/modulos/Auth.md",
+     "caminho": "00_Context/modulos/Auth.md",
+     "rotulo": "Auth",
+     "tipo": "modulo",
+     "area": "modulos-core",
+     "grau_in": 6,
+     "grau_out": 3,
+     "pagerank": 0.06192,
+     "working": true,
+     "arquivado": false,
+     "com": 1,
+     "pc": 0.5
+    },
+    {
+     "id": "00_Context/modulos/Cobranca.md",
+     "caminho": "00_Context/modulos/Cobranca.md",
+     "rotulo": "Cobranca",
+     "tipo": "modulo",
+     "area": "modulos-core",
+     "grau_in": 3,
+     "grau_out": 2,
+     "pagerank": 0.1076,
+     "working": false,
+     "arquivado": false,
+     "com": 0,
+     "pc": 0.0
+    },
+    {
+     "id": "00_Context/modulos/Sessao.md",
+     "caminho": "00_Context/modulos/Sessao.md",
+     "rotulo": "Sessao",
+     "tipo": "modulo",
+     "area": "modulos-core",
+     "grau_in": 3,
+     "grau_out": 2,
+     "pagerank": 0.0456,
+     "working": false,
+     "arquivado": false,
+     "com": 1,
+     "pc": 0.444
+    },
+    {
+     "id": "00_Context/modulos/Faturas.md",
+     "caminho": "00_Context/modulos/Faturas.md",
+     "rotulo": "Faturas",
+     "tipo": "modulo",
+     "area": "modulos-core",
+     "grau_in": 3,
+     "grau_out": 2,
+     "pagerank": 0.1076,
+     "working": false,
+     "arquivado": false,
+     "com": 0,
+     "pc": 0.0
+    },
+    {
+     "id": "03_Glossary/Termos.md",
+     "caminho": "03_Glossary/Termos.md",
+     "rotulo": "Termos",
+     "tipo": "glossario",
+     "area": "glossario",
+     "grau_in": 1,
+     "grau_out": 1,
+     "pagerank": 0.01371,
+     "working": false,
+     "arquivado": false,
+     "com": 0,
+     "pc": 0.0
+    },
+    {
+     "id": "01_Specs/busca-antiga.md",
+     "caminho": "01_Specs/busca-antiga.md",
+     "rotulo": "busca-antiga",
+     "tipo": "spec",
+     "area": "specs",
+     "grau_in": 1,
+     "grau_out": 0,
+     "pagerank": 0.00958,
+     "working": false,
+     "arquivado": true,
+     "com": 2,
+     "pc": 0.0
+    },
+    {
+     "id": "01_Specs/ideia-solta.md",
+     "caminho": "01_Specs/ideia-solta.md",
+     "rotulo": "ideia-solta",
+     "tipo": "spec",
+     "area": "specs",
+     "grau_in": 0,
+     "grau_out": 0,
+     "pagerank": 0.007712,
+     "working": false,
+     "arquivado": false,
+     "com": -1,
+     "pc": 0.0
+    },
+    {
+     "id": "01_Specs/relatorios-gerenciais.md",
+     "caminho": "01_Specs/relatorios-gerenciais.md",
+     "rotulo": "relatorios-gerenciais",
+     "tipo": "spec",
+     "area": "specs",
+     "grau_in": 1,
+     "grau_out": 1,
+     "pagerank": 0.00958,
+     "working": false,
+     "arquivado": false,
+     "com": 2,
+     "pc": 0.5
+    },
+    {
+     "id": "01_Specs/_template.md",
+     "caminho": "01_Specs/_template.md",
+     "rotulo": "_template",
+     "tipo": "spec",
+     "area": "specs",
+     "grau_in": 0,
+     "grau_out": 0,
+     "pagerank": 0.007712,
+     "working": false,
+     "arquivado": false,
+     "com": -1,
+     "pc": 0.0
+    },
+    {
+     "id": "01_Specs/login-social.md",
+     "caminho": "01_Specs/login-social.md",
+     "rotulo": "login-social",
+     "tipo": "spec",
+     "area": "specs",
+     "grau_in": 2,
+     "grau_out": 0,
+     "pagerank": 0.02392,
+     "working": false,
+     "arquivado": false,
+     "com": 1,
+     "pc": 0.5
+    },
+    {
+     "id": "01_Specs/pagamentos-2026-10.md",
+     "caminho": "01_Specs/pagamentos-2026-10.md",
+     "rotulo": "pagamentos-2026-10",
+     "tipo": "spec",
+     "area": "specs",
+     "grau_in": 1,
+     "grau_out": 0,
+     "pagerank": 0.00958,
+     "working": false,
+     "arquivado": false,
+     "com": 2,
+     "pc": 0.0
+    },
+    {
+     "id": "memoria/adrs-auth.md",
+     "caminho": "memoria/adrs-auth.md",
+     "rotulo": "adrs-auth",
+     "tipo": "memoria",
+     "area": "memoria",
+     "grau_in": 0,
+     "grau_out": 1,
+     "pagerank": 0.007712,
+     "working": false,
+     "arquivado": false,
+     "com": 3,
+     "pc": 0.0
+    },
+    {
+     "id": "memoria/MEMORY.md",
+     "caminho": "memoria/MEMORY.md",
+     "rotulo": "MEMORY",
+     "tipo": "memoria",
+     "area": "memoria",
+     "grau_in": 0,
+     "grau_out": 2,
+     "pagerank": 0.007712,
+     "working": false,
+     "arquivado": false,
+     "com": 1,
+     "pc": 0.0
+    }
+   ],
+   "arestas": [
+    [
+     0,
+     8,
+     1
+    ],
+    [
+     0,
+     12,
+     1
+    ],
+    [
+     2,
+     18,
+     1
+    ],
+    [
+     4,
+     5,
+     0
+    ],
+    [
+     5,
+     4,
+     0
+    ],
+    [
+     8,
+     18,
+     1
+    ],
+    [
+     8,
+     23,
+     1
+    ],
+    [
+     8,
+     25,
+     1
+    ],
+    [
+     8,
+     27,
+     1
+    ],
+    [
+     8,
+     28,
+     1
+    ],
+    [
+     10,
+     19,
+     1
+    ],
+    [
+     10,
+     21,
+     1
+    ],
+    [
+     11,
+     13,
+     1
+    ],
+    [
+     12,
+     10,
+     1
+    ],
+    [
+     12,
+     15,
+     1
+    ],
+    [
+     12,
+     16,
+     1
+    ],
+    [
+     12,
+     17,
+     1
+    ],
+    [
+     12,
+     18,
+     1
+    ],
+    [
+     12,
+     19,
+     1
+    ],
+    [
+     12,
+     20,
+     1
+    ],
+    [
+     12,
+     21,
+     1
+    ],
+    [
+     12,
+     22,
+     1
+    ],
+    [
+     13,
+     11,
+     1
+    ],
+    [
+     15,
+     12,
+     1
+    ],
+    [
+     16,
+     12,
+     1
+    ],
+    [
+     17,
+     18,
+     1
+    ],
+    [
+     17,
+     20,
+     1
+    ],
+    [
+     17,
+     27,
+     0
+    ],
+    [
+     18,
+     12,
+     1
+    ],
+    [
+     18,
+     17,
+     1
+    ],
+    [
+     18,
+     20,
+     1
+    ],
+    [
+     19,
+     10,
+     1
+    ],
+    [
+     19,
+     21,
+     1
+    ],
+    [
+     20,
+     17,
+     1
+    ],
+    [
+     20,
+     18,
+     1
+    ],
+    [
+     21,
+     10,
+     1
+    ],
+    [
+     21,
+     19,
+     1
+    ],
+    [
+     22,
+     12,
+     1
+    ],
+    [
+     25,
+     10,
+     1
+    ],
+    [
+     29,
+     4,
+     0
+    ],
+    [
+     30,
+     2,
+     0
+    ],
+    [
+     30,
+     18,
+     1
+    ]
+   ],
+   "metricas": {
+    "nos": 31,
+    "arestas": 42,
+    "contexto": 15,
+    "adrs": 6,
+    "specs": 6,
+    "orfaos": [
+     "00_Context/Antigo.md",
+     "00_Context/Solto.md"
+    ],
+    "adrs_nunca_citados": [
+     "02_Memory/ADR-005-auditoria-2026-11.md",
+     "02_Memory/ADR-004-sem-data.md",
+     "02_Memory/ADR-rascunho.md"
+    ],
+    "nao_resolvidas": [
+     {
+      "origem": "00_Context/Visao.md",
+      "alvo": "NaoExiste"
+     },
+     {
+      "origem": "00_Context/Visao.md",
+      "alvo": "diagrama.png"
+     }
+    ],
+    "hubs": [
+     {
+      "id": "00_Context/Visao.md",
+      "grau": 14,
+      "grau_in": 5,
+      "grau_out": 9
+     },
+     {
+      "id": "00_Context/modulos/Auth.md",
+      "grau": 9,
+      "grau_in": 6,
+      "grau_out": 3
+     },
+     {
+      "id": "00_Context/_INDEX.md",
+      "grau": 6,
+      "grau_in": 1,
+      "grau_out": 5
+     },
+     {
+      "id": "00_Context/Painel.md",
+      "grau": 6,
+      "grau_in": 4,
+      "grau_out": 2
+     },
+     {
+      "id": "00_Context/modulos/Tokens.md",
+      "grau": 6,
+      "grau_in": 3,
+      "grau_out": 3
+     },
+     {
+      "id": "00_Context/modulos/Cobranca.md",
+      "grau": 5,
+      "grau_in": 3,
+      "grau_out": 2
+     },
+     {
+      "id": "00_Context/modulos/Sessao.md",
+      "grau": 5,
+      "grau_in": 3,
+      "grau_out": 2
+     },
+     {
+      "id": "00_Context/modulos/Faturas.md",
+      "grau": 5,
+      "grau_in": 3,
+      "grau_out": 2
+     },
+     {
+      "id": "00_Context/IlhaB.md",
+      "grau": 2,
+      "grau_in": 1,
+      "grau_out": 1
+     },
+     {
+      "id": "00_Context/IlhaA.md",
+      "grau": 2,
+      "grau_in": 1,
+      "grau_out": 1
+     },
+     {
+      "id": "00_Context/componentes/Botao.md",
+      "grau": 2,
+      "grau_in": 1,
+      "grau_out": 1
+     },
+     {
+      "id": "00_Context/engenharia/Fluxo.md",
+      "grau": 2,
+      "grau_in": 1,
+      "grau_out": 1
+     },
+     {
+      "id": "03_Glossary/Termos.md",
+      "grau": 2,
+      "grau_in": 1,
+      "grau_out": 1
+     },
+     {
+      "id": "00_Context/Solto.md",
+      "grau": 0,
+      "grau_in": 0,
+      "grau_out": 0
+     },
+     {
+      "id": "00_Context/Antigo.md",
+      "grau": 0,
+      "grau_in": 0,
+      "grau_out": 0
+     }
+    ],
+    "pagerank_top": [
+     {
+      "id": "00_Context/Painel.md",
+      "pagerank": 0.1133
+     },
+     {
+      "id": "00_Context/modulos/Cobranca.md",
+      "pagerank": 0.1076
+     },
+     {
+      "id": "00_Context/modulos/Faturas.md",
+      "pagerank": 0.1076
+     },
+     {
+      "id": "00_Context/Visao.md",
+      "pagerank": 0.06349
+     },
+     {
+      "id": "00_Context/modulos/Auth.md",
+      "pagerank": 0.06192
+     },
+     {
+      "id": "00_Context/IlhaB.md",
+      "pagerank": 0.05141
+     },
+     {
+      "id": "00_Context/IlhaA.md",
+      "pagerank": 0.05141
+     },
+     {
+      "id": "00_Context/modulos/Tokens.md",
+      "pagerank": 0.05063
+     },
+     {
+      "id": "00_Context/modulos/Sessao.md",
+      "pagerank": 0.0456
+     },
+     {
+      "id": "00_Context/componentes/Botao.md",
+      "pagerank": 0.01371
+     },
+     {
+      "id": "00_Context/engenharia/Fluxo.md",
+      "pagerank": 0.01371
+     },
+     {
+      "id": "03_Glossary/Termos.md",
+      "pagerank": 0.01371
+     },
+     {
+      "id": "00_Context/_INDEX.md",
+      "pagerank": 0.01099
+     },
+     {
+      "id": "00_Context/Solto.md",
+      "pagerank": 0.007712
+     },
+     {
+      "id": "00_Context/Antigo.md",
+      "pagerank": 0.007712
+     }
+    ],
+    "componentes": {
+     "total": 11,
+     "maior": 18,
+     "isolados": 8,
+     "ilhas": [
+      [
+       "02_Memory/ADR-002-sessao-curta-2026-10.md",
+       "02_Memory/ADR-003-sessao-longa.md",
+       "memoria/adrs-auth.md"
+      ],
+      [
+       "00_Context/IlhaA.md",
+       "00_Context/IlhaB.md"
+      ]
+     ]
+    },
+    "working": [
+     "00_Context/modulos/Auth.md"
+    ],
+    "arquivados": {
+     "total": 3,
+     "por_tipo": {
+      "adr": 1,
+      "contexto": 1,
+      "spec": 1
+     },
+     "ids": [
+      "00_Context/Antigo.md",
+      "01_Specs/busca-antiga.md",
+      "02_Memory/ADR-002-sessao-curta-2026-10.md"
+     ]
+    },
+    "comunidades": [
+     {
+      "id": 0,
+      "n": 7,
+      "top": [
+       "00_Context/Painel.md",
+       "00_Context/modulos/Cobranca.md",
+       "00_Context/modulos/Faturas.md",
+       "00_Context/Visao.md",
+       "00_Context/componentes/Botao.md"
+      ]
+     },
+     {
+      "id": 1,
+      "n": 6,
+      "top": [
+       "00_Context/modulos/Auth.md",
+       "00_Context/modulos/Tokens.md",
+       "00_Context/modulos/Sessao.md",
+       "01_Specs/login-social.md",
+       "02_Memory/ADR-001-login-social-2026-09.md"
+      ]
+     },
+     {
+      "id": 2,
+      "n": 5,
+      "top": [
+       "00_Context/_INDEX.md",
+       "01_Specs/busca-antiga.md",
+       "01_Specs/pagamentos-2026-10.md",
+       "01_Specs/relatorios-gerenciais.md",
+       "CLAUDE.md"
+      ]
+     },
+     {
+      "id": 3,
+      "n": 3,
+      "top": [
+       "02_Memory/ADR-003-sessao-longa.md",
+       "02_Memory/ADR-002-sessao-curta-2026-10.md",
+       "memoria/adrs-auth.md"
+      ]
+     },
+     {
+      "id": 4,
+      "n": 2,
+      "top": [
+       "00_Context/IlhaA.md",
+       "00_Context/IlhaB.md"
+      ]
+     }
+    ],
+    "pontes": [
+     {
+      "id": "00_Context/Visao.md",
+      "pc": 0.54,
+      "comunidades": 3,
+      "grau": 14
+     },
+     {
+      "id": "00_Context/modulos/Auth.md",
+      "pc": 0.5,
+      "comunidades": 3,
+      "grau": 9
+     }
+    ]
+   },
+   "gerado_em": "2026-12-01T09:00:00-03:00",
+   "tempo_s": 0.0,
+   "vault": "/tmp/vault-de-teste/vault/Alfa_dev",
+   "memoria_dir": "/tmp/vault-de-teste/memoria",
+   "universo": {
+    "nos": [
+     {
+      "id": "LEIA-ME.md",
+      "caminho": "LEIA-ME.md",
+      "rotulo": "LEIA-ME",
+      "tipo": "outro",
+      "area": "raiz do vault",
+      "grau_in": 0,
+      "grau_out": 1,
+      "pagerank": 0.007281,
+      "working": false,
+      "arquivado": false,
+      "com": 1,
+      "pc": 0.0,
+      "projeto": "(raiz)",
+      "og": -1
+     },
+     {
+      "id": "Beta_dev/02_Memory/ADR-001-inicio-2026-11.md",
+      "caminho": "Beta_dev/02_Memory/ADR-001-inicio-2026-11.md",
+      "rotulo": "ADR-001-inicio",
+      "tipo": "adr",
+      "area": "Beta_dev · 02_Memory",
+      "grau_in": 0,
+      "grau_out": 0,
+      "pagerank": 0.007281,
+      "working": false,
+      "arquivado": false,
+      "com": -1,
+      "pc": 0.0,
+      "projeto": "Beta_dev",
+      "og": 1
+     },
+     {
+      "id": "Beta_dev/00_Context/Guia.md",
+      "caminho": "Beta_dev/00_Context/Guia.md",
+      "rotulo": "Guia",
+      "tipo": "contexto",
+      "area": "Beta_dev · 00_Context",
+      "grau_in": 0,
+      "grau_out": 1,
+      "pagerank": 0.007281,
+      "working": false,
+      "arquivado": false,
+      "com": 5,
+      "pc": 0.0,
+      "projeto": "Beta_dev",
+      "og": 1
+     },
+     {
+      "id": "Beta_dev/01_Specs/onboarding.md",
+      "caminho": "Beta_dev/01_Specs/onboarding.md",
+      "rotulo": "onboarding",
+      "tipo": "spec",
+      "area": "Beta_dev · 01_Specs",
+      "grau_in": 1,
+      "grau_out": 0,
+      "pagerank": 0.01347,
+      "working": false,
+      "arquivado": false,
+      "com": 5,
+      "pc": 0.0,
+      "projeto": "Beta_dev",
+      "og": 1
+     },
+     {
+      "id": "Alfa_dev/CLAUDE.md",
+      "caminho": "Alfa_dev/CLAUDE.md",
+      "rotulo": "CLAUDE",
+      "tipo": "outro",
+      "area": "Alfa_dev · outro",
+      "grau_in": 1,
+      "grau_out": 2,
+      "pagerank": 0.01347,
+      "working": false,
+      "arquivado": false,
+      "com": 1,
+      "pc": 0.444,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/02_Memory/ADR-005-auditoria-2026-11.md",
+      "caminho": "Alfa_dev/02_Memory/ADR-005-auditoria-2026-11.md",
+      "rotulo": "ADR-005-auditoria",
+      "tipo": "adr",
+      "area": "Alfa_dev · adr",
+      "grau_in": 0,
+      "grau_out": 0,
+      "pagerank": 0.007281,
+      "working": false,
+      "arquivado": false,
+      "com": -1,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/02_Memory/ADR-001-login-social-2026-09.md",
+      "caminho": "Alfa_dev/02_Memory/ADR-001-login-social-2026-09.md",
+      "rotulo": "ADR-001-login-social",
+      "tipo": "adr",
+      "area": "Alfa_dev · adr",
+      "grau_in": 1,
+      "grau_out": 1,
+      "pagerank": 0.01038,
+      "working": false,
+      "arquivado": false,
+      "com": 2,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/02_Memory/ADR-004-sem-data.md",
+      "caminho": "Alfa_dev/02_Memory/ADR-004-sem-data.md",
+      "rotulo": "ADR-004-sem-data",
+      "tipo": "adr",
+      "area": "Alfa_dev · adr",
+      "grau_in": 0,
+      "grau_out": 0,
+      "pagerank": 0.007281,
+      "working": false,
+      "arquivado": false,
+      "com": -1,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/02_Memory/ADR-003-sessao-longa.md",
+      "caminho": "Alfa_dev/02_Memory/ADR-003-sessao-longa.md",
+      "rotulo": "ADR-003-sessao-longa",
+      "tipo": "adr",
+      "area": "Alfa_dev · adr",
+      "grau_in": 2,
+      "grau_out": 1,
+      "pagerank": 0.07084,
+      "working": false,
+      "arquivado": false,
+      "com": 3,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/02_Memory/ADR-002-sessao-curta-2026-10.md",
+      "caminho": "Alfa_dev/02_Memory/ADR-002-sessao-curta-2026-10.md",
+      "rotulo": "ADR-002-sessao-curta",
+      "tipo": "adr",
+      "area": "Alfa_dev · adr",
+      "grau_in": 1,
+      "grau_out": 1,
+      "pagerank": 0.06751,
+      "working": false,
+      "arquivado": true,
+      "com": 3,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/02_Memory/ADR-rascunho.md",
+      "caminho": "Alfa_dev/02_Memory/ADR-rascunho.md",
+      "rotulo": "ADR-rascunho",
+      "tipo": "adr",
+      "area": "Alfa_dev · adr",
+      "grau_in": 0,
+      "grau_out": 0,
+      "pagerank": 0.007281,
+      "working": false,
+      "arquivado": false,
+      "com": -1,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/04_Anotações/ideias.md",
+      "caminho": "Alfa_dev/04_Anotações/ideias.md",
+      "rotulo": "ideias",
+      "tipo": "outro",
+      "area": "Alfa_dev · outro",
+      "grau_in": 0,
+      "grau_out": 0,
+      "pagerank": 0.007281,
+      "working": false,
+      "arquivado": false,
+      "com": -1,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/00_Context/_INDEX.md",
+      "caminho": "Alfa_dev/00_Context/_INDEX.md",
+      "rotulo": "_INDEX",
+      "tipo": "contexto",
+      "area": "Alfa_dev · contexto-raiz",
+      "grau_in": 1,
+      "grau_out": 5,
+      "pagerank": 0.01301,
+      "working": false,
+      "arquivado": false,
+      "com": 1,
+      "pc": 0.444,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/00_Context/Solto.md",
+      "caminho": "Alfa_dev/00_Context/Solto.md",
+      "rotulo": "Solto",
+      "tipo": "contexto",
+      "area": "Alfa_dev · contexto-raiz",
+      "grau_in": 0,
+      "grau_out": 0,
+      "pagerank": 0.007281,
+      "working": false,
+      "arquivado": false,
+      "com": -1,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/00_Context/Painel.md",
+      "caminho": "Alfa_dev/00_Context/Painel.md",
+      "rotulo": "Painel",
+      "tipo": "contexto",
+      "area": "Alfa_dev · contexto-raiz",
+      "grau_in": 4,
+      "grau_out": 2,
+      "pagerank": 0.1049,
+      "working": false,
+      "arquivado": false,
+      "com": 0,
+      "pc": 0.375,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/00_Context/IlhaB.md",
+      "caminho": "Alfa_dev/00_Context/IlhaB.md",
+      "rotulo": "IlhaB",
+      "tipo": "contexto",
+      "area": "Alfa_dev · contexto-raiz",
+      "grau_in": 1,
+      "grau_out": 1,
+      "pagerank": 0.04854,
+      "working": false,
+      "arquivado": false,
+      "com": 4,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/00_Context/Visao.md",
+      "caminho": "Alfa_dev/00_Context/Visao.md",
+      "rotulo": "Visao",
+      "tipo": "contexto",
+      "area": "Alfa_dev · contexto-raiz",
+      "grau_in": 5,
+      "grau_out": 10,
+      "pagerank": 0.06119,
+      "working": false,
+      "arquivado": false,
+      "com": 0,
+      "pc": 0.512,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/00_Context/IlhaA.md",
+      "caminho": "Alfa_dev/00_Context/IlhaA.md",
+      "rotulo": "IlhaA",
+      "tipo": "contexto",
+      "area": "Alfa_dev · contexto-raiz",
+      "grau_in": 1,
+      "grau_out": 1,
+      "pagerank": 0.04854,
+      "working": false,
+      "arquivado": false,
+      "com": 4,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/00_Context/Antigo.md",
+      "caminho": "Alfa_dev/00_Context/Antigo.md",
+      "rotulo": "Antigo",
+      "tipo": "contexto",
+      "area": "Alfa_dev · contexto-raiz",
+      "grau_in": 0,
+      "grau_out": 0,
+      "pagerank": 0.007281,
+      "working": false,
+      "arquivado": true,
+      "com": -1,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/00_Context/componentes/Botao.md",
+      "caminho": "Alfa_dev/00_Context/componentes/Botao.md",
+      "rotulo": "Botao",
+      "tipo": "componente",
+      "area": "Alfa_dev · componentes",
+      "grau_in": 1,
+      "grau_out": 1,
+      "pagerank": 0.01248,
+      "working": false,
+      "arquivado": false,
+      "com": 0,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/00_Context/engenharia/Fluxo.md",
+      "caminho": "Alfa_dev/00_Context/engenharia/Fluxo.md",
+      "rotulo": "Fluxo",
+      "tipo": "engenharia",
+      "area": "Alfa_dev · engenharia",
+      "grau_in": 1,
+      "grau_out": 1,
+      "pagerank": 0.01248,
+      "working": false,
+      "arquivado": false,
+      "com": 0,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/00_Context/modulos/Tokens.md",
+      "caminho": "Alfa_dev/00_Context/modulos/Tokens.md",
+      "rotulo": "Tokens",
+      "tipo": "modulo",
+      "area": "Alfa_dev · modulos-core",
+      "grau_in": 3,
+      "grau_out": 3,
+      "pagerank": 0.04672,
+      "working": false,
+      "arquivado": false,
+      "com": 2,
+      "pc": 0.375,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/00_Context/modulos/Auth.md",
+      "caminho": "Alfa_dev/00_Context/modulos/Auth.md",
+      "rotulo": "Auth",
+      "tipo": "modulo",
+      "area": "Alfa_dev · modulos-core",
+      "grau_in": 6,
+      "grau_out": 3,
+      "pagerank": 0.05773,
+      "working": true,
+      "arquivado": false,
+      "com": 2,
+      "pc": 0.5,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/00_Context/modulos/Cobranca.md",
+      "caminho": "Alfa_dev/00_Context/modulos/Cobranca.md",
+      "rotulo": "Cobranca",
+      "tipo": "modulo",
+      "area": "Alfa_dev · modulos-core",
+      "grau_in": 3,
+      "grau_out": 2,
+      "pagerank": 0.09926,
+      "working": false,
+      "arquivado": false,
+      "com": 0,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/00_Context/modulos/Sessao.md",
+      "caminho": "Alfa_dev/00_Context/modulos/Sessao.md",
+      "rotulo": "Sessao",
+      "tipo": "modulo",
+      "area": "Alfa_dev · modulos-core",
+      "grau_in": 3,
+      "grau_out": 2,
+      "pagerank": 0.04208,
+      "working": false,
+      "arquivado": false,
+      "com": 2,
+      "pc": 0.444,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/00_Context/modulos/Faturas.md",
+      "caminho": "Alfa_dev/00_Context/modulos/Faturas.md",
+      "rotulo": "Faturas",
+      "tipo": "modulo",
+      "area": "Alfa_dev · modulos-core",
+      "grau_in": 3,
+      "grau_out": 2,
+      "pagerank": 0.09926,
+      "working": false,
+      "arquivado": false,
+      "com": 0,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/03_Glossary/Termos.md",
+      "caminho": "Alfa_dev/03_Glossary/Termos.md",
+      "rotulo": "Termos",
+      "tipo": "glossario",
+      "area": "Alfa_dev · glossario",
+      "grau_in": 1,
+      "grau_out": 1,
+      "pagerank": 0.01248,
+      "working": false,
+      "arquivado": false,
+      "com": 0,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/01_Specs/busca-antiga.md",
+      "caminho": "Alfa_dev/01_Specs/busca-antiga.md",
+      "rotulo": "busca-antiga",
+      "tipo": "spec",
+      "area": "Alfa_dev · specs",
+      "grau_in": 1,
+      "grau_out": 0,
+      "pagerank": 0.009492,
+      "working": false,
+      "arquivado": true,
+      "com": 1,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/01_Specs/ideia-solta.md",
+      "caminho": "Alfa_dev/01_Specs/ideia-solta.md",
+      "rotulo": "ideia-solta",
+      "tipo": "spec",
+      "area": "Alfa_dev · specs",
+      "grau_in": 0,
+      "grau_out": 0,
+      "pagerank": 0.007281,
+      "working": false,
+      "arquivado": false,
+      "com": -1,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/01_Specs/relatorios-gerenciais.md",
+      "caminho": "Alfa_dev/01_Specs/relatorios-gerenciais.md",
+      "rotulo": "relatorios-gerenciais",
+      "tipo": "spec",
+      "area": "Alfa_dev · specs",
+      "grau_in": 1,
+      "grau_out": 1,
+      "pagerank": 0.009492,
+      "working": false,
+      "arquivado": false,
+      "com": 1,
+      "pc": 0.5,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/01_Specs/_template.md",
+      "caminho": "Alfa_dev/01_Specs/_template.md",
+      "rotulo": "_template",
+      "tipo": "spec",
+      "area": "Alfa_dev · specs",
+      "grau_in": 0,
+      "grau_out": 0,
+      "pagerank": 0.007281,
+      "working": false,
+      "arquivado": false,
+      "com": -1,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/01_Specs/login-social.md",
+      "caminho": "Alfa_dev/01_Specs/login-social.md",
+      "rotulo": "login-social",
+      "tipo": "spec",
+      "area": "Alfa_dev · specs",
+      "grau_in": 2,
+      "grau_out": 0,
+      "pagerank": 0.02273,
+      "working": false,
+      "arquivado": false,
+      "com": 2,
+      "pc": 0.5,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/01_Specs/pagamentos-2026-10.md",
+      "caminho": "Alfa_dev/01_Specs/pagamentos-2026-10.md",
+      "rotulo": "pagamentos-2026-10",
+      "tipo": "spec",
+      "area": "Alfa_dev · specs",
+      "grau_in": 1,
+      "grau_out": 0,
+      "pagerank": 0.009492,
+      "working": false,
+      "arquivado": false,
+      "com": 1,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "memoria/adrs-auth.md",
+      "caminho": "memoria/adrs-auth.md",
+      "rotulo": "adrs-auth",
+      "tipo": "memoria",
+      "area": "memória do agente",
+      "grau_in": 0,
+      "grau_out": 1,
+      "pagerank": 0.007281,
+      "working": false,
+      "arquivado": false,
+      "com": 3,
+      "pc": 0.0,
+      "projeto": "memoria-agente",
+      "og": -1
+     },
+     {
+      "id": "memoria/MEMORY.md",
+      "caminho": "memoria/MEMORY.md",
+      "rotulo": "MEMORY",
+      "tipo": "memoria",
+      "area": "memória do agente",
+      "grau_in": 0,
+      "grau_out": 2,
+      "pagerank": 0.007281,
+      "working": false,
+      "arquivado": false,
+      "com": 2,
+      "pc": 0.0,
+      "projeto": "memoria-agente",
+      "og": -1
+     },
+     {
+      "id": "Alfa_dev/00_Context/foto.jpg",
+      "caminho": "Alfa_dev/00_Context/foto.jpg",
+      "rotulo": "foto.jpg",
+      "tipo": "anexo",
+      "area": "Alfa_dev · contexto-raiz",
+      "grau_in": 0,
+      "grau_out": 0,
+      "pagerank": 0.007281,
+      "working": false,
+      "arquivado": false,
+      "com": -1,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     },
+     {
+      "id": "Alfa_dev/00_Context/diagrama.png",
+      "caminho": "Alfa_dev/00_Context/diagrama.png",
+      "rotulo": "diagrama.png",
+      "tipo": "anexo",
+      "area": "Alfa_dev · contexto-raiz",
+      "grau_in": 1,
+      "grau_out": 0,
+      "pagerank": 0.01248,
+      "working": false,
+      "arquivado": false,
+      "com": 0,
+      "pc": 0.0,
+      "projeto": "Alfa_dev",
+      "og": 0
+     }
+    ],
+    "arestas": [
+     [
+      0,
+      4,
+      1
+     ],
+     [
+      2,
+      3,
+      1
+     ],
+     [
+      4,
+      12,
+      1
+     ],
+     [
+      4,
+      16,
+      1
+     ],
+     [
+      6,
+      22,
+      1
+     ],
+     [
+      8,
+      9,
+      0
+     ],
+     [
+      9,
+      8,
+      0
+     ],
+     [
+      12,
+      22,
+      1
+     ],
+     [
+      12,
+      27,
+      1
+     ],
+     [
+      12,
+      29,
+      1
+     ],
+     [
+      12,
+      31,
+      1
+     ],
+     [
+      12,
+      32,
+      1
+     ],
+     [
+      14,
+      23,
+      1
+     ],
+     [
+      14,
+      25,
+      1
+     ],
+     [
+      15,
+      17,
+      1
+     ],
+     [
+      16,
+      14,
+      1
+     ],
+     [
+      16,
+      19,
+      1
+     ],
+     [
+      16,
+      20,
+      1
+     ],
+     [
+      16,
+      21,
+      1
+     ],
+     [
+      16,
+      22,
+      1
+     ],
+     [
+      16,
+      23,
+      1
+     ],
+     [
+      16,
+      24,
+      1
+     ],
+     [
+      16,
+      25,
+      1
+     ],
+     [
+      16,
+      26,
+      1
+     ],
+     [
+      16,
+      36,
+      1
+     ],
+     [
+      17,
+      15,
+      1
+     ],
+     [
+      19,
+      16,
+      1
+     ],
+     [
+      20,
+      16,
+      1
+     ],
+     [
+      21,
+      22,
+      1
+     ],
+     [
+      21,
+      24,
+      1
+     ],
+     [
+      21,
+      31,
+      0
+     ],
+     [
+      22,
+      16,
+      1
+     ],
+     [
+      22,
+      21,
+      1
+     ],
+     [
+      22,
+      24,
+      1
+     ],
+     [
+      23,
+      14,
+      1
+     ],
+     [
+      23,
+      25,
+      1
+     ],
+     [
+      24,
+      21,
+      1
+     ],
+     [
+      24,
+      22,
+      1
+     ],
+     [
+      25,
+      14,
+      1
+     ],
+     [
+      25,
+      23,
+      1
+     ],
+     [
+      26,
+      16,
+      1
+     ],
+     [
+      29,
+      14,
+      1
+     ],
+     [
+      33,
+      8,
+      0
+     ],
+     [
+      34,
+      6,
+      0
+     ],
+     [
+      34,
+      22,
+      1
+     ]
+    ],
+    "metricas": {
+     "nos": 37,
+     "arestas": 45,
+     "contexto": 16,
+     "adrs": 7,
+     "specs": 7,
+     "orfaos": [
+      "Alfa_dev/00_Context/Antigo.md",
+      "Alfa_dev/00_Context/Solto.md",
+      "Beta_dev/00_Context/Guia.md"
+     ],
+     "adrs_nunca_citados": [
+      "Alfa_dev/02_Memory/ADR-005-auditoria-2026-11.md",
+      "Alfa_dev/02_Memory/ADR-004-sem-data.md",
+      "Beta_dev/02_Memory/ADR-001-inicio-2026-11.md",
+      "Alfa_dev/02_Memory/ADR-rascunho.md"
+     ],
+     "nao_resolvidas": [
+      {
+       "origem": "Alfa_dev/00_Context/Visao.md",
+       "alvo": "NaoExiste"
+      }
+     ],
+     "hubs": [
+      {
+       "id": "Alfa_dev/00_Context/Visao.md",
+       "grau": 15,
+       "grau_in": 5,
+       "grau_out": 10
+      },
+      {
+       "id": "Alfa_dev/00_Context/modulos/Auth.md",
+       "grau": 9,
+       "grau_in": 6,
+       "grau_out": 3
+      },
+      {
+       "id": "Alfa_dev/00_Context/_INDEX.md",
+       "grau": 6,
+       "grau_in": 1,
+       "grau_out": 5
+      },
+      {
+       "id": "Alfa_dev/00_Context/Painel.md",
+       "grau": 6,
+       "grau_in": 4,
+       "grau_out": 2
+      },
+      {
+       "id": "Alfa_dev/00_Context/modulos/Tokens.md",
+       "grau": 6,
+       "grau_in": 3,
+       "grau_out": 3
+      },
+      {
+       "id": "Alfa_dev/00_Context/modulos/Cobranca.md",
+       "grau": 5,
+       "grau_in": 3,
+       "grau_out": 2
+      },
+      {
+       "id": "Alfa_dev/00_Context/modulos/Sessao.md",
+       "grau": 5,
+       "grau_in": 3,
+       "grau_out": 2
+      },
+      {
+       "id": "Alfa_dev/00_Context/modulos/Faturas.md",
+       "grau": 5,
+       "grau_in": 3,
+       "grau_out": 2
+      },
+      {
+       "id": "Alfa_dev/00_Context/IlhaB.md",
+       "grau": 2,
+       "grau_in": 1,
+       "grau_out": 1
+      },
+      {
+       "id": "Alfa_dev/00_Context/IlhaA.md",
+       "grau": 2,
+       "grau_in": 1,
+       "grau_out": 1
+      },
+      {
+       "id": "Alfa_dev/00_Context/componentes/Botao.md",
+       "grau": 2,
+       "grau_in": 1,
+       "grau_out": 1
+      },
+      {
+       "id": "Alfa_dev/00_Context/engenharia/Fluxo.md",
+       "grau": 2,
+       "grau_in": 1,
+       "grau_out": 1
+      },
+      {
+       "id": "Alfa_dev/03_Glossary/Termos.md",
+       "grau": 2,
+       "grau_in": 1,
+       "grau_out": 1
+      },
+      {
+       "id": "Beta_dev/00_Context/Guia.md",
+       "grau": 1,
+       "grau_in": 0,
+       "grau_out": 1
+      },
+      {
+       "id": "Alfa_dev/00_Context/Solto.md",
+       "grau": 0,
+       "grau_in": 0,
+       "grau_out": 0
+      },
+      {
+       "id": "Alfa_dev/00_Context/Antigo.md",
+       "grau": 0,
+       "grau_in": 0,
+       "grau_out": 0
+      }
+     ],
+     "pagerank_top": [
+      {
+       "id": "Alfa_dev/00_Context/Painel.md",
+       "pagerank": 0.1049
+      },
+      {
+       "id": "Alfa_dev/00_Context/modulos/Cobranca.md",
+       "pagerank": 0.09926
+      },
+      {
+       "id": "Alfa_dev/00_Context/modulos/Faturas.md",
+       "pagerank": 0.09926
+      },
+      {
+       "id": "Alfa_dev/00_Context/Visao.md",
+       "pagerank": 0.06119
+      },
+      {
+       "id": "Alfa_dev/00_Context/modulos/Auth.md",
+       "pagerank": 0.05773
+      },
+      {
+       "id": "Alfa_dev/00_Context/IlhaB.md",
+       "pagerank": 0.04854
+      },
+      {
+       "id": "Alfa_dev/00_Context/IlhaA.md",
+       "pagerank": 0.04854
+      },
+      {
+       "id": "Alfa_dev/00_Context/modulos/Tokens.md",
+       "pagerank": 0.04672
+      },
+      {
+       "id": "Alfa_dev/00_Context/modulos/Sessao.md",
+       "pagerank": 0.04208
+      },
+      {
+       "id": "Alfa_dev/00_Context/_INDEX.md",
+       "pagerank": 0.01301
+      },
+      {
+       "id": "Alfa_dev/00_Context/componentes/Botao.md",
+       "pagerank": 0.01248
+      },
+      {
+       "id": "Alfa_dev/00_Context/engenharia/Fluxo.md",
+       "pagerank": 0.01248
+      },
+      {
+       "id": "Alfa_dev/03_Glossary/Termos.md",
+       "pagerank": 0.01248
+      },
+      {
+       "id": "Beta_dev/00_Context/Guia.md",
+       "pagerank": 0.007281
+      },
+      {
+       "id": "Alfa_dev/00_Context/Solto.md",
+       "pagerank": 0.007281
+      },
+      {
+       "id": "Alfa_dev/00_Context/Antigo.md",
+       "pagerank": 0.007281
+      }
+     ],
+     "componentes": {
+      "total": 14,
+      "maior": 20,
+      "isolados": 10,
+      "ilhas": [
+       [
+        "Alfa_dev/02_Memory/ADR-002-sessao-curta-2026-10.md",
+        "Alfa_dev/02_Memory/ADR-003-sessao-longa.md",
+        "memoria/adrs-auth.md"
+       ],
+       [
+        "Beta_dev/00_Context/Guia.md",
+        "Beta_dev/01_Specs/onboarding.md"
+       ],
+       [
+        "Alfa_dev/00_Context/IlhaA.md",
+        "Alfa_dev/00_Context/IlhaB.md"
+       ]
+      ]
+     },
+     "working": [
+      "Alfa_dev/00_Context/modulos/Auth.md"
+     ],
+     "arquivados": {
+      "total": 3,
+      "por_tipo": {
+       "adr": 1,
+       "contexto": 1,
+       "spec": 1
+      },
+      "ids": [
+       "Alfa_dev/00_Context/Antigo.md",
+       "Alfa_dev/01_Specs/busca-antiga.md",
+       "Alfa_dev/02_Memory/ADR-002-sessao-curta-2026-10.md"
+      ]
+     },
+     "comunidades": [
+      {
+       "id": 0,
+       "n": 8,
+       "top": [
+        "Alfa_dev/00_Context/Painel.md",
+        "Alfa_dev/00_Context/modulos/Cobranca.md",
+        "Alfa_dev/00_Context/modulos/Faturas.md",
+        "Alfa_dev/00_Context/Visao.md",
+        "Alfa_dev/00_Context/componentes/Botao.md"
+       ]
+      },
+      {
+       "id": 1,
+       "n": 6,
+       "top": [
+        "Alfa_dev/CLAUDE.md",
+        "Alfa_dev/00_Context/_INDEX.md",
+        "Alfa_dev/01_Specs/busca-antiga.md",
+        "Alfa_dev/01_Specs/pagamentos-2026-10.md",
+        "Alfa_dev/01_Specs/relatorios-gerenciais.md"
+       ]
+      },
+      {
+       "id": 2,
+       "n": 6,
+       "top": [
+        "Alfa_dev/00_Context/modulos/Auth.md",
+        "Alfa_dev/00_Context/modulos/Tokens.md",
+        "Alfa_dev/00_Context/modulos/Sessao.md",
+        "Alfa_dev/01_Specs/login-social.md",
+        "Alfa_dev/02_Memory/ADR-001-login-social-2026-09.md"
+       ]
+      },
+      {
+       "id": 3,
+       "n": 3,
+       "top": [
+        "Alfa_dev/02_Memory/ADR-003-sessao-longa.md",
+        "Alfa_dev/02_Memory/ADR-002-sessao-curta-2026-10.md",
+        "memoria/adrs-auth.md"
+       ]
+      },
+      {
+       "id": 4,
+       "n": 2,
+       "top": [
+        "Alfa_dev/00_Context/IlhaA.md",
+        "Alfa_dev/00_Context/IlhaB.md"
+       ]
+      },
+      {
+       "id": 5,
+       "n": 2,
+       "top": [
+        "Beta_dev/01_Specs/onboarding.md",
+        "Beta_dev/00_Context/Guia.md"
+       ]
+      }
+     ],
+     "pontes": [
+      {
+       "id": "Alfa_dev/00_Context/Visao.md",
+       "pc": 0.512,
+       "comunidades": 3,
+       "grau": 15
+      },
+      {
+       "id": "Alfa_dev/00_Context/modulos/Auth.md",
+       "pc": 0.5,
+       "comunidades": 3,
+       "grau": 9
+      }
+     ]
+    },
+    "universo": true,
+    "grupos": [
+     {
+      "query": "path:Alfa_dev",
+      "cor": "#e67e22",
+      "rotulo": "Alfa_dev"
+     },
+     {
+      "query": "path:\"Beta_dev/\"",
+      "cor": "#5555ff",
+      "rotulo": "Beta_dev"
+     }
+    ],
+    "raiz": "/tmp/vault-de-teste/vault",
+    "obsidian_raiz": "/tmp/vault-de-teste/vault",
+    "projetos": [
+     "(raiz)",
+     "Alfa_dev",
+     "Beta_dev",
+     "memoria-agente"
+    ],
+    "memoria_dir": "/tmp/vault-de-teste/memoria",
+    "tempo_s": 0.0
+   },
+   "versao": 1,
+   "instancia": "fixture"
+  }
+ },
+ "retrato": {
+  "modo": "retrato",
+  "grafo_estado": "ausente",
+  "grafo_msg": null,
+  "status": {
+   "gerado_em": "2026-12-01T09:00:00-03:00",
+   "hoje": "2026-12-01",
+   "fuso": "America/Sao_Paulo",
+   "com_historico": false,
+   "tempo_s": 0.0,
+   "regras": {
+    "parada_dias": 30,
+    "status_que_param": [
+     "rascunho",
+     "aprovada",
+     "em-desenvolvimento",
+     "desconhecido"
+    ],
+    "ligacao_ampla": 5,
+    "linha_em_massa": 5
+   },
+   "projeto": "Alfa_dev",
+   "projetos": [
+    "Alfa_dev",
+    "Beta_dev"
+   ],
+   "fontes": {
+    "vault": "/tmp/vault-de-teste/vault/Alfa_dev",
+    "index": "/tmp/vault-de-teste/vault/Alfa_dev/00_Context/_INDEX.md",
+    "repo": "/tmp/vault-de-teste/vault",
+    "obsidian_base": "/tmp/vault-de-teste/vault/Alfa_dev",
+    "historico_specs": "/tmp/vault-de-teste/vault:Alfa_dev/01_Specs/",
+    "historico_vault": "/tmp/vault-de-teste/vault:Alfa_dev/01_Specs/",
+    "inbox_git": "/tmp/vault-de-teste/vault:Alfa_dev/02_Memory/_inbox/"
+   },
+   "resumo": {
+    "specs_total": 5,
+    "specs_abertas": 4,
+    "specs_arquivadas": 1,
+    "specs_por_status": {
+     "arquivada": 1,
+     "desconhecido": 1,
+     "em-desenvolvimento": 1,
+     "aprovada": 1,
+     "implementada": 1
+    },
+    "specs_paradas_30d": 2,
+    "specs_com_pct_index": 1,
+    "adrs_total": 6,
+    "adrs_por_status": {
+     "aceito": 2,
+     "proposto": 1,
+     "substituído": 1,
+     "revertido": 1,
+     "outro": 1
+    },
+    "adrs_arquivados": 1,
+    "adrs_data_aproximada": 1,
+    "adrs_sem_data": 2,
+    "notas_total": 2,
+    "notas_por_tipo": {
+     "sessao": 1,
+     "anotacao": 1
+    },
+    "notas_consolidadas": 0,
+    "notas_pendencias": 1,
+    "ligacoes_spec_adr": 7,
+    "ligacoes_spec_nota": 3,
+    "historico_inicio": null,
+    "mudancas_mecanicas_ignoradas": 0,
+    "git_erros": []
+   },
+   "specs": [
+    {
+     "slug": "busca-antiga",
+     "arquivo": "01_Specs/busca-antiga.md",
+     "titulo": "Busca antiga",
+     "status": "arquivada",
+     "status_bruto": "arquivado",
+     "status_fonte": "frontmatter",
+     "status_texto": "implementada",
+     "arquivada": true,
+     "conta_parada": false,
+     "index": {
+      "tag": "arquivada em 2026-11-20",
+      "status": "arquivada",
+      "pct": null,
+      "secao": "arquivadas"
+     },
+     "status_divergente": false,
+     "andamento_pct": null,
+     "andamento_fonte": "arquivada",
+     "checkboxes": {
+      "feitos": 1,
+      "total": 1,
+      "crit_feitos": 0,
+      "crit_total": 0
+     },
+     "criterios": {
+      "feitos": 1,
+      "total": 1,
+      "base": "arquivo",
+      "secoes": []
+     },
+     "criada_em": "2025-12-01",
+     "criada_aproximada": true,
+     "criada_fonte": "mtime",
+     "primeira_aparicao_git": null,
+     "renomeada_de": [],
+     "arquivado_em": "2026-11-20",
+     "motivo": "Entregue e documentada no módulo.",
+     "substituido_por": "00_Context/modulos/Auth.md",
+     "ultima_mudanca": "2025-12-01",
+     "historico": [
+      {
+       "data": "2026-12-01",
+       "status": "arquivada",
+       "feitos": 1,
+       "total": 1,
+       "crit_feitos": 0,
+       "crit_total": 0,
+       "hoje": true
+      }
+     ],
+     "adrs": [
+      {
+       "id": "ADR-5",
+       "via": "adr"
+      }
+     ],
+     "notas": [],
+     "ultima_atividade": "2025-12-01",
+     "ultima_atividade_fonte": "spec",
+     "dias_parada": 365,
+     "parada": false
+    },
+    {
+     "slug": "ideia-solta",
+     "arquivo": "01_Specs/ideia-solta.md",
+     "titulo": "Ideia solta",
+     "status": "desconhecido",
+     "status_bruto": "",
+     "status_fonte": null,
+     "status_texto": "",
+     "arquivada": false,
+     "conta_parada": true,
+     "index": null,
+     "status_divergente": false,
+     "andamento_pct": null,
+     "andamento_fonte": null,
+     "checkboxes": {
+      "feitos": 0,
+      "total": 0,
+      "crit_feitos": 0,
+      "crit_total": 0
+     },
+     "criterios": {
+      "feitos": 0,
+      "total": 0,
+      "base": "arquivo",
+      "secoes": []
+     },
+     "criada_em": "2025-12-01",
+     "criada_aproximada": true,
+     "criada_fonte": "mtime",
+     "primeira_aparicao_git": null,
+     "renomeada_de": [],
+     "arquivado_em": null,
+     "motivo": null,
+     "substituido_por": null,
+     "ultima_mudanca": "2025-12-01",
+     "historico": [
+      {
+       "data": "2026-12-01",
+       "status": "desconhecido",
+       "feitos": 0,
+       "total": 0,
+       "crit_feitos": 0,
+       "crit_total": 0,
+       "hoje": true
+      }
+     ],
+     "adrs": [
+      {
+       "id": "ADR-5",
+       "via": "adr"
+      }
+     ],
+     "notas": [],
+     "ultima_atividade": "2025-12-01",
+     "ultima_atividade_fonte": "spec",
+     "dias_parada": 365,
+     "parada": true
+    },
+    {
+     "slug": "login-social",
+     "arquivo": "01_Specs/login-social.md",
+     "titulo": "Login social",
+     "status": "em-desenvolvimento",
+     "status_bruto": "em-desenvolvimento",
+     "status_fonte": "frontmatter",
+     "status_texto": "em desenvolvimento — Google pronto, Microsoft em teste",
+     "arquivada": false,
+     "conta_parada": true,
+     "index": {
+      "tag": "em desenvolvimento · ~60%",
+      "status": "desconhecido",
+      "pct": 60,
+      "secao": "specs"
+     },
+     "status_divergente": false,
+     "andamento_pct": 60,
+     "andamento_fonte": "_INDEX",
+     "checkboxes": {
+      "feitos": 3,
+      "total": 5,
+      "crit_feitos": 3,
+      "crit_total": 5
+     },
+     "criterios": {
+      "feitos": 3,
+      "total": 5,
+      "base": "secoes",
+      "secoes": [
+       {
+        "titulo": "Critérios de aceite",
+        "feitos": 2,
+        "total": 2
+       },
+       {
+        "titulo": "Fase 2 — contas de escola",
+        "feitos": 1,
+        "total": 3
+       }
+      ]
+     },
+     "criada_em": "2026-09-20",
+     "criada_aproximada": false,
+     "criada_fonte": "linha Data da spec",
+     "primeira_aparicao_git": null,
+     "renomeada_de": [],
+     "arquivado_em": null,
+     "motivo": null,
+     "substituido_por": null,
+     "ultima_mudanca": "2025-12-01",
+     "historico": [
+      {
+       "data": "2026-12-01",
+       "status": "em-desenvolvimento",
+       "feitos": 3,
+       "total": 5,
+       "crit_feitos": 3,
+       "crit_total": 5,
+       "hoje": true
+      }
+     ],
+     "adrs": [
+      {
+       "id": "ADR-5",
+       "via": "adr"
+      },
+      {
+       "id": "ADR-3",
+       "via": "spec"
+      },
+      {
+       "id": "ADR-1",
+       "via": "ambos"
+      }
+     ],
+     "notas": [
+      "inbox/2026-11-28-sessao-login.md",
+      "inbox/PENDENCIAS-abertas.md"
+     ],
+     "ultima_atividade": "2026-11-28",
+     "ultima_atividade_fonte": "nota",
+     "dias_parada": 3,
+     "parada": false
+    },
+    {
+     "slug": "pagamentos-2026-10",
+     "arquivo": "01_Specs/pagamentos-2026-10.md",
+     "titulo": "Pagamentos",
+     "status": "aprovada",
+     "status_bruto": "aprovada",
+     "status_fonte": "corpo",
+     "status_texto": "aprovada",
+     "arquivada": false,
+     "conta_parada": true,
+     "index": {
+      "tag": "aprovada · não iniciada",
+      "status": "aprovada",
+      "pct": null,
+      "secao": "specs"
+     },
+     "status_divergente": false,
+     "andamento_pct": 0,
+     "andamento_fonte": "_INDEX (não iniciada)",
+     "checkboxes": {
+      "feitos": 1,
+      "total": 3,
+      "crit_feitos": 0,
+      "crit_total": 0
+     },
+     "criterios": {
+      "feitos": 1,
+      "total": 3,
+      "base": "arquivo",
+      "secoes": []
+     },
+     "criada_em": "2026-10-01",
+     "criada_aproximada": true,
+     "criada_fonte": "nome",
+     "primeira_aparicao_git": null,
+     "renomeada_de": [],
+     "arquivado_em": null,
+     "motivo": null,
+     "substituido_por": null,
+     "ultima_mudanca": "2025-12-01",
+     "historico": [
+      {
+       "data": "2026-12-01",
+       "status": "aprovada",
+       "feitos": 1,
+       "total": 3,
+       "crit_feitos": 0,
+       "crit_total": 0,
+       "hoje": true
+      }
+     ],
+     "adrs": [
+      {
+       "id": "ADR-5",
+       "via": "adr"
+      }
+     ],
+     "notas": [],
+     "ultima_atividade": "2025-12-01",
+     "ultima_atividade_fonte": "spec",
+     "dias_parada": 365,
+     "parada": true
+    },
+    {
+     "slug": "relatorios-gerenciais",
+     "arquivo": "01_Specs/relatorios-gerenciais.md",
+     "titulo": "Relatórios",
+     "status": "implementada",
+     "status_bruto": "implementada · no ar",
+     "status_fonte": "_INDEX",
+     "status_texto": "",
+     "arquivada": false,
+     "conta_parada": false,
+     "index": {
+      "tag": "implementada · no ar",
+      "status": "implementada",
+      "pct": null,
+      "secao": "specs"
+     },
+     "status_divergente": false,
+     "andamento_pct": null,
+     "andamento_fonte": "no ar, caixas nunca marcadas",
+     "checkboxes": {
+      "feitos": 0,
+      "total": 2,
+      "crit_feitos": 0,
+      "crit_total": 0
+     },
+     "criterios": {
+      "feitos": 0,
+      "total": 2,
+      "base": "arquivo",
+      "secoes": []
+     },
+     "criada_em": "2025-12-01",
+     "criada_aproximada": true,
+     "criada_fonte": "mtime",
+     "primeira_aparicao_git": null,
+     "renomeada_de": [],
+     "arquivado_em": null,
+     "motivo": null,
+     "substituido_por": null,
+     "ultima_mudanca": "2025-12-01",
+     "historico": [
+      {
+       "data": "2026-12-01",
+       "status": "implementada",
+       "feitos": 0,
+       "total": 2,
+       "crit_feitos": 0,
+       "crit_total": 0,
+       "hoje": true
+      }
+     ],
+     "adrs": [
+      {
+       "id": "ADR-5",
+       "via": "adr"
+      }
+     ],
+     "notas": [
+      "anotacao/ideias.md"
+     ],
+     "ultima_atividade": "2025-12-01",
+     "ultima_atividade_fonte": "spec",
+     "dias_parada": 365,
+     "parada": false
+    }
+   ],
+   "adrs": [
+    {
+     "id": "ADR-5",
+     "num": 5,
+     "arquivo": "ADR-005-auditoria-2026-11.md",
+     "titulo": "ADR-005 — Auditoria",
+     "data": "2026-11-30",
+     "data_aproximada": false,
+     "status": "aceito",
+     "arquivado": false,
+     "status_bruto": "Aceito",
+     "modulo_bruto": "",
+     "modulo": "(sem módulo)",
+     "specs": [
+      "busca-antiga",
+      "ideia-solta",
+      "login-social",
+      "pagamentos-2026-10",
+      "relatorios-gerenciais"
+     ],
+     "ampla": true
+    },
+    {
+     "id": "ADR-3",
+     "num": 3,
+     "arquivo": "ADR-003-sessao-longa.md",
+     "titulo": "ADR-003 — Sessão longa 2026-10-15",
+     "data": "2026-10-15",
+     "data_aproximada": false,
+     "status": "proposto",
+     "arquivado": false,
+     "status_bruto": "Proposto",
+     "modulo_bruto": "auth",
+     "modulo": "Authentication",
+     "specs": [
+      "login-social"
+     ],
+     "ampla": false
+    },
+    {
+     "id": "ADR-2",
+     "num": 2,
+     "arquivo": "ADR-002-sessao-curta-2026-10.md",
+     "titulo": "ADR-002 — Sessão curta",
+     "data": "2026-10-02",
+     "data_aproximada": false,
+     "status": "substituído",
+     "arquivado": true,
+     "status_bruto": "Substituído por ADR-003",
+     "modulo_bruto": "LoginSocial",
+     "modulo": "Login Social",
+     "specs": [],
+     "ampla": false
+    },
+    {
+     "id": "ADR-1",
+     "num": 1,
+     "arquivo": "ADR-001-login-social-2026-09.md",
+     "titulo": "ADR-001 — Login social",
+     "data": "2026-09-01",
+     "data_aproximada": true,
+     "status": "aceito",
+     "arquivado": false,
+     "status_bruto": "Aceito",
+     "modulo_bruto": "Login Social",
+     "modulo": "Login Social",
+     "specs": [
+      "login-social"
+     ],
+     "ampla": false
+    },
+    {
+     "id": "ADR-4",
+     "num": 4,
+     "arquivo": "ADR-004-sem-data.md",
+     "titulo": "ADR-004 — Sem data",
+     "data": null,
+     "data_aproximada": false,
+     "status": "revertido",
+     "arquivado": false,
+     "status_bruto": "Revertido",
+     "modulo_bruto": "",
+     "modulo": "(sem módulo)",
+     "specs": [],
+     "ampla": false
+    },
+    {
+     "id": "ADR-rascunho",
+     "num": null,
+     "arquivo": "ADR-rascunho.md",
+     "titulo": "Rascunho de ADR",
+     "data": null,
+     "data_aproximada": false,
+     "status": "outro",
+     "arquivado": false,
+     "status_bruto": "",
+     "modulo_bruto": "",
+     "modulo": "(sem módulo)",
+     "specs": [],
+     "ampla": false
+    }
+   ],
+   "notas": [
+    {
+     "id": "inbox/2026-11-28-sessao-login.md",
+     "arquivo": "02_Memory/_inbox/2026-11-28-sessao-login.md",
+     "titulo": "Sessão do login",
+     "data": "2026-11-28",
+     "tipo": "sessao",
+     "consolidada": false,
+     "pendencias": false,
+     "specs": [
+      "login-social"
+     ],
+     "ampla": false
+    },
+    {
+     "id": "inbox/PENDENCIAS-abertas.md",
+     "arquivo": "02_Memory/_inbox/PENDENCIAS-abertas.md",
+     "titulo": "Pendências",
+     "data": "2025-12-01",
+     "tipo": "sessao",
+     "consolidada": false,
+     "pendencias": true,
+     "specs": [
+      "login-social"
+     ],
+     "ampla": false
+    },
+    {
+     "id": "anotacao/ideias.md",
+     "arquivo": "04_Anotações/ideias.md",
+     "titulo": "Ideias",
+     "data": "2025-12-01",
+     "tipo": "anotacao",
+     "consolidada": false,
+     "pendencias": false,
+     "specs": [
+      "relatorios-gerenciais"
+     ],
+     "ampla": false
+    }
+   ]
+  },
+  "grafo": null
+ }
+}

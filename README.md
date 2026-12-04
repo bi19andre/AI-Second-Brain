@@ -302,6 +302,11 @@ cd web && npm install && npm run build
 ```
 
 and commit `server/secondbrain/static/panel.html` with it: `server/tests/test_panel_html.py` fails when the built page is older than its sources.
+
+Front-end tests: `cd web && npm test`. The data the Python side sends to the page (`/data.json`, `/graph.json` and
+the payload embedded in the page) is a contract: strict zod schemas in `web/src/contract/schema.ts`, checked against
+a fixture that `server/tests/contrato.py` builds from a synthetic vault. When the shape changes on purpose,
+regenerate it with `cd server && python3 -m tests.contrato --gravar` and update the schema.
 The refactoring plan (Python package + TSX panels) is in `CLAUDE.md`.
 
 ## Troubleshooting

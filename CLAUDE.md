@@ -29,7 +29,7 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
 |---|---|---|
 | 1 | HTML/CSS/JS saem do `.py` para `web/`, sem mudar comportamento | feita (04/12/2026) |
 | 2 | back quebrado no pacote `server/secondbrain/` | feita (04/12/2026) |
-| 3 | tipos do contrato + fixture exportada pelo Python (`--json`) para o vitest | — |
+| 3 | tipos do contrato (zod) + fixture gerada pelo Python a partir de um vault sintético | feita (04/12/2026) |
 | 4 | JS → TS/TSX por área; d3 por import (sai o CDN e a exceção de CSP) | — |
 | 5 | tokens do design system bi19 | — |
 
@@ -38,6 +38,15 @@ Dois lados ligados por um contrato JSON (`/data.json`, `/graph.json` e a carga e
 - Testes Python: `cd server && python3 -m unittest discover -s tests -v`. No Windows: `cd server; ..\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
 - Build do front: `cd web && npm install && npm run build` → grava `server/secondbrain/static/panel.html` (sem esvaziar a
   pasta: o `graph_report.html` mora lá). **Mudou algo em `web/`, rode o build e commite o `panel.html` junto**: `server/tests/test_panel_html.py` barra HTML desatualizado.
+- Testes do front: `cd web && npm test` (vitest) e `npm run typecheck`.
+- **Contrato back ↔ front** (a carga `#dados`, `/data.json`, `/graph.json`): schemas zod estritos em
+  `web/src/contract/schema.ts` (o app importa só os tipos); fixture `web/test/fixtures/contrato.json`, gerada de um
+  vault SINTÉTICO por `server/tests/contrato.py` (git de datas fixas, relógio congelado; nada de vault real, o repo é
+  público). `server/tests/test_contrato.py` barra o Python que mudou o formato sem regravar a fixture;
+  `web/test/contract.test.ts` barra o schema que não aceita a fixture. **Mudou o formato de propósito:**
+  `cd server && python3 -m tests.contrato --gravar`, ajuste o schema, `cd web && npm test` e `npm run build`
+  (o schema está em `src/`, o carimbo muda). Campo que pode vir nulo entra em `NULAVEIS` do teste e ganha os dois
+  casos no vault sintético.
 - Painel ao vivo: `./vault-panel.sh start|stop|status|restart|open` (lê o `local.env`; porta e vault lá).
   **Mexeu no `server/`, reinicie o painel** (`./vault-panel.sh restart`): o processo de pé importa módulos sob
   demanda (contexto, grafo) e pega arquivo movido ou meio editado.
